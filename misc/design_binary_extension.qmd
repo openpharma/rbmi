@@ -595,6 +595,29 @@ requires a scheduled pre-ICE visit whose modeled mean can be carried forward.
 That visit's outcome may be missing. The joint sampler conditions on the
 observed signs at any visits, including when the first outcome is missing.
 
+### Additional covariance structures {#sec-binary-additional-covariance-structures}
+
+@Cro2025 specify an unstructured latent correlation matrix with a flat prior.
+The prototype currently supports this structure (`covariance = "us"`) with
+an LKJ(1) prior, which is uniform over valid correlation matrices. The binary
+responses identify the sign of each latent outcome. Positive rescaling
+preserves that sign, so the probit model fixes each latent residual variance
+at one to set the scale. The fitted arm matrices are therefore correlation
+matrices. 
+
+The binary model could use the correlation components of other MMRM-used covariance
+structures. AR(1) (`ar1`) and compound symmetry (`cs`) each use a single
+correlation parameter per fitted matrix and could reuse the continuous Stan
+matrix constructors with unit variances. Antedependence (`ad`) allows the
+correlation between adjacent visits to vary across the visit schedule. A
+Toeplitz structure (`toep`) allows a separate correlation for each visit lag
+and needs a parameterization or constraint that ensures the full matrix is
+positive definite. Each structure would need priors on its correlation
+parameters and could support either shared or arm-specific correlations
+through `same_cov`.
+
+This kind of extension could be helpful in cases when there are many visits and fitting a model with unstructured correlation matrix becomes unstable, as it reduces the number of parameters to estimate and imposes a more parsimonious structure on the latent correlations.
+
 ### Corrected imputation algorithm {#sec-binary-joint-sampling}
 
 A patient's observed responses constrain the signs of the corresponding
