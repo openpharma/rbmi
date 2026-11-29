@@ -524,12 +524,12 @@ responses, including outcomes measured after treatment discontinuation.
 For one joint posterior draw of $\beta$ and the arm-specific correlation
 matrices, write $\mu_{t,ij}=x_{t,ij}^{\mathsf T}\beta$ for patient $i$'s latent
 mean at visit $j$ under arm $t\in\{a,r\}$. Here $x_{t,ij}$ uses the patient's
-baseline covariates with the arm set to $t$. We retain the implementation's
+baseline covariates with the arm set to $t$. We retain the above implementation's
 convention $Y_{ij}=\mathbf{1}(Z_{ij}>0)$, which reverses the latent means in
 @Cro2025 but leaves covariances unchanged.
 
-Let $d_i$ be the last scheduled visit before treatment discontinuation, with
-$P_i=\{1,\ldots,d_i\}$ and $Q_i=\{d_i+1,\ldots,D\}$. These are treatment-status
+Let $d_i$ be the last scheduled visit before treatment discontinuation, with the visit index sets before and after as 
+$P_i=\{1,\ldots,d_i\}$ and $Q_i=\{d_i+1,\ldots,D\}$, respectively. These are treatment-status
 blocks, not observed/missing blocks: a visit in either block may be missing,
 and visits in $Q_i$ may be observed. For an active-arm patient the full latent
 mean vector is defined componentwise as follows, following Section 3.2.1 of
@@ -550,7 +550,7 @@ CIR and LMCF operate on the latent mean scale, not directly on response
 probabilities. For a reference-arm patient, MAR/J2R/CIR/CR all use $\mu_{r,ij}$;
 LMCF carries forward $\mu_{r,i d_i}$ after discontinuation if assigned to that arm.
 
-For the covariance, partition the posterior arm matrices $A=\Omega_a$ and
+For the covariance, the idea now is to preserve the active-arm covariance before the intercurrent event and the reference-arm conditional regression and residual covariance after it. Partition the posterior arm matrices $A=\Omega_a$ and
 $R=\Omega_r$ by $P_i,Q_i$, suppressing the patient index on the blocks. Define
 
 $$
@@ -592,6 +592,8 @@ CR, and CIR use the reference distribution throughout, matching continuous
 requires a scheduled pre-ICE visit whose modeled mean can be carried forward.
 That visit's outcome may be missing. The joint sampler conditions on the
 observed signs at any visits, including when the first outcome is missing.
+
+We note that while for JR and CIR the same hybrid construction is currently used in the continuous outcome case by `rbmi`, there is a difference for CR: There `rbmi` uses the full reference-arm covariance. In order to fit the binary outcome method better into `rbmi`, it seems reasonable to adopt the same approach and use the full reference-arm covariance for CR as well.
 
 ### Corrected imputation algorithm {#sec-binary-joint-sampling}
 
