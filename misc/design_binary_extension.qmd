@@ -640,12 +640,12 @@ The count draw model retains all observed positive-duration counts, including
 off-treatment counts, regardless of the assigned imputation strategy. The
 longitudinal data object sets the count fit mask to `TRUE` throughout, and
 `prepare_stan_data_count()` selects observed cells with positive duration.
-The count imputer builds its predictor rows from the same formula used for
-fitting. Each row keeps its covariate values when the arm is changed for a
-reference prediction.
+Both the continuous and count imputers evaluate the fitted model formula on
+each subject's rows. For reference predictions, they substitute the reference
+arm and retain the row's covariate values.
 
-For binary outcomes, we combine the continuous fitting rule and the count model's
-row-level covariate approach. In a retrieved-dropout analysis, assign MAR and
+For binary outcomes, use the continuous fitting rule and the same approach
+to visit-level covariates. In a retrieved-dropout analysis, assign MAR and
 include a visit-level `off_treatment` covariate [@Rehal2026]. The retrieved
 responses can then inform a common shift on the latent scale. With a non-MAR
 strategy, observed responses from the first affected visit onward are masked
@@ -656,8 +656,13 @@ Supply treatment status for every scheduled visit, including those with
 missing outcomes. Where a recorded ICE marks treatment discontinuation,
 its first affected visit can define the indicator. MAR uses the fitted mean
 at the patient's actual arm and status, then conditions on the original
-observations with the same joint sampler and latent correlation model. See
-the [small off-treatment example](#small-example-with-off-treatment-modelling) below.
+observations with the same joint sampler and latent correlation model. Under
+reference-based strategies, carrying the same covariate values across arms
+is appropriate for external covariates such as calendar time. Treatment
+status can depend on the assigned arm, so the retrieved-dropout example uses
+it under MAR.
+[Continuous statistical specifications](../vignettes/stat_specs.Rmd#sec:imputationRefBased) ·
+[Small off-treatment example](#small-example-with-off-treatment-modelling)
 
 ### Prototype and example
 
@@ -2268,8 +2273,8 @@ continuous-only checks for the other methods. Use `longDataConstructor` and
 the first affected visit. Port the binary checks and `binary_design()` from
 the [draw prototype](#draw-and-impute). Accept complete visit-level predictors
 through `set_vars(covariates = ...)`, including treatment status. For formula
-terms such as interactions with visit or arm, use the count model's pattern
-of evaluating the same formula on the patient's and reference-arm rows.
+terms such as interactions with visit or arm, follow the continuous path
+and evaluate the fitted formula on the patient's and reference-arm rows.
 
 Use the continuous `longdata$is_mar` rule to select outcomes for the binary
 fit. MAR retains observed responses from the ICE onward and non-MAR masks
