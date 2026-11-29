@@ -32,21 +32,33 @@ test_that("count likelihood remains accurate near the Poisson limit", {
         refresh = 0
     )
     dispersion <- c(0.5, 1e-4, 1e-8, 1e-12, 2 * .Machine$double.eps)
-    actual <- vapply(dispersion, function(phi) {
-        parameters <- rstan::unconstrain_pars(
-            fit,
-            list(beta = beta, phi = rep(phi, 3))
-        )
-        rstan::log_prob(fit, parameters, adjust_transform = FALSE)
-    }, numeric(1))
-    expected <- vapply(dispersion, function(phi) {
-        # Independent reference: negative-binomial subject totals and the
-        # multinomial allocation of the first subject's total across cells.
-        sum(dnbinom(
-            c(3, 0, 1), size = 1 / phi, mu = c(2.1, 0.7, 0.7), log = TRUE
-        )) + dmultinom(c(1, 2), prob = c(1, 2), log = TRUE) +
-            3 * dgamma(phi, shape = 0.0001, rate = 0.0001, log = TRUE)
-    }, numeric(1))
+    actual <- vapply(
+        dispersion,
+        function(phi) {
+            parameters <- rstan::unconstrain_pars(
+                fit,
+                list(beta = beta, phi = rep(phi, 3))
+            )
+            rstan::log_prob(fit, parameters, adjust_transform = FALSE)
+        },
+        numeric(1)
+    )
+    expected <- vapply(
+        dispersion,
+        function(phi) {
+            # Independent reference: negative-binomial subject totals and the
+            # multinomial allocation of the first subject's total across cells.
+            sum(dnbinom(
+                c(3, 0, 1),
+                size = 1 / phi,
+                mu = c(2.1, 0.7, 0.7),
+                log = TRUE
+            )) +
+                dmultinom(c(1, 2), prob = c(1, 2), log = TRUE) +
+                3 * dgamma(phi, shape = 0.0001, rate = 0.0001, log = TRUE)
+        },
+        numeric(1)
+    )
 
     # Stan omits constants that do not depend on parameters.
     expect_equal(actual - actual[1], expected - expected[1], tolerance = 1e-10)
@@ -83,24 +95,108 @@ test_that("count likelihood is exact for large subject totals at any dispersion"
     )
     reference <- function(phi) {
         mu <- exp(stan_data$log_offset + as.vector(beta))
-        sum(vapply(1:2, function(i) {
-            rows <- stan_data$subject == i
-            y <- stan_data$y[rows]
-            M <- sum(mu[rows])
-            k <- seq_len(sum(y) - 1)
-            sum(y * log(mu[rows]) - lgamma(y + 1)) + sum(log1p(k * phi)) -
-                (1 / phi + sum(y)) * log1p(phi * M)
-        }, numeric(1))) + stats::dgamma(phi, 0.0001, 0.0001, log = TRUE)
+        sum(vapply(
+            1:2,
+            function(i) {
+                rows <- stan_data$subject == i
+                y <- stan_data$y[rows]
+                M <- sum(mu[rows])
+                k <- seq_len(sum(y) - 1)
+                sum(y * log(mu[rows]) - lgamma(y + 1)) +
+                    sum(log1p(k * phi)) -
+                    (1 / phi + sum(y)) * log1p(phi * M)
+            },
+            numeric(1)
+        )) +
+            stats::dgamma(phi, 0.0001, 0.0001, log = TRUE)
     }
     dispersion <- c(2, 0.3, 1e-3, 1e-6, 1e-10, 2 * .Machine$double.eps)
-    actual <- vapply(dispersion, function(phi) {
-        parameters <- rstan::unconstrain_pars(fit, list(beta = beta, phi = array(phi)))
-        rstan::log_prob(fit, parameters, adjust_transform = FALSE)
-    }, numeric(1))
+    actual <- vapply(
+        dispersion,
+        function(phi) {
+            parameters <- rstan::unconstrain_pars(
+                fit,
+                list(beta = beta, phi = array(phi))
+            )
+            rstan::log_prob(fit, parameters, adjust_transform = FALSE)
+        },
+        numeric(1)
+    )
     expected <- vapply(dispersion, reference, numeric(1))
 
     # Stan omits constants that do not depend on parameters.
     expect_equal(actual - actual[1], expected - expected[1], tolerance = 1e-10)
+})
+
+
+test_that("count likelihood is accurate for large expected totals", {
+    skip_if_not(is_core_test())
+
+    # Two single-cell subjects with totals 0 and 3; beta = log(M) sets the
+    # expected total M of both. Large x = phi * M must not cancel.
+    stan_data <- list(
+        N = 2L,
+        R = 2L,
+        P = 1L,
+        G = 1L,
+        group = c(1L, 1L),
+        subject = 1:2,
+        y = c(0L, 3L),
+        X = matrix(1, 2, 1),
+        log_offset = c(0, 0)
+    )
+    fit <- rstan::sampling(
+        get_stan_model_count(),
+        data = stan_data,
+        chains = 1,
+        iter = 1,
+        warmup = 0,
+        algorithm = "Fixed_param",
+        init = list(list(beta = array(0), phi = array(1))),
+        seed = 42,
+        refresh = 0
+    )
+    log_prob_and_grad <- function(M, phi) {
+        parameters <- rstan::unconstrain_pars(
+            fit,
+            list(beta = array(log(M)), phi = array(phi))
+        )
+        grad <- rstan::grad_log_prob(fit, parameters, adjust_transform = FALSE)
+        c(value = attr(grad, "log_prob"), d_beta = grad[[1]])
+    }
+    reference <- function(M, phi) {
+        x <- phi * M
+        c(
+            value = sum(dnbinom(
+                stan_data$y,
+                size = 1 / phi,
+                mu = M,
+                log = TRUE
+            )),
+            d_beta = sum(stan_data$y - (1 / phi + stan_data$y) * x / (1 + x))
+        )
+    }
+
+    # phi = 1e-3 with M = 0.5 and 2 puts x on both sides of the 1e-3 cutoff.
+    cases <- list(
+        list(phi = 1, M = c(1, 1e3, 1e8, 1e16, 1e20)),
+        list(phi = 1e-3, M = c(0.1, 0.5, 2, 1e6))
+    )
+    for (case in cases) {
+        actual <- vapply(case$M, log_prob_and_grad, numeric(2), phi = case$phi)
+        expected <- vapply(case$M, reference, numeric(2), phi = case$phi)
+        # Stan omits constants of the dispersion prior, which cancel for fixed phi.
+        expect_equal(
+            actual["value", ] - actual["value", 1],
+            expected["value", ] - expected["value", 1],
+            tolerance = 1e-10
+        )
+        expect_equal(
+            actual["d_beta", ],
+            expected["d_beta", ],
+            tolerance = 1e-10
+        )
+    }
 })
 
 
