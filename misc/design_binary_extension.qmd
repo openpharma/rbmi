@@ -666,13 +666,13 @@ it under MAR.
 
 ### Prototype and example
 
-This prototype uses the saturated arm-by-visit model above, with placebo as
+This prototype uses the saturated arm-by-visit model, so we estimate a separate latent probit mean for each arm-by-visit combination. We use placebo as
 reference and copy increments in reference (CIR) for active patients. The
 last observed visit serves as the last on-treatment visit because no cessation
 dates are supplied. Intermittent gaps therefore fall in the on-treatment
 block.
 
-First obtain 500 paired draws of the coefficients and correlation matrices.
+We first obtain 500 paired draws of the coefficients and correlation matrices.
 If both saved files are available, the example checks that the inputs match
 before reusing the recorded trial fit. If either file is absent, it fits the
 trial model in Stan. The imputer samples fresh latent responses for each
@@ -703,12 +703,12 @@ if (file.exists(saved_fit) && file.exists(saved_data)) {
 cir_parameters <- extract_probit_draws(probit_fit, n_samples = n_imp, seed = 20261102)
 ```
 
-The helper below implements the corrected full-vector sampler using
+The helper `impute_cir()` below implements the corrected full-vector sampler using
 [`TruncatedNormal::rtmvnorm`](https://lbelzile.github.io/TruncatedNormal/reference/rtmvnorm.html).
 It takes the last on-treatment visit from `last_on` and conditions on the
 observed responses at any visit. This standalone CIR helper assumes at least
-one scheduled pre-ICE visit. The general sampler also handles an ICE at the
-first scheduled visit. Sampler warnings stop execution.
+one scheduled pre-ICE visit. (The general sampler function `impute_binary_fast()` further below also handles an ICE at the
+first scheduled visit.) Sampler warnings stop execution.
 
 ```{r}
 #| label: cir-imputation-function
