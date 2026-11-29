@@ -2343,9 +2343,29 @@ information needed to use the same factor coding at imputation time.
 Implementation update. The package uses the standard single-stage `rstan`
 adaptation and exposes its controls through `control_bayes()`. The prototype's
 two-stage sampler transfers an inverse metric and step-size cap between calls.
-The package leaves that policy in the research prototype pending a comparison of
-retained-chain diagnostics. The smoke test uses the installed `rstan` 2.32.7.
-Compilation and sampling on the declared minimum 2.26.0 remain to be verified.
+The `rstan` sampling interface exposes an initial step size and metric type,
+so the prototype's adapted inverse metric and capped second stage stay in the
+CmdStan research workflow. Binary `init = "auto"` uses Stan's random
+initialisation, as for count outcomes. Use `init = 0` for a zero start or
+supply a Stan initialiser.
+
+The focused smoke test compiled the model and sampled successfully with
+`rstan` 2.32.7 and 2.26.23. The latter is the earliest 2.26 release in the
+[CRAN archive](https://cran.r-project.org/src/contrib/Archive/rstan/).
+The isolated archive build needed temporary host-compatibility adjustments for
+R 4.6's external-pointer API and retired compiler queries, plus a Clang
+diagnostic flag for the archived StanHeaders. The `rbmi` code and Stan
+model were the same in both tests.
+
+On the 200-subject high-dropout trial, the extended test with ordinary
+`rstan` and four chains, 1,000 warmup iterations per chain, 2,000 total
+retained draws and `adapt_delta = 0.99` completed in about 15 minutes.
+All 30 posterior means agreed with the recorded fit within five combined
+Monte Carlo standard errors. R-hat was below 1.05 and effective sample
+size was above 100 for all 30 parameters. Stan reported seven divergent
+transitions. The recorded capped CmdStan run had zero divergences.
+The ordinary sampler remains the package default, and the fit exposes
+each chain's diagnostic draws.
 
 ### 3. Implement binary imputation with the shared storage contract
 
@@ -2450,5 +2470,24 @@ It will be important to have again:
 1. A statistical specifications vignette for the binary outcome case, in the same style as the continuous and count outcome vignettes.
 
 2. A workflow vignette similar as we have it with `quickstart.Rmd` for the continuous case and with `count.Rmd` for the count case.
+
+Implementation update. The package vignettes use the public workflow and
+include a rendered two-arm example with retrieved Week 4 responses, CIR
+imputation and an odds-ratio analysis. The workflow also fits a MAR model
+with visit-level treatment status. The binary statistical specifications
+describe the observed-data likelihood, priors, latent strategy moments and
+conditioning on observed signs. Both vignettes follow the package's prebuilt
+HTML convention.
+
+### Remaining questions
+
+- Would an opt-in sampling backend that can transfer an adapted metric and
+  cap the step size improve diagnostics enough for highly correlated trials
+  to justify its additional interface and dependencies?
+- Which structured correlation models are worth supporting as alternatives
+  to the current shared or arm-specific unstructured model?
+- How much time would covariance caching save in larger trials with repeated
+  ICE patterns? The package currently constructs each subject's latent
+  strategy distribution with the shared continuous functions.
 
 ## References

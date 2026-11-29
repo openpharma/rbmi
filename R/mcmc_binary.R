@@ -49,7 +49,7 @@ prepare_stan_data_binary <- function(prepared, method) {
         K = array(K, length(blocks)),
         visit = do.call(rbind, lapply(patterns, function(vv) c(vv, rep(1L, D - length(vv))))),
         n_subject = array(n_subject, length(blocks)),
-        start = array(cumsum(c(1L, head(K * n_subject, -1L))), length(blocks)),
+        start = array(cumsum(c(1L, utils::head(K * n_subject, -1L))), length(blocks)),
         cov_group = array(vapply(blocks, function(ii) group[ii[1L]], integer(1)), length(blocks)),
         beta_sd = beta_sd, lkj_eta = 1
     )

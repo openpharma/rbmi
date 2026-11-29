@@ -1,0 +1,144 @@
+---
+title: "rbmi: Modeling binary outcomes"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+pkgdown:
+  as_is: true
+vignette: >
+  %\VignetteIndexEntry{rbmi: Modeling binary outcomes}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE)
+```
+
+This example estimates a Week 8 treatment odds ratio in a simulated two-arm
+trial. It uses copy increments in reference (CIR) to impute missing binary
+responses after treatment discontinuation. The [statistical specifications](stat_specs_binary.html)
+describe the model and the other imputation strategies.
+
+## Prepare scheduled visits and intercurrent events
+
+Supply one row per subject and visit. Code outcomes as numeric 0 or 1, and
+keep the scheduled row with `NA` when a response is missing. Use factors
+for the subject, visit, and treatment group. The visit levels determine the
+order, so here Week 2 precedes Week 4 and Week 8.
+
+```{r prepare}
+library(rbmi)
+
+set.seed(195)
+visits <- c("Week 2", "Week 4", "Week 8")
+dat <- expand.grid(
+    subjid = factor(seq_len(100)),
+    visit = factor(visits, levels = visits)
+)
+id <- as.integer(dat$subjid)
+dat$group <- factor(ifelse(id <= 50, "Active", "Placebo"))
+subject_effect <- rnorm(100, sd = 0.5)
+eta <- -0.7 + 0.25 * as.integer(dat$visit) +
+    0.5 * (dat$group == "Active") + subject_effect[id]
+dat$outcome <- rbinom(nrow(dat), 1, pnorm(eta))
+
+discontinued <- c(1:10, 51:60)
+dat$outcome[id %in% discontinued & dat$visit == "Week 8"] <- NA_integer_
+ice <- data.frame(
+    subjid = as.character(discontinued),
+    visit = "Week 4",
+    strategy = "CIR"
+)
+vars <- set_vars()
+```
+
+The Week 4 response is still collected for each subject who discontinued.
+Enter Week 4 in `data_ice` because it is the first visit affected by the
+intercurrent event (ICE). CIR masks those Week 4 responses when fitting the
+model. Imputation conditions on them and retains them in the completed
+datasets. Subjects without an ICE record use MAR.
+
+## Draw model parameters and impute
+
+Use `method_bayes()` and `outcome = "binary"` to fit the multivariate probit
+model. The arm-by-visit design is the default. Here a proper normal prior on
+the probit coefficients regularizes sparse cells. The model uses a common
+latent correlation matrix with `same_cov = TRUE`.
+
+```{r fit}
+fit <- draws(
+    data = dat, data_ice = ice, vars = vars,
+    outcome = "binary",
+    method = method_bayes(
+        n_samples = 1000,
+        prior_beta_sd = 1.5,
+        control = control_bayes(warmup = 500, chains = 4, thin = 4, seed = 243)
+    ),
+    quiet = TRUE
+)
+fit
+```
+
+Map each randomized arm to its reference arm. With CIR, the reference arm
+supplies post-ICE increments on the latent scale. Set the R seed to reproduce
+the imputation draws.
+
+```{r impute}
+set.seed(368)
+imp <- impute(fit, references = c(Active = "Placebo", Placebo = "Placebo"))
+completed <- extract_imputed_dfs(imp, index = 1, idmap = TRUE)[[1]]
+head(completed)
+```
+
+Use `idmap = TRUE` to retain a map from the IDs in the completed dataset to
+the original subject IDs. The full imputation object can go directly into
+`analyse()`.
+
+## Analyse and pool
+
+`binary_logistic()` fits a treatment-only model at the requested visit.
+Maximum likelihood is the default. If every subject in an arm has the same
+outcome in a completed dataset, use `method = "firth"` to fit with
+mean bias reduction.
+
+```{r pool}
+results <- analyse(
+    imp, fun = binary_logistic, vars = vars,
+    visit = "Week 8", treatment = "Active", comparator = "Placebo"
+)
+pooled <- pool(results)
+pooled
+```
+
+Rubin pooling uses the log odds ratios and their standard errors. The
+reported odds ratio and confidence limits are exponentiated after pooling.
+Use `as.data.frame(pooled, scale = "original")` for the log odds ratio.
+
+## Use visit-level treatment status under MAR
+
+For an analysis that models recorded off-treatment responses, set the ICE
+strategy to MAR and include treatment status as a predictor. Supply the
+status at every scheduled visit, including rows with missing outcomes.
+Specify a positive `prior_beta_sd` when using covariates.
+
+```{r status}
+dat$off_treatment <- as.integer(
+    dat$subjid %in% ice$subjid & dat$visit %in% c("Week 4", "Week 8")
+)
+ice$strategy <- "MAR"
+status_fit <- draws(
+    dat, ice, vars = set_vars(covariates = "off_treatment"),
+    outcome = "binary",
+    method = method_bayes(
+        prior_beta_sd = 1.5, n_samples = 1000,
+        control = control_bayes(warmup = 500, chains = 4, thin = 4, seed = 413)
+    ),
+    quiet = TRUE
+)
+status_imp <- impute(status_fit)
+```
+
+For an existing fit, `update_strategy` can switch between JR, CR, CIR and
+LMCF when the fit mask stays the same. Refit with `draws()` if changing a
+strategy would add or remove observed outcomes from the fitted model.

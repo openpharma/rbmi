@@ -1,0 +1,127 @@
+---
+title: "Statistical specifications for binary outcomes"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+bibliography: references.bib
+link-citations: true
+pkgdown:
+  as_is: true
+vignette: >
+  %\VignetteIndexEntry{Statistical specifications for binary outcomes}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+The binary implementation uses a Bayesian multivariate probit model and
+reference-based multiple imputation for two-arm trials with scheduled
+visits. The [binary workflow vignette](binary.html) shows the package calls.
+
+## Observed-data model
+
+For subject $i$ in randomized arm $a_i$ and $D$ scheduled visits, let
+$Z_i$ be a latent normal vector. The binary responses are the signs of its
+components.
+
+$$
+ Z_i \mid \beta,\Omega \sim N_D(X_i\beta,\Omega_{a_i}),
+ \qquad Y_{ij}=\mathrm{I}(Z_{ij}>0),
+ \qquad \Omega_{a,j j}=1.
+$$
+
+The response probability before conditioning on other responses is
+$\Phi(x_{ij}^{\mathrm T}\beta)$. This is the latent model of @Cro2025
+under the sign convention that a positive latent value implies response.
+The default design includes one coefficient per arm and visit. Terms in
+`set_vars(covariates = ...)` extend the model using standard R formula
+coding, including interactions. A recorded off-treatment indicator
+can be included as a visit-level predictor.
+
+Each unstructured correlation matrix has an independent LKJ(1) prior.
+`same_cov = TRUE` shares one such matrix across arms. An omitted
+`prior_beta_sd` uses a flat coefficient prior and requires both 0 and 1
+in every arm-by-visit cell used to fit the saturated design. A positive
+`prior_beta_sd` specifies the standard deviation of independent, mean-zero normal priors.
+Use it when predictors are included or the fit has sparse or entirely
+unobserved cells. The choice of scale and contrast coding matters for the
+normal prior. If an observation pattern carries no likelihood information
+about a parameter, inference for that parameter depends on its prior.
+
+### Fitting after intercurrent events
+
+The ICE visit is the first **affected** scheduled visit. For MAR, all
+observed responses contribute to the likelihood. For a reference-based
+strategy or LMCF, only observed responses before the ICE contribute.
+Let $O_i$ be the indices included in the fit. Subject $i$ contributes
+
+$$
+ \Pr\!\left((2Y_{ij}-1)Z_{ij}>0 \text{ for each } j\in O_i
+ \mid \beta,\Omega\right).
+$$
+
+Stan integrates the missing dimensions by using the principal submatrix
+for $O_i$. The model groups subjects with the same observed visit pattern
+and covariance group. Within a pattern, a sequential normal-quantile
+transformation generates the sign-constrained auxiliary variables and
+adds the log conditional sign probabilities to the target. Subjects with
+no fitted observations contribute no likelihood term. Retained draws
+pair one coefficient vector with its corresponding correlation matrices.
+
+## Imputation distribution
+
+For a posterior draw, write $\mu_a$ for the subject's latent mean evaluated
+using the actual treatment arm and $\mu_r$ using the mapped reference arm.
+The subject's recorded covariates are used in both evaluations. Define
+$P$ as the pre-ICE visits and $Q$ as the affected visits. If $P$ contains any
+visits, $d$ denotes its last scheduled visit.
+
+| Strategy | Mean on $P$ | Mean on $Q$ | Latent covariance |
+|:---------|:------------|:------------|:------------------|
+| MAR | $\mu_{a,P}$ | $\mu_{a,Q}$ | $\Omega_a$ |
+| JR | $\mu_{a,P}$ | $\mu_{r,Q}$ | Hybrid |
+| CR | $\mu_{r,P}$ | $\mu_{r,Q}$ | $\Omega_r$ |
+| CIR | $\mu_{a,P}$ | $\mu_{a,d}+\mu_{r,Q}-\mu_{r,d}$ | Hybrid |
+| LMCF | $\mu_{a,P}$ | $\mu_{a,d}$ at each affected visit | $\Omega_a$ |
+
+For JR and CIR, the hybrid covariance preserves the randomized-arm
+pre-ICE marginal covariance and the reference-arm conditional regression
+and covariance of the affected visits given the pre-ICE visits. With
+$A=\Omega_a$, $R=\Omega_r$, and $B=R_{Q P}R_{PP}^{-1}$, it is
+
+$$
+ \begin{bmatrix}
+ A_{PP} & A_{PP}B^\mathrm{T} \\
+ BA_{PP} & R_{QQ}-BR_{P Q}+BA_{PP}B^\mathrm{T}
+ \end{bmatrix}.
+$$
+
+When the ICE affects no scheduled visit, imputation uses the randomized-arm
+distribution. When the ICE affects the first visit, JR, CR, and CIR use the
+full reference distribution. LMCF requires a scheduled pre-ICE visit.
+
+### Conditioning on observed responses
+
+For each subject with missing outcomes, sample the whole latent vector
+under the selected distribution, subject to the sign constraints for
+**every** originally observed outcome. The constraints include retrieved
+responses collected after the ICE. The truncated normal draw allows such
+responses to inform imputation even when they were masked during fitting.
+The imputed binary outcomes are the thresholded missing components.
+Each completed dataset uses one paired posterior draw for all subjects.
+
+MAR with a visit-level treatment status covariate uses the subject's
+recorded status at both observed and missing visits. This models
+off-treatment means explicitly and still conditions on observed responses.
+Treatment status and the strategy must be chosen for the target estimand.
+See @Rehal2026 for a discussion of off-treatment models for binary outcomes.
+
+## Completed-data analysis
+
+The supplied `binary_logistic()` callback estimates a treatment log odds
+ratio at one scheduled visit. It fits either maximum likelihood or Firth
+mean bias reduction and returns a standard error and residual degrees of
+freedom. `pool()` applies Rubin's rules on the log scale, then exponentiates
+the pooled estimate and confidence limits for the odds ratio. The analyst
+can supply a different complete-data callback to `analyse()`.
+
+## References
