@@ -642,23 +642,22 @@ longitudinal data object sets the count fit mask to `TRUE` throughout, and
 `prepare_stan_data_count()` selects observed cells with positive duration.
 The count imputer builds its predictor rows from the same formula used for
 fitting. Each row keeps its covariate values when the arm is changed for a
-reference prediction. [R/longData.R](../R/longData.R) · [R/mcmc_count.R](../R/mcmc_count.R) · [R/impute_count.R](../R/impute_count.R)
+reference prediction.
 
-For binary outcomes, use the continuous fitting rule and the count model's
+For binary outcomes, we combine the continuous fitting rule and the count model's
 row-level covariate approach. In a retrieved-dropout analysis, assign MAR and
 include a visit-level `off_treatment` covariate [@Rehal2026]. The retrieved
 responses can then inform a common shift on the latent scale. With a non-MAR
 strategy, observed responses from the first affected visit onward are masked
 for that subject, as in a Cro-style reference-based analysis. In a mixed
-strategy analysis, only subjects whose post-ICE observations enter the fit
-contribute data on off-treatment response.
+strategy analysis (where some patients follow MAR and others follow a reference-based approach), only MAR subjects contribute data on off-treatment response.
 
 Supply treatment status for every scheduled visit, including those with
 missing outcomes. Where a recorded ICE marks treatment discontinuation,
 its first affected visit can define the indicator. MAR uses the fitted mean
 at the patient's actual arm and status, then conditions on the original
 observations with the same joint sampler and latent correlation model. See
-the [small off-treatment example](#small-example-with-off-treatment-modelling).
+the [small off-treatment example](#small-example-with-off-treatment-modelling) below.
 
 ### Prototype and example
 
