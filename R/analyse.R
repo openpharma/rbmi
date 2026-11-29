@@ -250,7 +250,7 @@ analyse <- function(
     }
 
     if (!is.null(delta)) {
-        assert_delta_supported(vars)
+        assert_delta_supported(vars, imputations)
         expected_vars <- c(
             vars$subjid,
             vars$visit,
@@ -370,6 +370,8 @@ analyse <- function(
         par_meta = par_meta,
         outcome_type = if (has_class(imputations, "imputation_count")) {
             "count"
+        } else if (has_class(imputations, "imputation_binary")) {
+            "binary"
         } else {
             "continuous"
         }
@@ -430,7 +432,7 @@ extract_imputed_dfs <- function(
     delta = NULL,
     idmap = FALSE
 ) {
-    if (!is.null(delta)) assert_delta_supported(imputations$data$vars)
+    if (!is.null(delta)) assert_delta_supported(imputations$data$vars, imputations)
     x <- imputations$imputations[index]
     lapply(
         x,
@@ -521,7 +523,7 @@ as_analysis <- function(
     fun = NULL,
     fun_name = NULL,
     par_meta = NULL,
-    outcome_type = c("continuous", "count")
+    outcome_type = c("continuous", "count", "binary")
 ) {
     outcome_type <- match.arg(outcome_type)
     next_class <- switch(

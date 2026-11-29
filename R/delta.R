@@ -205,7 +205,7 @@ delta_template <- function(
 #' @param imputations an imputations object created by [impute()].
 get_delta_template <- function(imputations) {
     ld <- imputations$data
-    assert_delta_supported(ld$vars)
+    assert_delta_supported(ld$vars, imputations)
     x <- lapply(
         ld$ids,
         function(id) {
@@ -376,8 +376,12 @@ apply_delta <- function(data, delta = NULL, group = NULL, outcome = NULL) {
 }
 
 
-# Reject additive count adjustments consistently at all entry points.
-assert_delta_supported <- function(vars) {
+# Additive delta adjustments apply to continuous endpoints.
+assert_delta_supported <- function(vars, imputations = NULL) {
+    assert_that(
+        !inherits(imputations, "imputation_binary"),
+        msg = "Additive delta adjustments are not supported for binary outcomes."
+    )
     assert_that(
         !uses_period(vars),
         msg = paste0(

@@ -37,6 +37,7 @@ Suggests:
     ggplot2,
     rstan (>= 2.26.0),
     TruncatedNormal,
+    brglm2,
     R.rsp,
     withr,
     spelling

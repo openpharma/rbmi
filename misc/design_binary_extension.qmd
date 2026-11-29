@@ -2396,6 +2396,11 @@ the odds-ratio transformation using the pattern in
 `neg_bin_regression()`, so `pool()` applies Rubin's rules on the log scale
 and reports the transformed estimate and interval. [R/analyse.R](../R/analyse.R) · [R/neg_bin_regression.R](../R/neg_bin_regression.R) · [R/pool.R](../R/pool.R)
 
+Implementation update. The binary class also rejects `delta_template()`,
+which generates an additive outcome adjustment. The supplied callback uses
+the same reporting transform as other package callbacks. Custom binary
+callbacks continue to use the shared analysis and pooling functions.
+
 ### 5. Promote the prototype checks to package tests and documentation
 
 Use fixed draws for fast checks of strategy moments, treatment and visit

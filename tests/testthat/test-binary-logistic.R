@@ -1,0 +1,30 @@
+test_that("the binary callback returns the treatment contrast and Firth resolves separation", {
+    dat <- binary_trial()
+    at_visit <- dat$visit == "late"
+    dat$outcome[at_visit] <- c(1, 1, 1, 0, 1, 0, 0, 0)
+    fit <- binary_logistic(dat, set_vars(), "late", "active", "control")$log_odds_ratio
+    expect_equal(fit$est, log(9), tolerance = 1e-7)
+    expect_equal(fit$se, sqrt(2 + 2 / 3), tolerance = 1e-5)
+    expect_equal(fit$df, 6)
+    dat$outcome[at_visit] <- as.integer(dat$group[at_visit] == "active")
+    expect_error(binary_logistic(dat, set_vars(), "late", "active", "control"), "not estimable")
+    skip_if_not_installed("brglm2")
+    firth <- binary_logistic(dat, set_vars(), "late", "active", "control", method = "firth")
+    expect_equal(firth$log_odds_ratio$est, 2 * log(4.5 / .5), tolerance = 1e-6)
+})
+
+test_that("binary analysis uses Rubin pooling, exponentiation and custom callbacks", {
+    dat <- binary_trial()
+    imp <- impute(fixed_binary_draws(dat))
+    args <- list(vars = set_vars(), visit = "late", treatment = "active", comparator = "control")
+    result <- do.call(analyse, c(list(imp, binary_logistic), args))
+    expect_s3_class(result, "analysis_binary")
+    pooled <- pool(result)
+    expect_equal(pooled$transformed_pars$log_odds_ratio$est, 1)
+    expect_equal(pooled$transformed_pars$log_odds_ratio$ci, exp(pooled$pars$log_odds_ratio$ci))
+    custom <- analyse(imp, function(data) list(rate = list(est = mean(data$outcome), se = .1, df = 7)))
+    expect_equal(pool(custom)$pars$rate$est, .5)
+    expect_error(extract_imputed_dfs(imp, delta = data.frame()), "binary outcomes")
+    expect_error(analyse(imp, delta = data.frame()), "binary outcomes")
+    expect_error(delta_template(imp), "binary outcomes")
+})
