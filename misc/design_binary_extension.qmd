@@ -355,15 +355,56 @@ version had low E-BFMI and divergences in an initial fit to this example. With t
 change-of-variables adjustment included, it preserves the marginal posterior for
 $\beta$ and $\Omega$.
 
+In the following, we derive the auxiliary variable representation for the observed subvector of a patient's latent outcomes.
 For the observed subvector of a patient, let $L$ be the lower-triangular Cholesky factor of the principal submatrix, 
 
 $$
 L L^{\mathsf T}=\Omega[O_i,O_i]
 $$
 
-where $O_i = \{j: Y_{ij} \text{ is observed}\}$
+where $O_i = \{j: Y_{ij} \text{ is observed}\}$.
 With $s_j=2Y_{ij}-1$ being the sign of the observed outcome $Y_{ij}$, 
 we can write $Z=\mu+Le$, where $e$ is a vector of independent standard normal variables.
+
+This representation already gives $Z$ mean $\mu$ and covariance
+$LL^{\mathsf T}=\Omega[O_i,O_i]$. The binary outcomes tell us only which side
+of zero each $Z_j$ lies on. The likelihood is therefore the multivariate
+normal probability of the region where every $Z_j$ has the observed sign.
+One way to fit the model is to sample the latent $Z$ values directly within
+that region, as in the sign-constrained formulation above. The following
+steps express the same region probability using auxiliary variables on a
+fixed unit cube, which gives the alternative Stan parameterization.
+
+Work through the rows of $Z=\mu+Le$ in order. Because $L$ is lower triangular,
+row $j$ involves only $e_1,\ldots,e_j$. Once the earlier innovations
+$e_1,\ldots,e_{j-1}$ have been fixed, the only remaining random term in that
+row is $L_{jj}e_j$. Group the fixed terms into $c_j$:
+
+$$
+Z_j=\underbrace{\mu_j+\sum_{k<j}L_{jk}e_k}_{c_j}+L_{jj}e_j.
+$$
+
+For the first row the sum is empty, so $c_1=\mu_1$. At each row, the observed
+outcome requires $s_j Z_j>0$. Substituting the row expression and rearranging
+using $L_{jj}>0$ gives
+
+$$
+s_jc_j+s_jL_{jj}e_j>0
+\quad\Longleftrightarrow\quad
+-s_je_j<\frac{s_jc_j}{L_{jj}}.
+$$
+
+Multiplying a standard normal by either sign leaves its distribution unchanged,
+so $-s_je_j$ is standard normal given the earlier innovations. Applying its
+CDF $\Phi$ to the upper bound gives the conditional probability
+$p_j=\Phi(s_jc_j/L_{jj})$ of the observed sign.
+
+Now apply the same CDF to the variable itself. The probability coordinate
+$q_j=\Phi(-s_je_j)$ is uniform on $(0,1)$ before imposing the sign constraint.
+Since $\Phi$ is increasing, the constraint becomes $0<q_j<p_j$. To use an
+auxiliary variable with the same support at every step, take $u_j\in(0,1)$ and
+set $q_j=u_jp_j$. Applying $\Phi^{-1}$ gives $-s_je_j=\Phi^{-1}(u_jp_j)$.
+The resulting recursion is
 
 $$
 c_j=\mu_j+\sum_{k<j}L_{jk}e_k,\quad
@@ -371,14 +412,26 @@ p_j=\Phi(s_jc_j/L_{jj}),\quad
 u_j\in(0,1),\quad e_j=-s_j\Phi^{-1}(u_jp_j).
 $$
 
-The change of variables from sign-constrained $Z$ to $u$ has Jacobian that
-cancels the conditional normal density except for $p_j$. Hence the augmented
-target contributes $\sum_j\log p_j$, with independent uniform base measures for
-$u$. Integrating out $u$ recovers the likelihood above. We implement
+The change of variables also explains the likelihood contribution. Holding
+the earlier innovations fixed, we have
+
+$$
+\left|\frac{\partial e_j}{\partial u_j}\right|
+   =\frac{p_j}{\phi(e_j)},
+$$
+
+where $\phi$ is the standard normal density. Each $e_j$ depends only on
+$u_1,\ldots,u_j$, so the Jacobian is triangular. Multiplying its diagonal
+factors by the corresponding normal densities $\phi(e_j)$ leaves
+$\prod_j p_j$. Hence the augmented target contributes $\sum_j\log p_j$,
+with independent uniform base measures for $u$. Integrating this weight over
+the unit cube recovers the observed sign probability $L_i(\beta,\Omega)$.
+We implement
 $u_j=\Phi(v_j)$ with $v_j\sim N(0,1)$ for unconstrained auxiliary parameters.
 These variables are parameters sampled jointly with $\beta$ and $\Omega$, not newly simulated
-numbers inserted into an approximate likelihood. The final uniform for each
-subject has no effect on the weight and is integrated out, leaving
+numbers inserted into an approximate likelihood. Each $p_j$ is computed before
+using $u_j$, which only enters the weight through later steps. The final
+uniform for each subject therefore integrates out with a factor of one, leaving
 $\sum_i(|O_i|-1)$ auxiliary parameters. A one-visit patient needs none. The internal
 calculation uses reverse visit order; this changes sampling efficiency, not the
 joint likelihood or the visit labels in the returned matrices.
