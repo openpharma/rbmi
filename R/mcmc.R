@@ -580,9 +580,10 @@ get_ESS <- function(stan_fit) {
 check_ESS <- function(stan_fit, n_draws, threshold_lowESS = 0.4) {
     ESS <- get_ESS(stan_fit)
 
-    n_low_ESS <- sum((ESS / n_draws) < threshold_lowESS)
+    # Stan reports undefined ESS for constant parameters such as correlation diagonals.
+    n_low_ESS <- sum((ESS / n_draws) < threshold_lowESS, na.rm = TRUE)
 
-    if (any((ESS / n_draws) < threshold_lowESS)) {
+    if (n_low_ESS > 0) {
         warning(
             paste0(
                 "The Effective Sample Size is below ",

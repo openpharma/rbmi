@@ -16,6 +16,10 @@ prepare_binary_design <- function(data, data_ice, vars) {
         vars$covariates
     )
     longdata$formula <- as_simple_formula(vars$outcome, terms)
+    if (!length(vars$covariates)) {
+        cell <- if (length(longdata$visits) > 1L) paste(vars$group, vars$visit, sep = ":") else vars$group
+        longdata$formula <- stats::reformulate(cell, response = vars$outcome, intercept = FALSE)
+    }
     predictors <- stats::delete.response(stats::terms(longdata$formula, data = dat))
     frame <- stats::model.frame(predictors, dat, na.action = stats::na.fail)
     design <- stats::model.matrix(predictors, frame)
@@ -25,6 +29,7 @@ prepare_binary_design <- function(data, data_ice, vars) {
         design = design,
         terms = stats::terms(frame),
         contrasts = attr(design, "contrasts"),
+        xlevels = stats::.getXlevels(stats::terms(frame), frame),
         fit_mask = binary_fit_mask(longdata)
     )
 }

@@ -275,7 +275,7 @@ draws <- function(
     data_ice = NULL,
     vars,
     method,
-    outcome = c("continuous", "count"),
+    outcome = c("continuous", "count", "binary"),
     ncores = 1,
     quiet = FALSE
 ) {
@@ -298,7 +298,7 @@ validate_draws_outcome <- function(vars, outcome) {
         )
     } else {
         assert_that(
-            outcome == "continuous",
+            outcome %in% c("continuous", "binary"),
             msg = paste0(
                 '`outcome = "',
                 outcome,
@@ -318,7 +318,7 @@ draws.approxbayes <- function(
     data_ice = NULL,
     vars,
     method,
-    outcome = c("continuous", "count"),
+    outcome = c("continuous", "count", "binary"),
     ncores = 1,
     quiet = FALSE
 ) {
@@ -352,7 +352,7 @@ draws.condmean <- function(
     data_ice = NULL,
     vars,
     method,
-    outcome = c("continuous", "count"),
+    outcome = c("continuous", "count", "binary"),
     ncores = 1,
     quiet = FALSE
 ) {
@@ -402,7 +402,7 @@ draws.bmlmi <- function(
     data_ice = NULL,
     vars,
     method,
-    outcome = c("continuous", "count"),
+    outcome = c("continuous", "count", "binary"),
     ncores = 1,
     quiet = FALSE
 ) {
@@ -662,12 +662,15 @@ draws.bayes <- function(
     data_ice = NULL,
     vars,
     method,
-    outcome = c("continuous", "count"),
+    outcome = c("continuous", "count", "binary"),
     ncores = 1,
     quiet = FALSE
 ) {
     outcome <- match.arg(outcome)
     validate_draws_outcome(vars, outcome)
+    if (outcome == "binary") {
+        return(get_draws_binary(prepare_binary_design(data, data_ice, vars), method, quiet))
+    }
     longdata <- longDataConstructor$new(data, vars)
     longdata$set_strategies(data_ice)
 

@@ -225,7 +225,7 @@ complete_control_bayes_common <- function(
     control,
     n_samples,
     quiet,
-    outcome = c("continuous", "count")
+    outcome = c("continuous", "count", "binary")
 ) {
     outcome <- match.arg(outcome)
     assertthat::assert_that(is.list(control))
@@ -267,7 +267,7 @@ complete_control_bayes_common <- function(
             "random"
         }
     }
-    if (identical(control$init, "mmrm") && outcome == "count") {
+    if (identical(control$init, "mmrm") && outcome != "continuous") {
         stop(
             'init = "mmrm" requires continuous outcomes; use "auto" or "random".'
         )

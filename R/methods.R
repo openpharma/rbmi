@@ -141,7 +141,8 @@ method_bayes <- function(
     prior_cov = c("default", "lkj"),
     control = control_bayes(),
     burn_in = NULL,
-    burn_between = NULL
+    burn_between = NULL,
+    prior_beta_sd = NULL
 ) {
     assertthat::assert_that(
         is.null(burn_in) && is.null(burn_between),
@@ -168,6 +169,14 @@ method_bayes <- function(
         prior_cov = prior_cov,
         control = control
     )
+    if (!is.null(prior_beta_sd)) {
+        assert_that(
+            is.numeric(prior_beta_sd) && length(prior_beta_sd) == 1L &&
+                is.finite(prior_beta_sd) && prior_beta_sd > 0,
+            msg = "`prior_beta_sd` must be a positive finite number."
+        )
+        x$prior_beta_sd <- prior_beta_sd
+    }
     return(as_class(x, c("method", "bayes")))
 }
 
