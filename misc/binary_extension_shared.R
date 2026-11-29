@@ -78,6 +78,24 @@ functions {
     }
     return lp < log(0.5) ? q : -q;
   }
+  // Log weight of the observed signs for one subject at fixed v.
+  real probit_subject_log_weight(vector mu, vector sign_y, matrix L, vector v) {
+    int K = num_elements(mu);
+    vector[K - 1] e;
+    real log_weight = 0;
+    for (j in 1:K) {
+      real conditional_mu = mu[j];
+      real log_mass;
+      if (j > 1) conditional_mu += L[j, 1:(j - 1)] * head(e, j - 1);
+      log_mass = normal_lcdf(sign_y[j] * conditional_mu / L[j, j] | 0, 1);
+      log_weight += log_mass;
+      if (j < K) {
+        real log_q = normal_lcdf(v[j] | 0, 1) + log_mass;
+        e[j] = -sign_y[j] * std_normal_quantile_log(log_q);
+      }
+    }
+    return log_weight;
+  }
 }
 data {
   int<lower=1> D; // number of visits
@@ -99,7 +117,7 @@ data {
 parameters {
   vector[P] beta; // regression coefficients
   array[G] cholesky_factor_corr[D] L_Omega; // Cholesky factors of correlation matrices
-  vector[U] u_raw; // auxiliary variables
+  vector[U] v; // auxiliary variables
 }
 transformed parameters {
   array[G] corr_matrix[D] Omega; // correlation matrices for each group
@@ -108,28 +126,22 @@ transformed parameters {
 }
 model {
   vector[R] mu = X * beta; // linear predictor for each row
-  int u_pos = 1; // initialize position index for auxiliary variables in u_raw
-  u_raw ~ std_normal(); // prior for auxiliary variables
+  int v_pos = 1; // initialize position index for auxiliary variables in v
+  v ~ std_normal(); // prior for auxiliary variables
   if (beta_sd > 0) beta ~ normal(0, beta_sd); // prior for regression coefficients
   for (g in 1:G) L_Omega[g] ~ lkj_corr_cholesky(lkj_eta); // prior for Cholesky factors of correlation matrices
   for (b in 1:B) { // loop over blocks
-    array[K[b]] int v = visit[b, 1:K[b]]; // visit indices for this block
+    array[K[b]] int visit_idx = visit[b, 1:K[b]]; // visit indices for this block
     matrix[K[b], K[b]] L = cholesky_decompose( // Cholesky factor for this block's covariance submatrix
-      Omega[cov_group[b]][v, v]);
+      Omega[cov_group[b]][visit_idx, visit_idx]);
     for (i in 1:n_subject[b]) { // loop over subjects within this block
-      vector[K[b] - 1] e; // auxiliary vector for conditional calculations
-      for (j in 1:K[b]) { // loop over visits within this subject
-        int r = start[b] + (i - 1) * K[b] + j - 1; // row index for this observation
-        real conditional_mu = mu[r]; // conditional mean for this observation
-        real log_mass; // log CDF mass for this observation
-        if (j > 1) conditional_mu += L[j, 1:(j - 1)] * head(e, j - 1); // update conditional mean
-        log_mass = normal_lcdf(sign_y[r] * conditional_mu / L[j, j] | 0, 1); // compute log CDF
-        target += log_mass; // increment target with log mass
-        if (j < K[b]) { // update auxiliary vector for next step if not the last visit
-          e[j] = -sign_y[r] * std_normal_quantile_log(normal_lcdf(u_raw[u_pos] | 0, 1) + log_mass);
-          u_pos += 1; // move to next auxiliary variable
-        }
-      }
+      int first_row = start[b] + (i - 1) * K[b];
+      vector[K[b] - 1] subject_v;
+      if (K[b] > 1) subject_v = segment(v, v_pos, K[b] - 1);
+      target += probit_subject_log_weight(
+        segment(mu, first_row, K[b]), segment(sign_y, first_row, K[b]),
+        L, subject_v);
+      v_pos += K[b] - 1;
     }
   }
 }
@@ -315,7 +327,7 @@ fit_probit_draws <- function(
         ...
     )
     dat <- prepared$data
-    variables <- c("beta", "L_Omega", if (dat$U > 0L) "u_raw")
+    variables <- c("beta", "L_Omega", if (dat$U > 0L) "v")
     d <- posterior::as_draws_matrix(warm$draws(variables))
     initial <- lapply(seq_len(chains), function(ch) {
         list(
@@ -326,8 +338,8 @@ fit_probit_draws <- function(
                 })
                 matrix(as.numeric(d[ch, as.vector(nm)]), dat$D, dat$D)
             }),
-            u_raw = if (dat$U > 0L) {
-                as.numeric(d[ch, paste0("u_raw[", seq_len(dat$U), "]")])
+            v = if (dat$U > 0L) {
+                as.numeric(d[ch, paste0("v[", seq_len(dat$U), "]")])
             } else {
                 numeric()
             }

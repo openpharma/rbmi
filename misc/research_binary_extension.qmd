@@ -545,6 +545,29 @@ print(z)
 stopifnot(max(abs(z$error)) < 1e-9)
 ```
 
+The subject log weight is checked for one visit with no auxiliary value
+and for two correlated visits with opposite observed signs.
+
+```{r}
+#| label: validate-probit-subject-log-weight
+#| eval: !expr run_probit_validation
+code <- strsplit(probit_stan_code, "\n", fixed = TRUE)[[1]]
+code <- code[seq_len(which(code == "data {")[1] - 1L)]
+m <- cmdstanr::cmdstan_model(cmdstanr::write_stan_file(c(code, r"(
+generated quantities {
+  real one = probit_subject_log_weight([0.4]', [-1.0]', rep_matrix(1, 1, 1), rep_vector(0, 0));
+  matrix[2, 2] L = [[1, 0], [0.6, 0.8]];
+  real two = probit_subject_log_weight([0.4, -0.2]', [-1.0, 1.0]', L, [0.3]');
+}
+)")))
+f <- m$sample(fixed_param = TRUE, chains = 1, iter_sampling = 1, refresh = 0, sig_figs = 18)
+actual <- as.numeric(posterior::as_draws_matrix(f$draws(c("one", "two")))[1, ])
+p1 <- pnorm(-0.4)
+e1 <- qnorm(pnorm(0.3) * p1)
+expected <- c(log(p1), log(p1) + pnorm((-0.2 + 0.6 * e1) / 0.8, log.p = TRUE))
+stopifnot(max(abs(actual - expected)) < 1e-12)
+```
+
 ## Reference-based imputation
 
 ### Original imputation algorithm {#sec-binary-original-imputation}

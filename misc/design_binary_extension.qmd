@@ -355,7 +355,6 @@ version had low E-BFMI and divergences in an initial fit to this example. With t
 change-of-variables adjustment included, it preserves the marginal posterior for
 $\beta$ and $\Omega$.
 
-In the following, we derive the auxiliary variable representation for the observed subvector of a patient's latent outcomes.
 For the observed subvector of a patient, let $L$ be the lower-triangular Cholesky factor of the principal submatrix, 
 
 $$
@@ -365,7 +364,6 @@ $$
 where $O_i = \{j: Y_{ij} \text{ is observed}\}$.
 With $s_j=2Y_{ij}-1$ being the sign of the observed outcome $Y_{ij}$, 
 we can write $Z=\mu+Le$, where $e$ is a vector of independent standard normal variables.
-
 This representation already gives $Z$ mean $\mu$ and covariance
 $LL^{\mathsf T}=\Omega[O_i,O_i]$. The binary outcomes tell us only which side
 of zero each $Z_j$ lies on. The likelihood is therefore the multivariate
@@ -402,14 +400,26 @@ $p_j=\Phi(s_jc_j/L_{jj})$ of the observed sign.
 Now apply the same CDF to the variable itself. The probability coordinate
 $q_j=\Phi(-s_je_j)$ is uniform on $(0,1)$ before imposing the sign constraint.
 Since $\Phi$ is increasing, the constraint becomes $0<q_j<p_j$. To use an
-auxiliary variable with the same support at every step, take $u_j\in(0,1)$ and
+auxiliary variable with the same base distribution at every step, take
+$u_j\sim\operatorname{Uniform}(0,1)$ independently under the base measure and
 set $q_j=u_jp_j$. Applying $\Phi^{-1}$ gives $-s_je_j=\Phi^{-1}(u_jp_j)$.
-The resulting recursion is
+For a given set of auxiliary values, start at row 1 with $c_1=\mu_1$.
+Compute the sign probability $p_1$ from $c_1$, then use $u_1$ to pick
+the point $u_1p_1$ in the allowed CDF interval. The inverse CDF turns that
+point into the innovation $e_1$ that gives $Z_1$ the observed sign.
+At row 2, this $e_1$ enters $c_2=\mu_2+L_{21}e_1$. Repeat the same
+calculation with $c_2$ and $u_2$ to get $e_2$. In general, each row uses
+the innovations computed in earlier rows and supplies one more for the
+rows that follow. This is why the calculation is a recursion. The steps
+for row $j$ are
 
 $$
-c_j=\mu_j+\sum_{k<j}L_{jk}e_k,\quad
-p_j=\Phi(s_jc_j/L_{jj}),\quad
-u_j\in(0,1),\quad e_j=-s_j\Phi^{-1}(u_jp_j).
+\begin{aligned}
+c_j &= \mu_j+\sum_{k<j}L_{jk}e_k && \text{(use the earlier innovations)},\\
+p_j &= \Phi(s_jc_j/L_{jj}) && \text{(compute the sign probability)},\\
+e_j &= -s_j\Phi^{-1}(u_jp_j),\qquad u_j\sim\operatorname{Uniform}(0,1)
+  && \text{(compute the innovation for this row)}.
+\end{aligned}
 $$
 
 The change of variables also explains the likelihood contribution. Holding
@@ -426,10 +436,11 @@ factors by the corresponding normal densities $\phi(e_j)$ leaves
 $\prod_j p_j$. Hence the augmented target contributes $\sum_j\log p_j$,
 with independent uniform base measures for $u$. Integrating this weight over
 the unit cube recovers the observed sign probability $L_i(\beta,\Omega)$.
-We implement
-$u_j=\Phi(v_j)$ with $v_j\sim N(0,1)$ for unconstrained auxiliary parameters.
-These variables are parameters sampled jointly with $\beta$ and $\Omega$, not newly simulated
-numbers inserted into an approximate likelihood. Each $p_j$ is computed before
+In Stan, we implement the uniform base distribution by giving each
+unconstrained auxiliary parameter $v_j$ a standard normal base distribution
+and setting $u_j=\Phi(v_j)$. Stan samples the $v_j$ jointly with $\beta$ and
+$\Omega$. The likelihood weights the joint draws, so the induced posterior
+distribution of $u_j$ can differ from its uniform base distribution. Each $p_j$ is computed before
 using $u_j$, which only enters the weight through later steps. The final
 uniform for each subject therefore integrates out with a factor of one, leaving
 $\sum_i(|O_i|-1)$ auxiliary parameters. A one-visit patient needs none. The internal
