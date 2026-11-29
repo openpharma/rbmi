@@ -28,6 +28,7 @@ longDataConstructor <- R6::R6Class(
     classname = "longdata",
 
     public = list(
+        require_observed_visits = TRUE,
         #' @field data The original dataset passed to the constructor (sorted by id and visit)
         data = NULL,
 
@@ -502,7 +503,7 @@ longDataConstructor <- R6::R6Class(
                 ))
             }
 
-            if (!uses_period(self$vars)) {
+            if (self$require_observed_visits && !uses_period(self$vars)) {
                 self$check_has_data_at_each_visit()
             }
         },
@@ -566,7 +567,9 @@ longDataConstructor <- R6::R6Class(
         #' Constructor function.
         #' @param data longitudinal dataset.
         #' @param vars an `ivars` object created by [set_vars()].
-        initialize = function(data, vars) {
+        #' @param outcome Endpoint type used to determine the observed-visit requirement.
+        initialize = function(data, vars, outcome = "continuous") {
+            self$require_observed_visits <- outcome == "continuous"
             data_raw <- as_dataframe(data)
             validate(vars)
             validate_datalong(data_raw, vars)
@@ -616,7 +619,7 @@ longDataConstructor <- R6::R6Class(
             }
             self$ids <- subjects
             self$set_strata()
-            if (!uses_period(vars)) {
+            if (self$require_observed_visits && !uses_period(vars)) {
                 self$check_has_data_at_each_visit()
             }
         }

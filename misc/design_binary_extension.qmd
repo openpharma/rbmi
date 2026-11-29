@@ -2304,6 +2304,13 @@ fit. MAR retains observed responses from the ICE onward and non-MAR masks
 them. Keep the original outcomes and `is_missing` for joint imputation and
 dataset reconstruction. [R/longData.R](../R/longData.R) · [R/validate_datalong.R](../R/validate_datalong.R)
 
+Implementation update. Binary preparation shares the longitudinal constructor and
+uses its visit ordering and ICE semantics. The design uses standard R contrasts for
+the saturated group-by-visit effects. This spans the same flat-prior model as the
+prototype's cell indicators, but normal coefficient priors depend on the coding.
+The sampler dispatch is activated with Step 2. Entirely unobserved visits are
+allowed in preparation so that a proper prior can support them.
+
 ### 2. Port the Stan model and package the posterior draws
 
 Port `probit_stan_code` to `inst/stan/binary_model.stan` and use the model
