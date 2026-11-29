@@ -49,6 +49,12 @@ after an intercurrent event (ICE), as motivated by @Rehal2026. The trial
 example shows the workflow from posterior draws through imputation, analysis,
 and pooling.
 
+The package now exposes the binary workflow through `draws(outcome = "binary")`,
+`impute()`, `extract_imputed_dfs()`, `analyse()`, and `pool()`. The experimental
+code in this document retains the CmdStan prototype for research comparisons.
+The implementation plan records differences in the package's fitting and
+imputation behavior.
+
 The design proceeds in seven sections.
 
 1. [Example data](#example-data)
@@ -2425,6 +2431,17 @@ posterior in the extended suite. Use the opt-in research render for live
 `jomo` comparisons. Run the continuous and count regression tests as part of
 integration. Update roxygen and the package documentation, and make the binary
 vignette use the public workflow once these checks pass.
+
+Implementation update. The general suite includes a small public workflow
+with separate MAR and CIR fits, a visit-level status predictor, observed
+post-ICE outcomes, and an independently calculated Rubin interval. The
+extended suite uses a compact fixture containing the strict-threshold trial
+responses and the recorded capped CmdStan posterior summary. It compares
+posterior means in combined Monte Carlo standard-error units and checks
+R-hat and effective sample size. Stan retains the free correlations for
+diagnostics and the package reconstructs the unit-diagonal matrices for imputation.
+The opt-in research render remains the
+entry point for live corrected and original `jomo` comparisons.
 
 ### 6. Add vignettes
 

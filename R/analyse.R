@@ -89,7 +89,7 @@
 #' exactly which visits have been imputed.
 #'
 #' Additive delta adjustments are supported only for continuous outcomes.
-#' For count outcomes, `delta` must be `NULL` in both this function and
+#' For count and binary outcomes, `delta` must be `NULL` in both this function and
 #' [extract_imputed_dfs()]. Use rate multipliers in [count_strategy()] for
 #' count sensitivity analyses.
 #'
@@ -409,7 +409,7 @@ analyse <- function(
 #' all datasets within the `imputations` object will be returned.
 #' @param delta A `data.frame` containing the delta transformation to be
 #' applied to the imputed dataset. See [analyse()] for details on the
-#' format and specification of this `data.frame`. Must be `NULL` for count outcomes.
+#' format and specification of this `data.frame`. Must be `NULL` for count and binary outcomes.
 #' @param idmap Logical. The subject IDs in the imputed `data.frame`'s are
 #' replaced with new IDs to ensure they are unique. Setting this argument to
 #' `TRUE` attaches an attribute, called `idmap`, to the returned `data.frame`'s

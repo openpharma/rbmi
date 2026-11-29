@@ -55,14 +55,12 @@ parameters {
   array[G] cholesky_factor_corr[D] L_Omega; // Cholesky factors of correlation matrices
   vector[U] v; // auxiliary variables
 }
-transformed parameters {
-  array[G] corr_matrix[D] Omega; // correlation matrices for each group
-  for (g in 1:G) // compute correlation matrix for each group from its Cholesky factor
-    Omega[g] = multiply_lower_tri_self_transpose(L_Omega[g]);
-}
 model {
-  vector[R] mu = X * beta; // linear predictor for each row
-  int v_pos = 1; // initialize position index for auxiliary variables in v
+  array[G] matrix[D, D] Omega;
+  vector[R] mu = X * beta;
+  int v_pos = 1;
+  for (g in 1:G)
+    Omega[g] = multiply_lower_tri_self_transpose(L_Omega[g]);
   v ~ std_normal(); // prior for auxiliary variables
   if (beta_sd > 0) beta ~ normal(0, beta_sd); // prior for regression coefficients
   for (g in 1:G) L_Omega[g] ~ lkj_corr_cholesky(lkj_eta); // prior for Cholesky factors of correlation matrices
@@ -78,6 +76,22 @@ model {
         segment(mu, first_row, K[b]), segment(sign_y, first_row, K[b]),
         L, subject_v);
       v_pos += K[b] - 1;
+    }
+  }
+}
+generated quantities {
+  // Only retain stochastic elements so unit diagonals do not enter diagnostics.
+  array[G] vector[D * (D - 1) / 2] rho;
+  if (D > 1) {
+    for (g in 1:G) {
+      matrix[D, D] Omega = multiply_lower_tri_self_transpose(L_Omega[g]);
+      int k = 1;
+      for (col in 1:(D - 1)) {
+        for (row in (col + 1):D) {
+          rho[g][k] = Omega[row, col];
+          k += 1;
+        }
+      }
     }
   }
 }

@@ -20,7 +20,7 @@
 #'
 #' @param strategies A named list defining the imputation strategies to be used.
 #' The names of the list should mirror the values specified in the `strategy`
-#' column of `data_ice` or `update_strategy`. For continuous outcomes the
+#' column of `data_ice` or `update_strategy`. For continuous and binary outcomes the
 #' default is [getStrategies()]. For count outcomes, use
 #' [get_count_strategies()] to define controlled rate transformations in
 #' addition to the built-in MAR, JR and CR strategies.
@@ -76,6 +76,14 @@
 #' if one tries to switch the strategy from MAR to a non-MAR strategy. In contrast, switching from
 #' a non-MAR to a MAR strategy, whilst valid, will raise a warning as not all usable data
 #' will have been utilised in the imputation model.
+#'
+#' For binary outcomes, the strategies specify a latent normal distribution.
+#' Imputation samples jointly conditional on all observed binary responses,
+#' including those recorded on or after the ICE, and thresholds the sampled
+#' latent values at zero to fill missing responses. Sampling requires
+#' `TruncatedNormal` and uses the current R random stream.
+#' Binary strategy updates that change which observations enter the fitted
+#' model require a new call to [draws()].
 #'
 #' @references
 #'

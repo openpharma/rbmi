@@ -12,7 +12,7 @@ as_analysis(
   fun = NULL,
   fun_name = NULL,
   par_meta = NULL,
-  outcome_type = c("continuous", "count")
+  outcome_type = c("continuous", "count", "binary")
 )
 }
 \arguments{

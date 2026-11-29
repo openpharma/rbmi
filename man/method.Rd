@@ -15,7 +15,8 @@ method_bayes(
   prior_cov = c("default", "lkj"),
   control = control_bayes(),
   burn_in = NULL,
-  burn_between = NULL
+  burn_between = NULL,
+  prior_beta_sd = NULL
 )
 
 method_approxbayes(
@@ -72,6 +73,13 @@ default settings.}
 \item{burn_in}{deprecated. Please use the \code{warmup} argument in \code{\link[=control_bayes]{control_bayes()}} instead.}
 
 \item{burn_between}{deprecated. Please use the \code{thin} argument in \code{\link[=control_bayes]{control_bayes()}} instead.}
+
+\item{prior_beta_sd}{For binary outcomes, the positive standard deviation
+of independent mean-zero normal priors on the probit coefficients.
+The default \code{NULL} selects flat priors for the saturated arm-by-visit
+design when both outcomes appear in every fitted cell. Binary models
+require \code{covariance = "us"} and use an LKJ(1) correlation prior for both
+settings of \code{prior_cov}.}
 
 \item{threshold}{a numeric between 0 and 1, specifies the proportion of bootstrap
 datasets that can fail to produce valid samples before an error is thrown.

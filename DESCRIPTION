@@ -10,8 +10,8 @@ Authors@R: c(
     person("Daniel", "Sabanes Bove", email = "daniel.sabanes_bove@rconis.com", role = c("aut"), comment = c(ORCID = "0000-0002-0176-9239")),
     person("F. Hoffmann-La Roche AG", role = c("cph", "fnd"))
     )
-Description: Implements standard and reference based multiple imputation methods for continuous
-    longitudinal endpoints (Gower-Page et al. (2022) <doi:10.21105/joss.04251>). In particular,
+Description: Implements standard and reference based multiple imputation methods for continuous,
+    count, and binary longitudinal endpoints (Gower-Page et al. (2022) <doi:10.21105/joss.04251>). In particular,
     this package supports deterministic conditional mean imputation and jackknifing as described
     in Wolbers et al.  (2022) <doi:10.1002/pst.2234>, Bayesian multiple imputation as described
     in Carpenter et al. (2013) <doi:10.1080/10543406.2013.834911>, and bootstrapped maximum

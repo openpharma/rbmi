@@ -25,6 +25,10 @@
 #' Further details about the model are available in the statistical specifications for count
 #' outcomes vignette.
 #'
+#' For binary outcomes, a Bayesian multivariate probit model is fitted to
+#' scheduled 0/1 responses. The model uses unstructured latent correlations,
+#' common or separate across the two treatment groups.
+#'
 #' @name draws
 #' @param data A `data.frame` containing the data to be used in the model. See details.
 #' @param data_ice A `data.frame` that specifies the information related
@@ -76,7 +80,7 @@
 #'
 #' The argument `data` contains the longitudinal data. It must have at least the following variables:
 #' - `subjid`: a factor vector containing the subject ids.
-#' - `visit`: for continuous outcomes, a factor vector containing the visit the outcome was observed on.
+#' - `visit`: for continuous and binary outcomes, a factor vector containing the visit the outcome was observed on.
 #' - `period`: for count outcomes, a factor vector containing the period, with no missing
 #'   values or unused levels. Its levels determine period order. Its contrasts and ordered
 #'   status are retained.
@@ -85,7 +89,7 @@
 #' - `outcome`: a numeric vector containing the outcome variable. It might contain missing values.
 #' Additional baseline or time-varying covariates must be included in `data`.
 #'
-#' For continuous outcomes, `data` must have one row per visit per subject. This means that incomplete
+#' For continuous and binary outcomes, `data` must have one row per visit per subject. This means that incomplete
 #' outcome data must be set as `NA` instead of having the related row missing. Missing values
 #' in the covariates are not allowed.
 #' If `data` is incomplete
@@ -105,7 +109,7 @@
 #' computation) then you are advised
 #' to manually cast your character covariates to factor in advance of running [draws()].
 #'
-#' For continuous outcomes, `data_ice` contains information about the occurrence
+#' For continuous and binary outcomes, `data_ice` contains information about the occurrence
 #' of ICEs. It is a `data.frame` with 3 columns:
 #' - **Subject ID**: a character vector containing the ids of the subjects that experienced
 #'   the ICE. This column must be named as specified in `vars$subjid`.
@@ -141,7 +145,7 @@
 #' (performed with the function ([impute()]). To summarize, **at this stage only pre-ICE data
 #' and post-ICE data that is after ICEs for which MAR imputation is specified are used**.
 #'
-#' For continuous outcomes, if the `data_ice` argument is omitted, or if a subject doesn't have a record within `data_ice`, then it is
+#' For continuous and binary outcomes, if the `data_ice` argument is omitted, or if a subject doesn't have a record within `data_ice`, then it is
 #' assumed that all of the relevant subject's data is pre-ICE and as such all missing
 #' visits will be imputed under the MAR assumption and all observed data will be used to fit the base imputation model.
 #' Please note that the ICE visit cannot be updated via the `update_strategy` argument
@@ -170,9 +174,14 @@
 #' - `period`: for count outcomes, name of the column in `data` which contains the period variable.
 #' - `duration`: for count outcomes, name of the column in `data` which contains the duration variable.
 #'
-#' The `outcome` argument allows to select either the continuous outcome or the count outcome.
-#' It must agree with `vars`: use `"continuous"` (the default) with `vars$visit`,
-#' or `"count"` with `vars$period` and `vars$duration`.
+#' Use `outcome = "continuous"` (the default) or `"binary"` with `vars$visit`,
+#' and `outcome = "count"` with `vars$period` and `vars$duration`.
+#' Binary outcomes require [method_bayes()]. The default binary design has
+#' one coefficient per arm and visit. Formula terms in `vars$covariates`
+#' add effects to the group-by-visit model. Supply complete predictors at
+#' every scheduled visit, including visits with missing outcomes. Set
+#' `prior_beta_sd` for covariate designs and when an arm-by-visit cell contains
+#' just one or neither response category after applying the fit mask.
 #' Please see the corresponding statistical specification vignettes for details on the methods.
 #'
 #' In our experience, Bayesian MI (`method = method_bayes()`) with a relatively low number of
@@ -754,6 +763,13 @@ print.draws_count <- function(x, ...) {
         exclude_method = c("covariance", "prior_cov"),
         offset = x$data$vars$duration
     )
+}
+
+
+#' @describeIn print.draws Print draws from the binary probit model.
+#' @export
+print.draws_binary <- function(x, ...) {
+    print_draws(x, endpoint_type = "Binary", exclude_method = "prior_cov")
 }
 
 

@@ -40,16 +40,17 @@ prepare_stan_data_binary <- function(prepared, method) {
         rep((ii - 1L) * D, each = length(vv)) + rep(vv, times = length(ii))
     }, blocks, patterns), use.names = FALSE)
 
+    # Preserve one-dimensional arrays when only one pattern or cell is present.
     list(
         D = D, P = ncol(prepared$design), G = if (method$same_cov) 1L else length(groups),
         R = length(rows), B = length(blocks), U = length(rows) - length(keep),
         X = unname(prepared$design[rows, , drop = FALSE]),
-        sign_y = 2 * y[rows] - 1,
-        K = unname(K),
+        sign_y = array(2 * y[rows] - 1, length(rows)),
+        K = array(K, length(blocks)),
         visit = do.call(rbind, lapply(patterns, function(vv) c(vv, rep(1L, D - length(vv))))),
-        n_subject = unname(n_subject),
-        start = cumsum(c(1L, head(K * n_subject, -1L))),
-        cov_group = vapply(blocks, function(ii) group[ii[1L]], integer(1)),
+        n_subject = array(n_subject, length(blocks)),
+        start = array(cumsum(c(1L, head(K * n_subject, -1L))), length(blocks)),
+        cov_group = array(vapply(blocks, function(ii) group[ii[1L]], integer(1)), length(blocks)),
         beta_sd = beta_sd, lkj_eta = 1
     )
 }
@@ -81,19 +82,36 @@ get_draws_binary <- function(prepared, method, quiet) {
         control$iter <= .Machine$integer.max,
         msg = "The binary sampler iteration budget exceeds the supported integer range."
     )
+    init <- control$init
+    valid_init <- is.function(init) ||
+        (length(init) == 1L && (identical(init, "random") || identical(init, "0") ||
+            (is.numeric(init) && isTRUE(init == 0)))) ||
+        (is.list(init) && length(init) == control$chains &&
+            all(vapply(init, function(x) is.list(x) && !is.null(names(x)), logical(1))))
+    assert_that(
+        valid_init,
+        msg = 'Binary init must be "auto", "random", 0, a function or a list of named initial values per chain.'
+    )
     stan_data <- prepare_stan_data_binary(prepared, method)
+    variables <- c("beta", if (stan_data$D > 1) "rho")
     fit <- do.call(rstan::sampling, c(list(
-        object = get_stan_model_binary(), data = stan_data, pars = c("beta", "Omega")
+        object = get_stan_model_binary(), data = stan_data, pars = variables
     ), control))
     assert_that(fit@mode == 0L, msg = "Stan did not return binary posterior draws.")
     check_mcmc(fit, method$n_samples)
-    pars <- rstan::extract(fit, pars = c("beta", "Omega"))
+    pars <- rstan::extract(fit, pars = variables)
     data <- prepared$data
     groups <- levels(data$data[[data$vars$group]])
+    identity <- diag(stan_data$D)
+    lower <- lower.tri(identity)
     samples <- lapply(seq_len(method$n_samples), function(i) {
         sigma <- lapply(seq_along(groups), function(g) {
-            covariance <- pars$Omega[i, if (method$same_cov) 1L else g, , , drop = FALSE]
-            matrix(covariance, stan_data$D, stan_data$D)
+            covariance <- identity
+            if (stan_data$D > 1) {
+                covariance[lower] <- pars$rho[i, if (method$same_cov) 1L else g, ]
+                covariance <- covariance + t(covariance) - identity
+            }
+            covariance
         })
         sample_single(
             beta = as.numeric(pars$beta[i, ]),

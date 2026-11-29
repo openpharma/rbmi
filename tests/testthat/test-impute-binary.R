@@ -33,3 +33,49 @@ test_that("latent sign conditioning gives the analytic binary response probabili
         sample_binary_outcomes(c(y, NA), pars))), numeric(1))
     expect_true(all(abs(rates - c(.25, .75)) < .07))
 })
+
+test_that("binary strategy distributions use the fitted factor coding and covariance rules", {
+    dat <- binary_trial()
+    dat$outcome[dat$subjid == "a" & dat$visit == "late"] <- NA_integer_
+    dat$group <- factor(dat$group, levels = c("control", "active"))
+    ice <- data.frame(subjid = "a", visit = "late", strategy = "JR")
+    sigma <- list(control = matrix(c(1, .6, .6, 1), 2), active = matrix(c(1, .2, .2, 1), 2))
+    vars <- set_vars(covariates = "status*group")
+    prepared <- prepare_binary_design(dat, ice, vars)
+    beta <- seq_len(ncol(prepared$design)) / 10
+    draws <- fixed_binary_draws(dat, ice, vars, beta = beta, sigma = sigma)
+    refs <- c(active = "control", control = "control")
+    subject <- draws$data$extract_by_id("a")
+    actual <- as.numeric(binary_design_matrix(subject$data, draws$binary_design) %*% beta)
+    reference_data <- subject$data
+    reference_data$group[] <- "control"
+    reference <- as.numeric(binary_design_matrix(reference_data, draws$binary_design) %*% beta)
+    expect_equal(subject$data$status, c(0, 1))
+    expect_false(isTRUE(all.equal(actual, reference)))
+
+    captured <- NULL
+    testthat::local_mocked_bindings(sample_binary_outcomes = function(y, pars) {
+        captured <<- pars
+        0L
+    })
+    skip_if_not_installed("TruncatedNormal")
+    impute(draws, refs)
+    expect_equal(unname(captured$mu), c(actual[1], reference[2]))
+    expect_equal(captured$sigma, compute_sigma(sigma$active, sigma$control, c(TRUE, FALSE)))
+    impute(draws, refs, data.frame(subjid = "a", strategy = "CIR"))
+    expect_equal(unname(captured$mu), c(actual[1], actual[1] + reference[2] - reference[1]))
+    expect_equal(captured$sigma, compute_sigma(sigma$active, sigma$control, c(TRUE, FALSE)))
+    impute(draws, refs, data.frame(subjid = "a", strategy = "CR"))
+    expect_equal(unname(captured$mu), reference)
+    expect_equal(captured$sigma, sigma$control)
+    impute(draws, refs, data.frame(subjid = "a", strategy = "LMCF"))
+    expect_equal(unname(captured$mu), rep(actual[1], 2))
+    expect_equal(captured$sigma, sigma$active)
+    impute(fixed_binary_draws(dat, vars = vars, beta = beta, sigma = sigma), refs,
+        data.frame(subjid = "a", strategy = "CR"))
+    expect_equal(unname(captured$mu), actual)
+    expect_equal(captured$sigma, sigma$active)
+    ice$visit <- "early"
+    ice$strategy <- "LMCF"
+    expect_error(impute(fixed_binary_draws(dat, ice), refs), "scheduled pre-ICE visit")
+})

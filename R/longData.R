@@ -28,6 +28,7 @@ longDataConstructor <- R6::R6Class(
     classname = "longdata",
 
     public = list(
+        #' @field require_observed_visits Whether every scheduled visit needs a fitted observation.
         require_observed_visits = TRUE,
         #' @field data The original dataset passed to the constructor (sorted by id and visit)
         data = NULL,

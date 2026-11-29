@@ -21,12 +21,14 @@ test_that("binary likelihood uses the fit mask and a proper sparse-cell prior", 
     expect_equal(stan$D, 2)
     expect_equal(stan$U, 0)
     expect_equal(stan$R, 8)
-    expect_equal(stan$K, 1)
+    expect_equal(as.vector(stan$K), 1)
     expect_equal(stan$beta_sd, 2)
     expect_error(draws(dat, vars = set_vars(), method = method_bayes(covariance = "ar1"),
         outcome = "binary"), "covariance")
     expect_error(draws(dat, vars = set_vars(), method = method_bayes(
         control = control_bayes(init = "mmrm")), outcome = "binary"), "requires continuous")
+    expect_error(draws(dat, vars = set_vars(), method = method_bayes(
+        control = control_bayes(init = "unknown")), outcome = "binary"), "Binary init")
 })
 
 test_that("Stan returns paired binary coefficients and correlations", {

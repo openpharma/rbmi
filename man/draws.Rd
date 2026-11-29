@@ -13,7 +13,7 @@ draws(
   data_ice = NULL,
   vars,
   method,
-  outcome = c("continuous", "count"),
+  outcome = c("continuous", "count", "binary"),
   ncores = 1,
   quiet = FALSE
 )
@@ -23,7 +23,7 @@ draws(
   data_ice = NULL,
   vars,
   method,
-  outcome = c("continuous", "count"),
+  outcome = c("continuous", "count", "binary"),
   ncores = 1,
   quiet = FALSE
 )
@@ -33,7 +33,7 @@ draws(
   data_ice = NULL,
   vars,
   method,
-  outcome = c("continuous", "count"),
+  outcome = c("continuous", "count", "binary"),
   ncores = 1,
   quiet = FALSE
 )
@@ -43,7 +43,7 @@ draws(
   data_ice = NULL,
   vars,
   method,
-  outcome = c("continuous", "count"),
+  outcome = c("continuous", "count", "binary"),
   ncores = 1,
   quiet = FALSE
 )
@@ -53,7 +53,7 @@ draws(
   data_ice = NULL,
   vars,
   method,
-  outcome = c("continuous", "count"),
+  outcome = c("continuous", "count", "binary"),
   ncores = 1,
   quiet = FALSE
 )
@@ -128,6 +128,10 @@ across periods, accounting for each period's duration. Posterior draws of the re
 coefficients and dispersion parameter are returned for use in the imputation step.
 Further details about the model are available in the statistical specifications for count
 outcomes vignette.
+
+For binary outcomes, a Bayesian multivariate probit model is fitted to
+scheduled 0/1 responses. The model uses unstructured latent correlations,
+common or separate across the two treatment groups.
 }
 \details{
 \code{draws} performs the first step of the multiple imputation (MI) procedure: fitting the
@@ -167,7 +171,7 @@ Bootstrapped Maximum Likelihood MI is described in Von Hippel & Bartlett (2021).
 The argument \code{data} contains the longitudinal data. It must have at least the following variables:
 \itemize{
 \item \code{subjid}: a factor vector containing the subject ids.
-\item \code{visit}: for continuous outcomes, a factor vector containing the visit the outcome was observed on.
+\item \code{visit}: for continuous and binary outcomes, a factor vector containing the visit the outcome was observed on.
 \item \code{period}: for count outcomes, a factor vector containing the period, with no missing
 values or unused levels. Its levels determine period order. Its contrasts and ordered
 status are retained.
@@ -177,7 +181,7 @@ status are retained.
 Additional baseline or time-varying covariates must be included in \code{data}.
 }
 
-For continuous outcomes, \code{data} must have one row per visit per subject. This means that incomplete
+For continuous and binary outcomes, \code{data} must have one row per visit per subject. This means that incomplete
 outcome data must be set as \code{NA} instead of having the related row missing. Missing values
 in the covariates are not allowed.
 If \code{data} is incomplete
@@ -197,7 +201,7 @@ levels for the character covariates (for example in the computation of the least
 computation) then you are advised
 to manually cast your character covariates to factor in advance of running \code{\link[=draws]{draws()}}.
 
-For continuous outcomes, \code{data_ice} contains information about the occurrence
+For continuous and binary outcomes, \code{data_ice} contains information about the occurrence
 of ICEs. It is a \code{data.frame} with 3 columns:
 \itemize{
 \item \strong{Subject ID}: a character vector containing the ids of the subjects that experienced
@@ -237,7 +241,7 @@ will not be discarded from the data in the imputation phase
 (performed with the function (\code{\link[=impute]{impute()}}). To summarize, \strong{at this stage only pre-ICE data
 and post-ICE data that is after ICEs for which MAR imputation is specified are used}.
 
-For continuous outcomes, if the \code{data_ice} argument is omitted, or if a subject doesn't have a record within \code{data_ice}, then it is
+For continuous and binary outcomes, if the \code{data_ice} argument is omitted, or if a subject doesn't have a record within \code{data_ice}, then it is
 assumed that all of the relevant subject's data is pre-ICE and as such all missing
 visits will be imputed under the MAR assumption and all observed data will be used to fit the base imputation model.
 Please note that the ICE visit cannot be updated via the \code{update_strategy} argument
@@ -268,9 +272,14 @@ Needed only for \code{method_condmean(type = "bootstrap")} and \code{method_appr
 \item \code{duration}: for count outcomes, name of the column in \code{data} which contains the duration variable.
 }
 
-The \code{outcome} argument allows to select either the continuous outcome or the count outcome.
-It must agree with \code{vars}: use \code{"continuous"} (the default) with \code{vars$visit},
-or \code{"count"} with \code{vars$period} and \code{vars$duration}.
+Use \code{outcome = "continuous"} (the default) or \code{"binary"} with \code{vars$visit},
+and \code{outcome = "count"} with \code{vars$period} and \code{vars$duration}.
+Binary outcomes require \code{\link[=method_bayes]{method_bayes()}}. The default binary design has
+one coefficient per arm and visit. Formula terms in \code{vars$covariates}
+add effects to the group-by-visit model. Supply complete predictors at
+every scheduled visit, including visits with missing outcomes. Set
+\code{prior_beta_sd} for covariate designs and when an arm-by-visit cell contains
+just one or neither response category after applying the fit mask.
 Please see the corresponding statistical specification vignettes for details on the methods.
 
 In our experience, Bayesian MI (\code{method = method_bayes()}) with a relatively low number of
