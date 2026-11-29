@@ -558,8 +558,8 @@ B=R_{QP}R_{PP}^{-1},\qquad
 V=R_{QQ}-R_{QP}R_{PP}^{-1}R_{PQ}.
 $$
 
-For an active-arm patient under J2R, CIR, or CR, the hybrid covariance specified
-in @Cro2025 is
+For an active-arm patient under J2R or CIR, the prototype uses the same hybrid
+covariance as [continuous outcomes](../vignettes/stat_specs.Rmd#sec:imputationRefBased):
 
 $$
 \Sigma_i^{\mathrm{ref}}=
@@ -573,10 +573,12 @@ It preserves the active pre-discontinuation covariance and the reference
 conditional regression $B$ and residual covariance $V$. Equivalently,
 $Z_Q\mid Z_P\sim N(\mu_Q^{\mathrm{ref}}+
 B(Z_P-\mu_P^{\mathrm{ref}}),V)$. This construction is positive definite when
-$A$ and $R$ are positive definite. In particular, Cro's CR covariance uses this
-same hybrid, rather than replacing the entire covariance with $R$.
-MAR and LMCF retain the patient's randomized-arm covariance; reference-arm
-patients retain $R$ under all five assumptions.
+$A$ and $R$ are positive definite. The binary prototype also follows continuous
+`rbmi` for CR and uses the full reference-arm covariance $R$ when an ICE affects
+a scheduled visit. MAR and LMCF retain the patient's randomized-arm covariance.
+Patients mapped to their own arm retain that arm's covariance under all five
+assumptions.
+We note that this is different than the @Cro2025 proposal, which suggests the hybrid covariance approach for CR.
 
 Although $A$ and $R$ have unit diagonals, the hybrid post-discontinuation block
 need not: it equals $R_{QQ}+B(A_{PP}-R_{PP})B^{\mathsf T}$. With only one
@@ -592,8 +594,6 @@ CR, and CIR use the reference distribution throughout, matching continuous
 requires a scheduled pre-ICE visit whose modeled mean can be carried forward.
 That visit's outcome may be missing. The joint sampler conditions on the
 observed signs at any visits, including when the first outcome is missing.
-
-We note that while for JR and CIR the same hybrid construction is currently used in the continuous outcome case by `rbmi`, there is a difference for CR: There `rbmi` uses the full reference-arm covariance. In order to fit the binary outcome method better into `rbmi`, it seems reasonable to adopt the same approach and use the full reference-arm covariance for CR as well.
 
 ### Corrected imputation algorithm {#sec-binary-joint-sampling}
 
@@ -748,20 +748,12 @@ impute_cir <- function(Y, arm, last_on, parameters, references, seed = 20261103)
             d <- last_on[i]
             ref <- reference_arm[i]
             if (ref != arm[i] && d < D) {
-                A <- Sigma
-                R <- parameters$sigma[[m]][[ref]]
-                pre <- seq_len(d)
                 post <- seq.int(d + 1L, D)
-                # Here we use the copy increments approach to adjust the mean vector
-                # for the post-discontinuation visits based on the last observed visit.
+                # Anchor the reference increments at the last scheduled pre-ICE mean.
                 mu[post] <- means[d, arm[i]] + means[post, ref] - means[d, ref]
-                # Compute the conditional covariance for the post-discontinuation visits.
-                B <- R[post, pre, drop = FALSE] %*% solve(R[pre, pre, drop = FALSE])
-                V <- R[post, post, drop = FALSE] - B %*% R[pre, post, drop = FALSE]
-                cross <- B %*% A[pre, pre, drop = FALSE]
-                Sigma[post, pre] <- cross
-                Sigma[pre, post] <- t(cross)
-                Sigma[post, post] <- V + cross %*% t(B)
+                Sigma <- rbmi:::compute_sigma(
+                    Sigma, parameters$sigma[[m]][[ref]], seq_len(D) <= d
+                )
             }
             Sigma <- (Sigma + t(Sigma)) / 2 # Remove floating-point asymmetry only.
             y <- Y[i, ]
@@ -867,17 +859,10 @@ binary_covariance <- function(covariances, arm, ref, d, strategy) {
     }
 
     R <- covariances[[ref]]
-    if (d == 0L) {
+    if (d == 0L || strategy == "CR") {
         return(R)
     }
-    post <- seq.int(d + 1L, D)
-    pre <- seq_len(d)
-    B <- R[post, pre, drop = FALSE] %*% solve(R[pre, pre, drop = FALSE])
-    V <- R[post, post, drop = FALSE] - B %*% R[pre, post, drop = FALSE]
-    cross <- B %*% Sigma[pre, pre, drop = FALSE]
-    Sigma[post, pre] <- cross
-    Sigma[pre, post] <- t(cross)
-    Sigma[post, post] <- V + cross %*% t(B)
+    Sigma <- rbmi:::compute_sigma(Sigma, R, seq_len(D) <= d)
     (Sigma + t(Sigma)) / 2
 }
 
@@ -1065,15 +1050,14 @@ as an alias. Custom strategies and delta adjustments are outside this prototype.
 |:---------|:-------------|:------------------|
 | MAR | Randomized arm throughout | Randomized arm |
 | JR (J2R) | Randomized arm before the ICE, reference arm from the ICE | Hybrid |
-| CR | Reference arm throughout | Hybrid |
+| CR | Reference arm throughout | Full reference arm |
 | CIR | Randomized arm before the ICE, reference increments from the last pre-ICE randomized-arm mean | Hybrid |
 | LMCF | Randomized arm before the ICE, last pre-ICE randomized-arm mean carried forward | Randomized arm |
 
 For the hybrid, the binary prototype retains the randomized-arm pre-ICE
 covariance and uses the reference-arm conditional regression and residual
-covariance after the ICE. Continuous `rbmi` CR instead uses the full reference
-covariance, so observed pre-ICE responses can inform binary CR predictions
-differently. When the first scheduled visit is affected, JR, CR, and CIR use
+covariance after the ICE. These covariance rules match continuous `rbmi`.
+When the first scheduled visit is affected, JR, CR, and CIR use
 the full reference distribution and LMCF is unavailable. A missing first
 outcome alone does not constrain strategy choice.
 
@@ -1133,7 +1117,7 @@ acts later, in the completed-data logistic regression.
 
 Binary fitting supports `covariance = "us"`. With `same_cov = TRUE`, both
 arms share one latent correlation matrix and retain separate means. The
-hybrid for JR, CR, and CIR reduces to that shared matrix. With
+hybrid for JR and CIR reduces to that shared matrix, which CR also uses. With
 `same_cov = FALSE`, the sampler estimates a matrix for each arm. Both
 `prior_cov = "default"` and `"lkj"` resolve to LKJ(1) for binary.
 
@@ -2009,12 +1993,13 @@ stopifnot(
     identical(lapply(targets, `[[`, "mu"), list(
         c(2, 4, 5), c(2, 4, 3), c(0, 1, 3), c(2, 4, 6), c(2, 4, 4)
     )),
-    identical(targets[[1]]$Sigma, targets[[5]]$Sigma),
-    identical(targets[[2]]$Sigma, targets[[3]]$Sigma),
+    identical(targets[[1]]$Sigma, fixture_cov[[2]]),
+    identical(targets[[5]]$Sigma, fixture_cov[[2]]),
+    identical(targets[[3]]$Sigma, fixture_cov[[1]]),
     identical(targets[[2]]$Sigma, targets[[4]]$Sigma),
-    targets[[3]]$Sigma[1, 2] == .5,
+    identical(targets[[2]]$Sigma[1:2, 1:2], fixture_cov[[2]][1:2, 1:2]),
     isTRUE(all.equal(
-        conditional_moments(targets[[3]]$Sigma), conditional_moments(fixture_cov[[1]])
+        conditional_moments(targets[[2]]$Sigma), conditional_moments(fixture_cov[[1]])
     ))
 )
 for (strategy_name in c("JR", "CR", "CIR")) {
@@ -2317,22 +2302,38 @@ information needed to use the same factor coding at imputation time.
 
 ### 3. Implement binary imputation with the shared storage contract
 
-Add `impute.draws_binary()` using `impute.draws_count()` as the structure for
-S3 dispatch, cloning the draw data, validating the named `references` mapping,
-and constructing the result. Port the binary mean and covariance rules and
-the cached joint sampler from @sec-binary-joint-sampling and its prototype.
-Declare `TruncatedNormal` in `Suggests` and check availability when binary
-sampling needs it. Include the subject and draw index in sampling failures.
-Use the current R random stream so callers can reproduce a run with `set.seed()`.
+Add `impute.draws_binary()` using `impute.draws_count()` as the pattern for
+endpoint dispatch. Share the continuous imputation setup for cloning the draw
+data, updating strategies through `longData$update_strategies()`, and resolving
+and validating the named `references` mapping. Keep the binary fit-mask check
+after strategy updates and require a refit if an observed outcome would enter
+or leave the fit.
 
-For MAR with visit-level status, use the predictor at the patient's actual
-arm and status. Apply `update_strategy` to subjects with an existing ICE.
-Compare the updated observed-data mask with the mask used for fitting and
-require a refit if an observed outcome would enter or leave the fit. Store
-draws of the originally missing outcomes as `imputation_single()` entries inside `imputation_df()`
-and `imputation_list_df()`. Use `as_imputation()` with an `imputation_binary`
-subclass so the existing extractor reconstructs completed datasets in the
-package's row and subject-ID conventions. [R/impute_count.R](../R/impute_count.R) · [R/impute.R](../R/impute.R) · [R/dataclasses.R](../R/dataclasses.R)
+Reuse the continuous path's `transpose_samples()` and subject-level visit
+ordering to align coefficients and covariances from the same draw. Reuse
+`get_visit_distribution_parameters()` with the fitted binary design to compute
+the latent means for the patient's arm and mapped reference arm. For MAR with
+visit-level status, evaluate the design at the patient's actual arm and status.
+
+Reuse the continuous strategy functions from [R/strategies.R](../R/strategies.R)
+for the latent mean and covariance rules, including `compute_sigma()` for JR
+and CIR and the full mapped reference covariance for CR. Preserve the
+prototype's randomized-arm fallback when the ICE affects no scheduled visit,
+and its requirement for a scheduled pre-ICE visit under LMCF. If the binary
+sampler caches covariances across subjects, have the cache call the shared
+`compute_sigma()` for JR and CIR.
+
+Use the joint truncated-normal sampler from @sec-binary-joint-sampling to
+condition on all observed signs and threshold the latent draws for originally
+missing outcomes. Declare `TruncatedNormal` in `Suggests` and check availability
+when binary sampling needs it. Include the subject and draw index in sampling
+failures. Use the current R random stream so callers can reproduce a run with
+`set.seed()`.
+
+Reuse `imputation_single()`, `convert_to_imputation_list_df()`, and
+`as_imputation()` to assemble the completed datasets. Add an
+`imputation_binary` subclass so the existing extractor reconstructs them in
+the package's row and subject-ID conventions. [R/impute_count.R](../R/impute_count.R) · [R/impute.R](../R/impute.R) · [R/dataclasses.R](../R/dataclasses.R)
 
 ### 4. Connect extraction, analysis, and pooling
 
@@ -2352,7 +2353,9 @@ and reports the transformed estimate and interval. [R/analyse.R](../R/analyse.R)
 
 Use fixed draws for fast checks of strategy moments, treatment and visit
 ordering, covariate design alignment, strategy updates, extraction, and
-ML and Firth endpoint fits. Compare the unadjusted Firth result with the
+ML and Firth endpoint fits. With distinct arm covariances, check that binary
+JR and CIR match the continuous hybrid and CR uses the full reference
+covariance. Compare the unadjusted Firth result with the
 [closed-form reference](research_binary_extension.html#closed-form-reference).
 Use the [count workflow tests](../tests/testthat/test-counts-fullusage.R) as a
 pattern for a public `draws()` → `impute()` → `extract_imputed_dfs()` and
