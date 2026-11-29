@@ -186,20 +186,7 @@ impute_internal <- function(
         data$update_strategies(update_strategy)
     }
 
-    if (is.null(references)) {
-        assert_that(
-            all(data$strategies == "MAR"),
-            msg = paste0(
-                "You have set a non-MAR imputation strategy.",
-                "Please specify the references using the argument `references`",
-                collapse = " "
-            )
-        )
-        references <- levels(data$data[[data$vars$group]])
-        names(references) <- references
-    }
-    references <- add_class(references, "references")
-    validate(references, data$data[[data$vars$group]])
+    references <- resolve_visit_references(data, references)
 
     validate(draws$samples)
     samples_grouped <- transpose_samples(draws$samples)
@@ -426,6 +413,25 @@ split_imputations <- function(list_of_singles, split_ids) {
     output <- list_of_singles[ids_order_index][reindex]
     output_list <- relist(output, split_ids)
     lapply(output_list, imputation_df)
+}
+
+
+resolve_visit_references <- function(data, references) {
+    if (is.null(references)) {
+        assert_that(
+            all(data$strategies == "MAR"),
+            msg = paste0(
+                "You have set a non-MAR imputation strategy.",
+                "Please specify the references using the argument `references`",
+                collapse = " "
+            )
+        )
+        references <- levels(data$data[[data$vars$group]])
+        names(references) <- references
+    }
+    references <- add_class(references, "references")
+    validate(references, data$data[[data$vars$group]])
+    references
 }
 
 

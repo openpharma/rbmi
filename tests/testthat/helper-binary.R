@@ -1,0 +1,26 @@
+binary_trial <- function() {
+    dat <- expand.grid(
+        subjid = factor(letters[1:8]),
+        visit = factor(c("early", "late"), levels = c("early", "late"))
+    )
+    dat$group <- factor(rep(rep(c("active", "control"), each = 4), 2))
+    dat$outcome <- rep(0:1, 8)
+    dat$status <- as.integer(dat$visit == "late" & dat$subjid == "a")
+    dat
+}
+
+fixed_binary_draws <- function(dat, ice = NULL, vars = set_vars(), n = 3L, beta = NULL, sigma = NULL) {
+    prepared <- prepare_binary_design(dat, ice, vars)
+    data <- prepared$data
+    if (is.null(beta)) beta <- numeric(ncol(prepared$design))
+    if (is.null(sigma)) {
+        groups <- levels(dat[[vars$group]])
+        sigma <- setNames(rep(list(diag(length(data$visits))), length(groups)), groups)
+    }
+    sample <- sample_single(ids = data$ids, beta = beta, sigma = sigma, failed = FALSE)
+    result <- as_draws(method_bayes(n_samples = n), sample_list(rep(list(sample), n)), data, data$formula)
+    result$binary_design <- prepared[c("terms", "contrasts", "xlevels", "fit_mask")]
+    result$binary_design$columns <- colnames(prepared$design)
+    class(result) <- c("draws_binary", class(result))
+    result
+}

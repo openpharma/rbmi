@@ -2376,6 +2376,12 @@ Reuse `imputation_single()`, `convert_to_imputation_list_df()`, and
 `imputation_binary` subclass so the existing extractor reconstructs them in
 the package's row and subject-ID conventions. [R/impute_count.R](../R/impute_count.R) · [R/impute.R](../R/impute.R) · [R/dataclasses.R](../R/dataclasses.R)
 
+Implementation update. Binary and continuous imputation share reference-map
+resolution. Binary updates require the same fit mask in both directions.
+The binary sampler reconstructs the fitted R model matrix with saved terms,
+factor levels and contrasts. It uses the joint sampler directly for each
+subject and posterior draw. Covariance caching remains a performance option.
+
 ### 4. Connect extraction, analysis, and pooling
 
 Teach `analyse()` and `as_analysis()` to carry the binary endpoint class.
