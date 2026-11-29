@@ -1142,7 +1142,7 @@ For MAR imputation in that cell, observed responses at other visits can still in
 patient's prediction through the latent correlation model. Firth adjustment
 acts later, in the completed-data logistic regression.
 
-Binary fitting supports `covariance = "us"`. With `same_cov = TRUE`, both
+Binary fitting supports `covariance = "us"` (but see above for the discussion of potential extensions). With `same_cov = TRUE`, both
 arms share one latent correlation matrix and retain separate means. The
 hybrid for JR and CIR reduces to that shared matrix, which CR also uses. With
 `same_cov = FALSE`, the sampler estimates a matrix for each arm. Both
@@ -2400,5 +2400,13 @@ posterior in the extended suite. Use the opt-in research render for live
 `jomo` comparisons. Run the continuous and count regression tests as part of
 integration. Update roxygen and the package documentation, and make the binary
 vignette use the public workflow once these checks pass.
+
+### 6. Add vignettes
+
+It will be important to have again:
+
+1. A statistical specifications vignette for the binary outcome case, in the same style as the continuous and count outcome vignettes.
+
+2. A workflow vignette similar as we have it with `quickstart.Rmd` for the continuous case and with `count.Rmd` for the count case.
 
 ## References
