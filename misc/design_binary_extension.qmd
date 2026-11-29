@@ -467,6 +467,7 @@ arbitrary rare outcomes, separation, or nearly singular correlations.
 
 ### Data preparation, fitting, and extraction in R
 
+With the following code, we can prepare the design array `X` and other necessary inputs for the Stan model.
 `X`, when supplied, is an $N\times D\times P$ array: a design row for every
 subject and visit. This permits shared coefficients, arm effects, visit effects,
 and interactions without imposing a formula interface at this stage. Covariates
@@ -479,21 +480,22 @@ The default coefficient order is arm first, then visit.
 #| echo: true
 ```
 
-For this strongly correlated example, the fit helper first adapts the NUTS metric,
+For the strongly correlated example introduced above, the fit helper function below first adapts the NUTS metric,
 then starts sampling from each chain's final state with the learned metric and a
 step size no larger than 0.005. The adaptation-stage iteration is discarded.
 This conservative cap costs runtime but addresses divergences that remained with
 ordinary step-size adaptation. It is a tuning choice, not a modification of the
 model. Final diagnostics still need to be checked on every new dataset. `cmdstanr`
 is used here for convenient standalone compilation; integration with the package's
-existing `rstan` infrastructure is deferred.
+existing `rstan` infrastructure was deferred until integration into the package.
 
 ```{r}
 #| label: probit_draws
 #| echo: true
 ```
 
-`extract_probit_draws()` returns a list of coefficient vectors and a paired list
+The remaining function, `extract_probit_draws()`, is used to extract the posterior draws from the fitted Stan model.
+It returns a list of coefficient vectors and a paired list
 of covariance-group matrices, analogous to the count prototype's parameter-only
 extraction:
 
