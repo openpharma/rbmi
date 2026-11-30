@@ -185,7 +185,7 @@ For each visit and contrast, `pool()` combines the estimates on the log odds
 scale using Rubin's rules. With $m$ imputations, the pooled estimate is their
 mean and its total variance is $\bar U+(1+1/m)B$, where $\bar U$ is the mean
 squared standard error and $B$ is the sample variance of the estimates.
-As in the count analysis, the binary callback supplies infinite complete-data
+As in the count analysis, the binary analysis function supplies infinite complete-data
 degrees of freedom for the normal approximation within each imputation.
 When estimates vary across imputations, Rubin's rules use a pooled $t$
 interval with finite degrees of freedom. With zero between-imputation
@@ -197,8 +197,8 @@ odds ratio and its interval.
 
 ### Observed-data likelihood
 
-Stan groups subjects by fitted visit pattern and covariance group. Within a
-group, let $L$ be the Cholesky factor of the correlation submatrix for the
+The Stan code groups subjects by fitted visit pattern and covariance group. Within a
+group, let $L$ be the Cholesky factor of the correlation submatrix of $\Omega_a$ for the
 $K$ fitted visits. In visit order, write $Z=\mu+Le$, where the innovations
 $e_j$ are independent standard normals before conditioning. Given earlier
 innovations, the conditional mean is $c_j=\mu_j+\sum_{k<j}L_{jk}e_k$.
@@ -208,11 +208,16 @@ $$
 p_j=\Phi(s_j c_j/L_{jj}).
 $$
 
-The transformation of @Genz1992 expresses the joint sign probability as the
+Applying the normal rectangle transformation of @Genz1992 with zero as the
+threshold at each fitted visit expresses the joint sign probability as the
 integral of $\prod_{j=1}^K p_j$ over $K-1$ independent uniform coordinates.
 For $j<K$, the recursion sets $e_j=-s_j\Phi^{-1}(u_j p_j)$ and uses that
-innovation to compute the next conditional mean. Stan represents $u_j$ as
-$\Phi(v_j)$ with a standard normal auxiliary variable $v_j$, evaluates the
+innovation to compute the next conditional mean. @Goodrich2016 implemented
+this sequential quantile parameterization for multivariate probit in Stan.
+@Cerullo2022 (Section 3.5 and Supplementary Material 5) extended it to
+dichotomous and ordinal tests. In `rbmi`, the Stan model represents $u_j$ as
+$\Phi(v_j)$ with a standard normal auxiliary variable $v_j$ (in order to 
+avoid using a variable with boundary restrictions), evaluates the
 probabilities on the log scale, and adds $\sum_j\log p_j$ to the target.
 The last visit contributes its sign probability directly. For one visit this
 reduces to the ordinary probit likelihood with no auxiliary variables.
