@@ -121,3 +121,21 @@ test_that("binary strategy distributions use the fitted factor coding and covari
         "scheduled pre-ICE visit"
     )
 })
+
+test_that("custom binary strategies receive the all-MAR visit mask", {
+    skip_if_not_installed("TruncatedNormal")
+    dat <- binary_trial()
+    dat$outcome[1] <- NA_integer_
+    masks <- list()
+    custom <- function(pars_group, pars_ref, index_mar) {
+        masks[[length(masks) + 1L]] <<- index_mar
+        pars_ref
+    }
+    impute(
+        fixed_binary_draws(dat, n = 1L),
+        references = c(active = "control", control = "control"),
+        update_strategy = data.frame(subjid = "a", strategy = "custom"),
+        strategies = getStrategies(custom = custom)
+    )
+    expect_equal(masks, list(c(TRUE, TRUE)))
+})
