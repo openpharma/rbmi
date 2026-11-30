@@ -293,7 +293,7 @@ Z_i \mid \beta,\Omega \sim N_D(X_i\beta,\Omega_{a_i}),
 \qquad \Omega_{a,j j}=1.
 \]</span></p>
 <p>The response probability before conditioning on other responses is
-<span class="math inline">\(\Phi(x_{ij}^{\mathrm T}\beta)\)</span>. This
+<span class="math inline">\(\Phi(x_{ij}^{\top}\beta)\)</span>. This
 is the latent model of <span class="citation">Cro et al. (<a href="#ref-Cro2025">2025</a>)</span> under the sign convention that a
 positive latent value implies response. The default design includes an intercept and
 additive arm and visit effects. With a single visit, it includes the
@@ -323,7 +323,7 @@ contribute. Let <span class="math inline">\(O_i\)</span> be the indices
 included in the fit. Subject <span class="math inline">\(i\)</span>
 contributes</p>
 <p><span class="math display">\[
-\Pr\!\left((2Y_{ij}-1)Z_{ij}&gt;0 \text{ for each } j\in O_i
+\mathbb{P}\!\left((2Y_{ij}-1)Z_{ij}&gt;0 \text{ for each } j\in O_i
 \mid \beta,\Omega\right).
 \]</span></p>
 <p>Stan integrates the missing dimensions by using the principal
@@ -390,8 +390,8 @@ and covariance of the affected visits given the pre-ICE visits. With
 <span class="math inline">\(A=\Omega_a\)</span>, <span class="math inline">\(R=\Omega_r\)</span>, and <span class="math inline">\(B=R_{Q P}R_{PP}^{-1}\)</span>, it is</p>
 <p><span class="math display">\[
 \begin{bmatrix}
-A_{PP} &amp; A_{PP}B^\mathrm{T} \\
-BA_{PP} &amp; R_{QQ}-BR_{P Q}+BA_{PP}B^\mathrm{T}
+A_{PP} &amp; A_{PP}B^\top \\
+BA_{PP} &amp; R_{QQ}-BR_{P Q}+BA_{PP}B^\top
 \end{bmatrix}.
 \]</span></p>
 <p>When the ICE affects no scheduled visit, imputation uses the

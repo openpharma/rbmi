@@ -9,7 +9,7 @@ test_that("the binary callback returns the treatment contrast and Firth resolves
     fit <- contrasts$effect_late
     expect_equal(fit$est, log(9), tolerance = 1e-7)
     expect_equal(fit$se, sqrt(2 + 2 / 3), tolerance = 1e-5)
-    expect_equal(fit$df, 6)
+    expect_equal(fit$df, Inf)
     dat$group <- factor(dat$group, levels = c("control", "active"))
     expect_equal(binary_logistic(dat, set_vars(), "late")$log_odds_ratio_late, fit)
     dat$group <- relevel(dat$group, ref = "active")
@@ -18,6 +18,7 @@ test_that("the binary callback returns the treatment contrast and Firth resolves
     expect_error(binary_logistic(dat, vars, "late"), "not estimable")
     skip_if_not_installed("brglm2")
     firth <- binary_logistic(dat, vars, "late", method = "firth")
+    expect_equal(firth$effect_late$df, Inf)
     expect_equal(firth$effect_late$est, 2 * log(4.5 / .5), tolerance = 1e-6)
 })
 
@@ -61,7 +62,7 @@ test_that("three-arm binary analysis pools default and weighted log odds contras
     expect_equal(fit$high_vs_low_late$est, log(3))
     expect_equal(fit$average_vs_placebo_late$est, 1.5 * log(3))
     expect_equal(fit$average_vs_placebo_late$se, sqrt(4/3 + .25 * (1 + 4/3)), tolerance = 1e-5)
-    expect_equal(fit$average_vs_placebo_late$df, 9)
+    expect_equal(fit$average_vs_placebo_late$df, Inf)
 })
 
 test_that("binary analysis selects and pools contrasts in visit order", {

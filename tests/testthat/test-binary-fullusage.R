@@ -58,9 +58,7 @@ test_that("binary draws, imputation and pooling use retrieved outcomes and treat
     between <- var(direct[1, ])
     total <- mean(direct[2, ]) + (1 + 1 / m) * between
     lambda <- (1 + 1 / m) * between / total
-    df_complete <- sum(dat$visit == "late") - 2
-    df_observed <- df_complete * (df_complete + 1) / (df_complete + 3) * (1 - lambda)
-    df <- 1 / (1 / df_observed + lambda^2 / (m - 1))
+    df <- (m - 1) / lambda^2
     expect_gt(between, 0)
     expect_equal(pooled$est, est, tolerance = 1e-7)
     # The regression fit and tabulated standard errors agree up to IRLS precision.

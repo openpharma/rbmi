@@ -18,7 +18,7 @@
 #' @return A list with the visit appended to each contrast name, for example
 #'   `log_odds_ratio_Week 8` and `log_odds_ratio_alt2_Week 8` for the
 #'   second and third groups versus the first. Each element contains `est`, `se`,
-#'   and the complete-data residual degrees of freedom `df`. When used
+#'   and `df = Inf` for large-sample complete-data inference. When used
 #'   with [analyse()], [pool()] also reports the odds ratio and its interval
 #'   by exponentiating the pooled log odds ratio and confidence limits.
 #' @export
@@ -62,7 +62,6 @@ binary_logistic_single <- function(data, vars, visit, method, contrasts) {
     endpoint <- data.frame(outcome = y[keep], arm = group[keep])
     cells <- table(endpoint$arm, factor(endpoint$outcome, levels = 0:1))
     assert_that(all(rowSums(cells) > 0L), msg = "All treatment arms must be represented at the endpoint visit.")
-    assert_that(nrow(endpoint) > nlevels(group), msg = "Binary logistic analysis requires positive residual degrees of freedom.")
     if (method == "ml") {
         assert_that(all(cells > 0L), msg = "The maximum-likelihood contrast is not estimable. Consider method = 'firth'.")
         fit <- stats::glm(outcome ~ 0 + arm, data = endpoint, family = stats::binomial())
@@ -79,7 +78,7 @@ binary_logistic_single <- function(data, vars, visit, method, contrasts) {
     covariance <- stats::vcov(fit)
     result <- lapply(contrasts, function(contrast) {
         w <- contrast$weights
-        list(est = sum(w * beta), se = sqrt(drop(w %*% covariance %*% w)), df = stats::df.residual(fit))
+        list(est = sum(w * beta), se = sqrt(drop(w %*% covariance %*% w)), df = Inf)
     })
     parameters <- vapply(contrasts, `[[`, character(1), "parameter")
     parameters <- if (is.null(vars$group_contrasts)) sub("^trt", "log_odds_ratio", parameters) else parameters

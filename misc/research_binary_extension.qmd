@@ -618,7 +618,7 @@ $\phi(z_1;\mu_1,\Sigma_{11})$ denote the marginal normal density of $Z_1$.
    this event gives
    $$
    p(z_1\mid E)
-   =\frac{p(z_1)\Pr(E\mid Z_1=z_1)}{\Pr(E)}.
+   =\frac{p(z_1)\mathbb{P}(E\mid Z_1=z_1)}{\mathbb{P}(E)}.
    $$
    Here conditioning on $Z_1=z_1$ uses the conditional distribution of $Z_2$;
    it does not require the point event $\{Z_1=z_1\}$ to have positive probability.
@@ -627,8 +627,8 @@ $\phi(z_1;\mu_1,\Sigma_{11})$ denote the marginal normal density of $Z_1$.
    the event $E$ is impossible; if $z_1>0$, only the second sign remains uncertain.
    Therefore
    $$
-   \Pr(E\mid Z_1=z_1)
-   =\mathbf{1}(z_1>0)\Pr(Z_2>0\mid Z_1=z_1).
+   \mathbb{P}(E\mid Z_1=z_1)
+   =\mathbf{1}(z_1>0)\mathbb{P}(Z_2>0\mid Z_1=z_1).
    $$
 
 3. Substitute this expression and the marginal normal density into Bayes' rule:
@@ -636,15 +636,15 @@ $\phi(z_1;\mu_1,\Sigma_{11})$ denote the marginal normal density of $Z_1$.
    p(z_1\mid Y_1=1,Y_2=1)
    =\frac{
      \phi(z_1;\mu_1,\Sigma_{11})\mathbf{1}(z_1>0)
-     \Pr(Z_2>0\mid Z_1=z_1)
-   }{\Pr(Z_1>0,Z_2>0)}.
+     \mathbb{P}(Z_2>0\mid Z_1=z_1)
+   }{\mathbb{P}(Z_1>0,Z_2>0)}.
    $$
    The denominator is constant with respect to $z_1$, so dropping it gives
 
 $$
 p(z_1\mid Y_1=1,Y_2=1)\propto
 \phi(z_1;\mu_1,\Sigma_{11})\mathbf{1}(z_1>0)
-\Pr(Z_2>0\mid Z_1=z_1).
+\mathbb{P}(Z_2>0\mid Z_1=z_1).
 $$
 
 The extra factor can be written explicitly using normal conditioning. Define
@@ -658,7 +658,7 @@ $$
 Then $Z_2\mid Z_1=z_1\sim N(\mu_{2\mid1}(z_1),s_{2\mid1}^2)$, and hence
 
 $$
-\Pr(Z_2>0\mid Z_1=z_1)
+\mathbb{P}(Z_2>0\mid Z_1=z_1)
 =1-\Phi\!\left(\frac{-\mu_{2\mid1}(z_1)}{s_{2\mid1}}\right)
 =\Phi\!\left(\frac{\mu_{2\mid1}(z_1)}{s_{2\mid1}}\right).
 $$
@@ -684,7 +684,7 @@ The exact conditional response probability, using the bivariate and trivariate
 zero-mean normal orthant identities, is
 
 $$
-\Pr(Y_3=1\mid Y_1=Y_2=1)
+\mathbb{P}(Y_3=1\mid Y_1=Y_2=1)
 =\frac{1/8+3\arcsin(\rho)/(4\pi)}{1/4+\arcsin(\rho)/(2\pi)}
 =0.8304917.
 $$

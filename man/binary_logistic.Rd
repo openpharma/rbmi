@@ -21,7 +21,7 @@ mean bias reduction.}
 A list with the visit appended to each contrast name, for example
 \verb{log_odds_ratio_Week 8} and \verb{log_odds_ratio_alt2_Week 8} for the
 second and third groups versus the first. Each element contains \code{est}, \code{se},
-and the complete-data residual degrees of freedom \code{df}. When used
+and \code{df = Inf} for large-sample complete-data inference. When used
 with \code{\link[=analyse]{analyse()}}, \code{\link[=pool]{pool()}} also reports the odds ratio and its interval
 by exponentiating the pooled log odds ratio and confidence limits.
 }
