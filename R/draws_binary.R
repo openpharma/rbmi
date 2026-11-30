@@ -8,7 +8,7 @@ binary_model_formula <- function(longdata) {
         all(is.na(y) | y %in% 0:1),
         msg = "Binary outcomes must be numeric 0, 1 or NA."
     )
-    assert_that(length(groups) == 2L, msg = "Binary outcomes require two treatment groups.")
+    assert_that(length(groups) >= 2L, msg = "Binary outcomes require at least two treatment groups.")
 
     if (length(longdata$visits) == 1L) {
         return(as_simple_formula(vars$outcome, c(vars$group, vars$covariates)))

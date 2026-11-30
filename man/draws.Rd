@@ -131,7 +131,7 @@ outcomes vignette.
 
 For binary outcomes, a Bayesian multivariate probit model is fitted to
 scheduled 0/1 responses. The model uses unstructured latent correlations,
-common or separate across the two treatment groups.
+common or separate across treatment groups.
 }
 \details{
 \code{draws} performs the first step of the multiple imputation (MI) procedure: fitting the

@@ -4,14 +4,7 @@
 \alias{binary_logistic}
 \title{Fit a treatment-only logistic regression at a scheduled visit}
 \usage{
-binary_logistic(
-  data,
-  vars,
-  visit,
-  treatment,
-  comparator,
-  method = c("ml", "firth")
-)
+binary_logistic(data, vars, visit, method = c("ml", "firth"))
 }
 \arguments{
 \item{data}{A completed longitudinal dataset.}
@@ -20,22 +13,22 @@ binary_logistic(
 
 \item{visit}{A single visit label.}
 
-\item{treatment, comparator}{The treatment and comparator group labels.}
-
 \item{method}{Either \code{"ml"} for maximum likelihood or \code{"firth"} for
 mean bias reduction.}
 }
 \value{
-A list with a \code{log_odds_ratio} element containing \code{est}, \code{se},
+A list named for the supplied contrasts (defaults \code{log_odds_ratio},
+\code{log_odds_ratio_alt2}, etc., in factor order), each containing \code{est}, \code{se},
 and the complete-data residual degrees of freedom \code{df}. When used
 with \code{\link[=analyse]{analyse()}}, \code{\link[=pool]{pool()}} also reports the odds ratio and its interval
 by exponentiating the pooled log odds ratio and confidence limits.
 }
 \description{
-Use this callback with \code{\link[=analyse]{analyse()}} for a two-arm binary endpoint.
-The contrast compares the odds of response in \code{treatment} with the
-odds in \code{comparator}. The model excludes rows with missing outcomes.
-Maximum likelihood requires both outcomes in both arms. Mean bias
+Use this callback with \code{\link[=analyse]{analyse()}} for a binary endpoint with two or more treatment arms.
+By default, each non-reference group is compared with the first group factor level.
+Supply named contrasts through \code{set_vars(group_contrasts = ...)} to override
+these comparisons, as in \code{\link[=ancova]{ancova()}}. The model excludes rows with missing outcomes.
+Maximum likelihood requires both outcomes in every arm. Mean bias
 reduction (Firth logistic regression) uses the \code{brglm2} package and
 can estimate the contrast under separation.
 }

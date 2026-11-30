@@ -448,7 +448,7 @@ sort_by <- function(df, vars = NULL, decreasing = FALSE) {
 #' @param strategy The name of the "strategy" variable. A length 1 character vector.
 #'
 #' @param group_contrasts Optional specification of the treatment-group contrasts to be
-#' estimated by [ancova()]. Either `NULL` (the default) or a fully named list whose
+#' estimated by [ancova()] or [binary_logistic()]. Either `NULL` (the default) or a fully named list whose
 #' elements are one of:
 #' * a length-2 character vector `c(minuend, subtrahend)` giving a pairwise contrast
 #'   `minuend - subtrahend` between two levels of `group`; or
@@ -467,7 +467,7 @@ sort_by <- function(df, vars = NULL, decreasing = FALSE) {
 #' `covariates = c("group*visit", "age*sex")`. Please note that the use of the [I()] function to
 #' inhibit the interpretation/conversion of objects is not supported.
 #'
-#' The `group_contrasts` argument is only used by [ancova()]. If `NULL` (default) a
+#' The `group_contrasts` argument is used by [ancova()] and [binary_logistic()]. If `NULL` (default) a
 #' treatment effect is estimated for every non-reference group versus the reference group
 #' (the first factor level of `group`). Alternatively a bespoke set of contrasts can be
 #' requested. Pairwise contrasts are given as length-2 character vectors, e.g.

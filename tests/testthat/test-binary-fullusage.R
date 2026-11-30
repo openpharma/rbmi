@@ -45,8 +45,7 @@ test_that("binary draws, imputation and pooling use retrieved outcomes and treat
         }, logical(1))))
     }
 
-    estimates <- analyse(cir_imp, binary_logistic, vars = vars, visit = "late",
-        treatment = "active", comparator = "control")
+    estimates <- analyse(cir_imp, binary_logistic, vars = vars, visit = "late")
     pooled <- pool(estimates)$pars$log_odds_ratio
     direct <- vapply(completed, function(x) {
         at_visit <- x$visit == "late"

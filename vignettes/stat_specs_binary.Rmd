@@ -14,7 +14,7 @@ vignette: >
 ---
 
 The binary implementation uses a Bayesian multivariate probit model and
-reference-based multiple imputation for two-arm trials with scheduled
+reference-based multiple imputation for trials with two or more arms with scheduled
 visits. The [binary workflow vignette](binary.html) shows the package calls.
 
 ## Observed-data model

@@ -2,7 +2,7 @@
 prepare_stan_data_binary <- function(ddat, subjid, visit, outcome, group, method) {
     groups <- levels(group)
     D <- nlevels(visit)
-    assert_that(length(groups) == 2L, D > 0L, all(is.na(outcome) | outcome %in% 0:1))
+    assert_that(length(groups) >= 2L, D > 0L, all(is.na(outcome) | outcome %in% 0:1))
     assert_that(
         length(outcome) == nrow(ddat), length(group) == length(outcome),
         length(subjid) == length(outcome), length(visit) == length(outcome),

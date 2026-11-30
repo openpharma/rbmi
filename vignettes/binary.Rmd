@@ -39,7 +39,7 @@ dat <- expand.grid(
     visit = factor(visits, levels = visits)
 )
 id <- as.integer(dat$subjid)
-dat$group <- factor(ifelse(id <= 50, "Active", "Placebo"))
+dat$group <- factor(ifelse(id <= 50, "Active", "Placebo"), levels = c("Placebo", "Active"))
 subject_effect <- rnorm(100, sd = 0.5)
 eta <- -0.7 + 0.25 * as.integer(dat$visit) +
     0.5 * (dat$group == "Active") + subject_effect[id]
@@ -117,6 +117,10 @@ The full imputation object can go directly into `analyse()`.
 ## Analyse and pool
 
 `binary_logistic()` fits a treatment-only model at the requested visit.
+The group factor levels put Placebo first, so the odds ratio compares Active with Placebo.
+With additional arms, each subsequent factor level is also compared with Placebo.
+To reverse the comparison, use
+`group_contrasts = list(placebo_vs_active = c("Placebo", "Active"))` in `set_vars()`.
 Maximum likelihood is the default. If every subject in an arm has the same
 outcome in a completed dataset, use `method = "firth"` to fit with
 mean bias reduction.
@@ -126,9 +130,7 @@ results <- analyse(
     imp, 
     fun = binary_logistic, 
     vars = vars,
-    visit = "Week 8", 
-    treatment = "Active", 
-    comparator = "Placebo"
+    visit = "Week 8"
 )
 pooled <- pool(results)
 pooled

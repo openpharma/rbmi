@@ -27,7 +27,7 @@
 #'
 #' For binary outcomes, a Bayesian multivariate probit model is fitted to
 #' scheduled 0/1 responses. The model uses unstructured latent correlations,
-#' common or separate across the two treatment groups.
+#' common or separate across treatment groups.
 #'
 #' @name draws
 #' @param data A `data.frame` containing the data to be used in the model. See details.
