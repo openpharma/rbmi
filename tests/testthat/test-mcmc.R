@@ -1706,3 +1706,50 @@ test_that("count Stan data names the model terms without positive-count support"
         "not identified by cells with positive counts.*`groupB:period2`"
     )
 })
+
+test_that("two-step sampling returns production chains for each outcome", {
+    skip_if_not(is_extended_test())
+    skip_if_not_installed("rstan")
+    set.seed(91)
+    dat <- binary_trial()
+    dat$duration <- 1
+    method <- method_bayes(
+        n_samples = 7,
+        control = control_bayes(
+            two_step = TRUE,
+            init = 0,
+            seed = 91,
+            chains = 2,
+            cores = 1,
+            warmup = 30,
+            thin = 2
+        )
+    )
+    for (outcome in c("binary", "continuous", "count")) {
+        vars <- set_vars()
+        if (outcome == "continuous") {
+            dat$outcome <- rnorm(nrow(dat))
+        }
+        if (outcome == "count") {
+            dat$outcome <- rpois(nrow(dat), 2)
+            vars <- set_vars(period = "visit", duration = "duration")
+        }
+        result <- suppressWarnings(draws(
+            dat,
+            vars = vars,
+            outcome = outcome,
+            method = method,
+            quiet = TRUE
+        ))
+        expect_length(result$samples, 7)
+        expect_equal(result$fit@sim$warmup, 0)
+        diagnostics <- rstan::get_sampler_params(result$fit, inc_warmup = FALSE)
+        expect_equal(vapply(diagnostics, nrow, integer(1)), c(4L, 4L))
+        steps <- unique(unlist(lapply(diagnostics, function(x) {
+            x[, "stepsize__"]
+        })))
+        expect_length(steps, 1)
+        expect_gt(steps, 0)
+        expect_lte(steps, 0.005)
+    }
+})

@@ -2481,11 +2481,35 @@ describe the observed-data likelihood, priors, latent strategy moments and
 conditioning on observed signs. Both vignettes follow the package's prebuilt
 HTML convention.
 
+### 7. Add an optional two-step RStan sampler across outcomes
+
+For continuous, count and binary outcomes, `control_bayes(two_step = TRUE)`
+uses the existing model and initialisation policy to adapt each chain during
+warmup. The pilot retains one complete post-warmup state per chain, including
+any auxiliary parameters needed for the restart. The second call starts each
+chain at its own state and uses a common fixed step size, the minimum of
+0.005 and the adapted step sizes across chains. It uses the unit metric
+with adaptation disabled. The requested thinning and posterior draw budget
+apply to this second call. Its fit supplies the posterior draws and sampler
+diagnostics. Single-stage sampling remains the default.
+
+On the 200-subject high-dropout trial, the package two-step path used four
+chains, 1,000 warmup iterations per chain, `adapt_delta = 0.99`, thinning
+of one and 2,000 total retained draws. With seed 20261026, all chains used
+a step size of 0.005. There were four divergent transitions and no hits at
+the maximum tree depth of 12. Across the 30 coefficients and correlations,
+the maximum R-hat was 1.0025, the minimum effective sample size
+exceeded 1,100 and the largest posterior mean difference from the reference
+was 1.71 combined Monte Carlo standard errors.
+
+The public RStan interface could in future provide finer control by exposing
+the adapted inverse metric as a restart input or by allowing a step-size
+cap at the end of warmup. Either change could preserve each chain's learned
+scaling when applying the cap. Convergence and computational cost still
+need to be evaluated for each fit.
+
 ### Remaining questions
 
-- Would an opt-in sampling backend that can transfer an adapted metric and
-  cap the step size improve diagnostics enough for highly correlated trials
-  to justify its additional interface and dependencies?
 - Which structured correlation models are worth supporting as alternatives
   to the current shared or arm-specific unstructured model?
 - How much time would covariance caching save in larger trials with repeated

@@ -18,6 +18,13 @@
 #'
 #' @param ... additional arguments to be passed to [rstan::sampling()].
 #'
+#' @param two_step Logical. Set to `TRUE` to adapt each chain during warmup,
+#' then restart it from its first post-warmup draw. All chains restart with
+#' the unit metric, adaptation disabled and a common fixed step size equal to
+#' the smallest adapted chain step size capped at 0.005. Only the second
+#' stage contributes posterior draws. This option requires positive warmup
+#' and can increase runtime. Check the diagnostics of the returned fit.
+#'
 #' @details
 #'
 #' Currently only the Bayesian imputation via [method_bayes()] uses a control function:
@@ -54,7 +61,7 @@
 #'
 #' @return
 #' A named list of control parameters (`warmup`, `thin`, `chains`, `init`,
-#' `seed` and any additional arguments passed via `...`) that control the MCMC
+#' `seed`, `two_step` and any additional arguments passed via `...`) that control the MCMC
 #' sampler used by [method_bayes()].
 #'
 #' @examples
@@ -77,8 +84,10 @@ control_bayes <- function(
     chains = 1,
     init = "auto",
     seed = sample.int(.Machine$integer.max, 1),
-    ...
+    ...,
+    two_step = FALSE
 ) {
+    assert_that(assertthat::is.flag(two_step), !is.na(two_step))
     additional_pars <- names(list(...))
 
     if (any(c("n_samples", "iter") %in% additional_pars)) {
@@ -110,6 +119,7 @@ control_bayes <- function(
         chains = chains,
         init = init,
         seed = seed,
+        two_step = two_step,
         ...
     )
 }

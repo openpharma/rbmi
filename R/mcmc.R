@@ -359,7 +359,13 @@ fit_mcmc <- function(
     }
 
     stan_fit <- record({
-        do.call(rstan::sampling, sampling_args)
+        two_step <- isTRUE(sampling_args$two_step)
+        sampling_args$two_step <- NULL
+        if (two_step) {
+            sample_two_step(sampling_args)
+        } else {
+            do.call(rstan::sampling, sampling_args)
+        }
     })
 
     if (!is.null(stan_fit$errors)) {
@@ -682,6 +688,54 @@ check_mcmc <- function(stan_fit, n_draws, threshold_lowESS = 0.4) {
     return(invisible(NULL))
 }
 
+
+# Adapt all chains together, retaining one complete state per chain for restart.
+sample_two_step <- function(args) {
+    if (args$warmup < 1 || identical(args$control$adapt_engaged, FALSE) ||
+        identical(args$algorithm, "Fixed_param")) {
+        stop("Two-step sampling requires positive warmup and sampler adaptation.")
+    }
+    pilot_args <- args
+    pilot_args$iter <- args$warmup + 1
+    pilot_args$thin <- 1L
+    pilot_args$save_warmup <- FALSE
+    pilot_args$pars <- NULL
+    pilot_args$include <- TRUE
+    pilot_args$sample_file <- NULL
+    pilot_args$diagnostic_file <- NULL
+    pilot <- do.call(rstan::sampling, pilot_args)
+    if (pilot@mode != 0L || length(pilot@stan_args) != args$chains) {
+        stop("Stan failed to complete the adaptation stage for every chain.")
+    }
+
+    steps <- vapply(rstan::get_sampler_params(pilot, inc_warmup = FALSE),
+        function(x) x[1L, "stepsize__"], numeric(1))
+    if (any(!is.finite(steps) | steps <= 0)) {
+        stop("Stan returned an invalid adapted step size.")
+    }
+    # With one retained draw per chain, the pooled draw index is the chain
+    # index. Restore Stan dimensions explicitly, including singleton arrays.
+    state <- rstan::extract(pilot, permuted = TRUE)
+    state$lp__ <- NULL
+    args$init <- lapply(seq_len(args$chains), function(i) {
+        lapply(state, function(x) {
+            dims <- dim(x)[-1L]
+            values <- matrix(x, nrow = args$chains)[i, ]
+            if (length(dims)) dim(values) <- dims
+            values
+        })
+    })
+    args$iter <- args$iter - args$warmup
+    args$warmup <- 0L
+    args$save_warmup <- FALSE
+    # Use a distinct reproducible random stream for the restart.
+    args$seed <- (as.double(pilot@stan_args[[1L]]$seed) %% (.Machine$integer.max - 1)) + 1
+    args$control$adapt_engaged <- FALSE
+    args$control$metric <- "unit_e"
+    args$control$stepsize <- min(steps, 0.005)
+    args$control$stepsize_jitter <- 0
+    do.call(rstan::sampling, args)
+}
 
 #' QR decomposition
 #'
