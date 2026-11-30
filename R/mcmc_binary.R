@@ -55,13 +55,27 @@ prepare_stan_data_binary <- function(ddat, subjid, visit, outcome, group, method
 }
 
 check_binary_flat_prior <- function(design, outcome) {
-    scale <- apply(abs(design), 2L, max)
-    design <- sweep(design, 2L, pmax(scale, .Machine$double.xmin), "/")
+    scaled <- scale_binary_design(design)
     assert_that(
-        qr(design)$rank == ncol(design),
+        qr(scaled)$rank == ncol(design),
         msg = "Flat binary priors require a full-rank fitted design. Set a positive `prior_beta_sd`."
     )
 
+    assert_that(
+        !binary_design_separated(scaled, outcome),
+        msg = paste(
+            "Flat binary priors are improper under complete or quasi-complete separation.",
+            "Set a positive `prior_beta_sd`."
+        )
+    )
+}
+
+scale_binary_design <- function(design) {
+    scale <- apply(abs(design), 2L, max)
+    sweep(design, 2L, pmax(scale, .Machine$double.xmin), "/")
+}
+
+binary_design_separated <- function(design, outcome) {
     # Separation requires nonnegative signed margins and at least one positive
     # margin. By rescaling the direction we can require their sum to be >= 1.
     signed <- unique(design * (2 * outcome - 1))
@@ -74,17 +88,8 @@ check_binary_flat_prior <- function(design, outcome) {
         const.dir = rep(">=", nrow(constraints) + 1L),
         const.rhs = c(rep(0, nrow(constraints)), 1)
     )
-    assert_that(
-        fit$status != 0L,
-        msg = paste(
-            "Flat binary priors are improper under complete or quasi-complete separation.",
-            "Set a positive `prior_beta_sd`."
-        )
-    )
-    assert_that(
-        fit$status == 2L,
-        msg = "Could not check binary separation. Set a positive `prior_beta_sd`."
-    )
+    assert_that(fit$status %in% c(0L, 2L), msg = "Could not check binary separation.")
+    fit$status == 0L
 }
 
 get_stan_model_binary <- function() {

@@ -126,7 +126,9 @@ The full imputation object can go directly into `analyse()`.
 
 ## Analyse and pool
 
-`binary_logistic()` fits a treatment-only model separately at each requested visit.
+`binary_logistic()` fits a logistic model separately at each requested visit, adjusting for
+the covariates supplied in the analysis `vars`. Here we use `set_vars()`
+for a treatment-only analysis at Week 8.
 For example, `visits = c("Week 4", "Week 8")` returns contrasts at both visits.
 Omitting `visits` includes every visit present in the data.
 The group factor levels put Placebo first, so the odds ratio compares Active with Placebo.
@@ -141,7 +143,7 @@ mean bias reduction.
 results <- analyse(
     imp, 
     fun = binary_logistic, 
-    vars = vars,
+    vars = set_vars(),
     visits = "Week 8"
 )
 pooled <- pool(results)
@@ -192,7 +194,7 @@ status_imp <- impute(status_fit)
 status_ana <- analyse(
     status_imp,
     fun = binary_logistic,
-    vars = vars, # Note: Here we don't use off_treatment in the covariates!
+    vars = set_vars(),
     visits = "Week 8"
 )
 pool(status_ana)

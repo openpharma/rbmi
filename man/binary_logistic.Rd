@@ -2,7 +2,7 @@
 % Please edit documentation in R/binary_logistic.R
 \name{binary_logistic}
 \alias{binary_logistic}
-\title{Fit a treatment-only logistic regression at selected scheduled visits}
+\title{Fit a logistic regression at selected scheduled visits}
 \usage{
 binary_logistic(data, vars, visits = NULL, method = c("ml", "firth"))
 }
@@ -29,7 +29,9 @@ by exponentiating the pooled log odds ratio and confidence limits.
 Use this callback with \code{\link[=analyse]{analyse()}} for a binary endpoint with two or more treatment arms.
 By default, each non-reference group is compared with the first group factor level.
 Supply named contrasts through \code{set_vars(group_contrasts = ...)} to override
-these comparisons, as in \code{\link[=ancova]{ancova()}}. The model excludes rows with missing outcomes.
+these comparisons, as in \code{\link[=ancova]{ancova()}}. Both methods adjust for \code{vars$covariates}
+within each visit, excluding rows with missing model variables. As in ANCOVA,
+visit terms and treatment-group interactions are unsupported.
 Maximum likelihood requires both outcomes in every arm. Mean bias
 reduction (Firth logistic regression) uses the \code{brglm2} package and
 can estimate the contrast under separation.

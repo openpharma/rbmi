@@ -4,18 +4,20 @@
 \alias{ancova_contrast_design}
 \title{Build the ANCOVA contrast design matrix}
 \usage{
-ancova_contrast_design(model, data, outcome)
+ancova_contrast_design(model, data, outcome, group = "rbmiGroup")
 }
 \arguments{
-\item{model}{A fitted \code{lm} model containing the internal \code{rbmiGroup} factor.}
+\item{model}{A fitted linear or generalized linear model containing the treatment group factor.}
 
 \item{data}{The raw model data used to fit \code{model}, including the untransformed
 predictor columns required to evaluate transformed terms.}
 
 \item{outcome}{Character, the outcome variable name.}
+
+\item{group}{Name of the treatment group column.}
 }
 \value{
-A numeric model matrix with one row per \code{rbmiGroup} level.
+A numeric model matrix with one row per treatment group level.
 }
 \description{
 Creates one complete model-matrix row per treatment-group level. Numeric

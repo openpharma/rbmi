@@ -48,10 +48,8 @@ test_that("binary draws, imputation and pooling use retrieved outcomes and treat
     estimates <- analyse(cir_imp, binary_logistic, vars = vars, visits = "late")
     pooled <- pool(estimates)$pars$log_odds_ratio_late
     direct <- vapply(completed, function(x) {
-        at_visit <- x$visit == "late"
-        cells <- table(x$group[at_visit], x$outcome[at_visit])
-        odds <- cells[, "1"] / cells[, "0"]
-        c(log(odds[["active"]] / odds[["control"]]), sum(1 / cells))
+        fit <- glm(outcome ~ group + status, data = x[x$visit == "late", ], family = binomial())
+        c(coef(fit)[["groupactive"]], vcov(fit)["groupactive", "groupactive"])
     }, numeric(2))
     m <- ncol(direct)
     est <- mean(direct[1, ])
@@ -61,6 +59,5 @@ test_that("binary draws, imputation and pooling use retrieved outcomes and treat
     df <- (m - 1) / lambda^2
     expect_gt(between, 0)
     expect_equal(pooled$est, est, tolerance = 1e-7)
-    # The regression fit and tabulated standard errors agree up to IRLS precision.
     expect_equal(unname(pooled$ci), est + c(-1, 1) * qt(.975, df) * sqrt(total), tolerance = 1e-6)
 })

@@ -161,20 +161,23 @@ See @Rehal2026 for a detailed discussion of off-treatment models for binary outc
 
 ### Analysis
 
-For each completed dataset, `binary_logistic()` fits a treatment-only logistic
-model separately at each selected visit. By default it compares each arm with
+For each completed dataset, `binary_logistic()` fits a logistic model separately at
+each selected visit, adjusting for the covariates in the `vars` object passed
+to `analyse()`. Both fitting methods follow the `ancova()` convention of
+allowing covariate interactions while excluding terms involving visit and
+interactions with treatment. The odds ratio compares arms at the same
+covariate values. By default it compares each arm with
 the first arm factor level. Named contrasts can be specified through
-`set_vars(group_contrasts = ...)`. For arm log odds $\hat\alpha$, estimated
+`set_vars(group_contrasts = ...)`. For fitted arm log odds $\hat\alpha$ at common covariate values, estimated
 covariance $C$, and contrast weights $w$, the estimate is $w^\top\hat\alpha$
 with standard error $\sqrt{w^\top C w}$. The fitted logistic model supplies this
 large-sample standard error for each completed dataset.
 
 Maximum likelihood requires responses and nonresponses in every arm.
 With separation, `method = "firth"` uses mean bias reduction in `brglm2`.
-For this treatment-only model, an arm with $s$ responses and $f$ nonresponses
+When no adjustment covariates are specified, an arm with $s$ responses and $f$ nonresponses
 has estimated log odds $\log\{(s+1/2)/(f+1/2)\}$ under Firth regression.
-Covariates in the imputation model do not enter this callback. A
-covariate-adjusted analysis can be supplied to `analyse()` as a custom callback.
+
 
 ### Pooling
 

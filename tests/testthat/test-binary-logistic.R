@@ -79,3 +79,31 @@ test_that("binary analysis selects and pools contrasts in visit order", {
     expect_named(binary_logistic(dat, vars), c("active_vs_control_early", "active_vs_control_late"))
     expect_error(binary_logistic(dat, vars, c("early", "unknown")), "distinct visits")
 })
+
+test_that("binary fits use the analysis covariates for visit-specific contrasts", {
+    set.seed(611)
+    dat <- data.frame(
+        visit = factor("endpoint"),
+        group = factor(rep(c("control", "high", "low"), each = 40)),
+        baseline = rnorm(120), sex = factor(rep(c("F", "M"), 60))
+    )
+    dat$outcome <- rbinom(120, 1, plogis(dat$baseline + .5 * (dat$group == "high")))
+    dat$baseline[1] <- NA_real_
+    vars <- set_vars(covariates = "baseline * sex",
+        group_contrasts = list(high_vs_low = c("high", "low")))
+    for (method in c("ml", "firth")) {
+        if (method == "firth") skip_if_not_installed("brglm2")
+        actual <- binary_logistic(dat, vars, method = method)$high_vs_low_endpoint
+        dat$group <- relevel(dat$group, "low")
+        fit_method <- if (method == "ml") stats::glm.fit else brglm2::brglmFit
+        reference <- glm(outcome ~ group + baseline * sex, data = dat, family = binomial(),
+            method = fit_method)
+        expect_equal(actual$est, unname(coef(reference)["grouphigh"]))
+        expect_equal(actual$se, sqrt(vcov(reference)["grouphigh", "grouphigh"]))
+        expect_equal(actual$df, Inf)
+    }
+    expect_error(binary_logistic(dat, set_vars(covariates = "group * sex")), "Interactions")
+    expect_error(binary_logistic(dat, set_vars(covariates = "visit")), "Visit")
+    dat$predictor <- dat$outcome
+    expect_error(binary_logistic(dat, set_vars(covariates = "predictor")), "separation")
+})
