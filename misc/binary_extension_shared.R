@@ -150,12 +150,16 @@ model {
 
 ## ---- probit-r-functions
 
-# Y: Binary response matrix of size N x D, where N is the number of subjects and D is the number of visits. Each entry should be 0 or 1.
-# arm: Factor or integer vector indicating the treatment arm for each subject.
-# X: Optional design array of size N x D x P, where P is the number of predictors. If NULL, a saturated design is used.
-# same_cov: Logical indicating whether all arms share the same covariance matrix.
-# beta_sd: Standard deviation for the normal prior on regression coefficients. Must be non-negative.
-# lkj_eta: Shape parameter for the LKJ prior on correlation matrices. Must be positive.
+#' Prepare the observed-data likelihood for the reference probit model
+#'
+#' @param Y Subject-by-visit matrix of binary responses, with NA for missing cells.
+#' @param arm Treatment assignment for each subject.
+#' @param X Optional subject-by-visit-by-predictor array. NULL uses arm-by-visit means.
+#' @param same_cov Whether to share the correlation matrix across arms.
+#' @param beta_sd Normal prior standard deviation, or zero for a flat prior.
+#' @param lkj_eta Positive shape parameter of the LKJ correlation prior.
+#' @return Stan data and metadata describing the design, arms, visits and excluded subjects.
+#' @noRd
 prepare_probit_data <- function(
     Y,
     arm,
@@ -290,8 +294,29 @@ prepare_probit_data <- function(
 
 
 ## ---- probit_draws
+#' Supply a default for a missing prototype setting
+#'
+#' @param x Value to check.
+#' @param y Default value.
+#' @return The default when x is NULL, otherwise x.
+#' @noRd
 `%||%` <- function(x, y) if (is.null(x)) y else x
 
+#' Fit the reference probit model with a capped restart step size
+#'
+#' @param prepared Output of prepare_probit_data().
+#' @param model Compiled CmdStan model.
+#' @param chains Number of chains.
+#' @param parallel_chains Maximum number of concurrent chains.
+#' @param iter_warmup Adaptation iterations per chain.
+#' @param iter_sampling Production iterations per chain.
+#' @param seed Sampler seed.
+#' @param adapt_delta Target acceptance probability during adaptation.
+#' @param step_size_cap Upper bound on the production step size.
+#' @param thin Thinning interval.
+#' @param ... Additional sampling arguments.
+#' @return Production and warmup fits with prepared data and restart settings.
+#' @noRd
 fit_probit_draws <- function(
     prepared,
     model,
@@ -376,6 +401,13 @@ fit_probit_draws <- function(
 
 
 ## ---- extract-probit-draws
+#' Select paired coefficient and correlation draws from the reference fit
+#'
+#' @param object Reference fit from fit_probit_draws().
+#' @param n_samples Number of draws to retain, defaulting to all available draws.
+#' @param seed Seed for draw selection.
+#' @return Coefficient draws, arm correlation matrices and their design metadata.
+#' @noRd
 extract_probit_draws <- function(object, n_samples = NULL, seed = 123L) {
     # Select paired beta/Omega rows; retain full chains in object$fit for diagnostics.
     d <- posterior::as_draws_matrix(object$fit$draws(c("beta", "Omega")))

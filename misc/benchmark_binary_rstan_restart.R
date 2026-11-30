@@ -14,6 +14,11 @@ X <- model.matrix(~ 0 + interaction(visit, group), dat)
 stan_data <- prepare_stan_data_binary(X, dat$subject, dat$visit, as.vector(Y),
                                       dat$group, method_bayes(same_cov = FALSE))
 model <- get_stan_model_binary()
+#' Run one adaptation and production chain for the trial benchmark
+#'
+#' @param id Stan chain identifier.
+#' @return Production stanfit with coefficient and correlation draws.
+#' @noRd
 run_chain <- function(id) {
     pilot <- rstan::sampling(model, data = stan_data, chains = 1, chain_id = id,
         iter = 1001, warmup = 1000, save_warmup = FALSE, init = "0",

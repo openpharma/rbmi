@@ -1,3 +1,7 @@
+#' Build a balanced two-arm binary test fixture
+#'
+#' @return Scheduled data frame for eight subjects at two visits.
+#' @noRd
 binary_trial <- function() {
     dat <- expand.grid(
         subjid = factor(letters[1:8]),
@@ -9,6 +13,16 @@ binary_trial <- function() {
     dat
 }
 
+#' Construct deterministic posterior samples for imputation tests
+#'
+#' @param dat Scheduled trial data.
+#' @param ice Optional ICE records.
+#' @param vars Variable specification.
+#' @param n Number of identical samples.
+#' @param beta Fixed coefficients, defaulting to zero.
+#' @param sigma Named group correlation matrices, defaulting to identity matrices.
+#' @return Binary draws object with the fitted design specification.
+#' @noRd
 fixed_binary_draws <- function(dat, ice = NULL, vars = set_vars(), n = 3L, beta = NULL, sigma = NULL) {
     prepared <- prepare_binary_trial(dat, ice, vars)
     data <- prepared$data
@@ -25,6 +39,13 @@ fixed_binary_draws <- function(dat, ice = NULL, vars = set_vars(), n = 3L, beta 
 }
 
 
+#' Prepare scheduled binary test data for model assertions
+#'
+#' @param data Scheduled trial data.
+#' @param data_ice ICE records or NULL.
+#' @param vars Variable specification.
+#' @return List with the longitudinal data object, design matrix and predictor metadata.
+#' @noRd
 prepare_binary_trial <- function(data, data_ice, vars) {
     longdata <- longDataConstructor$new(data, vars)
     longdata$set_strategies(data_ice)

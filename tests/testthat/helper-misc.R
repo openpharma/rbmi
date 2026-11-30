@@ -125,6 +125,10 @@ is_extended_test <- function() {
 }
 
 # Developer convenience function to enable core or extended tests.
+#' Enable core tests for the current R process
+#'
+#' @return The success indicator returned invisibly by Sys.setenv().
+#' @noRd
 enable_core_test <- function() {
     Sys.setenv(RBMI_TEST_CORE = "TRUE")
 }

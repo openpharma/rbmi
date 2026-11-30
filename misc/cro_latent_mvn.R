@@ -8,6 +8,26 @@
 # This is reference code, not a general-purpose or validated rbmi implementation.
 # In particular, use the demonstrated monotone dropout data with Reference = 1;
 # covariate-adjusted imputation and other reference levels need separate review.
+#' Run the supplementary latent-normal imputation on monotone dropout data
+#'
+#' @param Ycat Subject-by-visit categorical outcomes.
+#' @param treat1 Treatment codes 1 and 2.
+#' @param Method Default imputation strategy.
+#' @param Reference Default reference arm in the supplementary algorithm.
+#' @param X Optional predictor matrix.
+#' @param beta.start Starting regression coefficients.
+#' @param l1cov.start Starting latent covariance matrix.
+#' @param l1cov.prior Prior matrix for the latent covariance.
+#' @param MethodVar Optional subject-specific strategies.
+#' @param RefVar Optional subject-specific reference arms.
+#' @param nburn Burn-in iterations.
+#' @param nbetween Iterations between imputations.
+#' @param nimp Requested number of imputations (minimum two).
+#' @param output Output flag from the supplementary algorithm.
+#' @param out.iter Reporting interval argument retained from the supplementary algorithm.
+#' @param seed Random seed.
+#' @return Categorical and latent imputations and arm-specific coefficient and correlation draws.
+#' @noRd
 cro_latent_mvn <- function(
     Ycat,
     treat1,
