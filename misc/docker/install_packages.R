@@ -54,8 +54,12 @@ pkgs <- c(
     "languageserver",
     "fs",
     "assertthat",
-    "lifecycle"
-)
+    "lifecycle",
+    "TruncatedNormal",
+    "brglm2",
+    "lpSolve"
+) |>
+    unique()
 
 
 # R will error if you try to update the base packages so remove them
