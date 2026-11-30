@@ -138,20 +138,24 @@ pooled <- pool(results)
 pooled
 ```
 
-The default parameter name here is `log_odds_ratio_Week 8`. In
-`as.data.frame(pooled)`, `group_level_1` identifies the numerator arm and
-`group_level_2` identifies the denominator arm for each pairwise odds ratio.
-
+The default parameter name here is `log_odds_ratio_Week 8`.
 Rubin pooling uses the log odds ratios and their standard errors. The
 reported odds ratio and confidence limits are exponentiated after pooling.
+
+In `as.data.frame(pooled)`, `group_level_1` identifies the numerator arm and
+`group_level_2` identifies the denominator arm for each pairwise odds ratio:
+
+```{r pooled_df}
+as.data.frame(pooled)
+```
+
 Use `as.data.frame(pooled, scale = "original")` for the log odds ratio.
 
 ## Use visit-level treatment status under MAR
 
-For an analysis that models recorded off-treatment responses, set the ICE
-strategy to MAR and include treatment status as a predictor. Supply the
+For an analysis that models recorded off-treatment responses, we can set the ICE
+strategy to MAR and include treatment status as a predictor. We supply the
 status at every scheduled visit, including rows with missing outcomes.
-Specify a positive `prior_beta_sd` when using covariates.
 
 ```{r status}
 dat$off_treatment <- as.integer(
@@ -159,17 +163,30 @@ dat$off_treatment <- as.integer(
 )
 ice$strategy <- "MAR"
 status_fit <- draws(
-    dat, ice, vars = set_vars(covariates = "off_treatment"),
+    dat, 
+    data_ice = ice, 
+    vars = set_vars(covariates = c("group * visit", "off_treatment")),
     outcome = "binary",
     method = method_bayes(
-        prior_beta_sd = 1.5, n_samples = 1000,
-        control = control_bayes(warmup = 500, chains = 4, thin = 4, seed = 413)
+        n_samples = 1000,
+        control = control_bayes(
+            warmup = 500, 
+            chains = 4, 
+            thin = 4, 
+            seed = 413
+        )
     ),
     quiet = TRUE
 )
 status_imp <- impute(status_fit)
+status_ana <- analyse(
+    status_imp,
+    fun = binary_logistic,
+    vars = vars, # Note: Here we don't use off_treatment in the covariates!
+    visits = "Week 8"
+)
+pool(status_ana)
 ```
 
-For an existing fit, `update_strategy` can switch between JR, CR, CIR and
-LMCF when the fit mask stays the same. Refit with `draws()` if changing a
-strategy would add or remove observed outcomes from the fitted model.
+We see that the result is relatively close to the analysis that ignored off-treatment status.
+Note that many different off-treatment models are possible, and the choice of model can influence the imputed values and subsequent analysis.
