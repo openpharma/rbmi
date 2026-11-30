@@ -97,6 +97,16 @@ fit <- draws(
 fit
 ```
 
+We can double check the convergence of the MCMC analysis:
+
+```{r check_convergence}
+print(fit$fit, pars = c("beta", "rho"))
+rstan::check_hmc_diagnostics(fit$fit)
+```
+
+It looks all great here. If there was any problems, we could try to help the convergence
+by activating a two-step MCMC procedure via `control_bayes(..., two_step = TRUE)`.
+
 ## Impute
 
 In the next imputation step, we map each randomized arm to its reference arm. 
