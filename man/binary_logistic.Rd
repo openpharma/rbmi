@@ -2,23 +2,25 @@
 % Please edit documentation in R/binary_logistic.R
 \name{binary_logistic}
 \alias{binary_logistic}
-\title{Fit a treatment-only logistic regression at a scheduled visit}
+\title{Fit a treatment-only logistic regression at selected scheduled visits}
 \usage{
-binary_logistic(data, vars, visit, method = c("ml", "firth"))
+binary_logistic(data, vars, visits = NULL, method = c("ml", "firth"))
 }
 \arguments{
 \item{data}{A completed longitudinal dataset.}
 
 \item{vars}{A visit-based specification created with \code{\link[=set_vars]{set_vars()}}.}
 
-\item{visit}{A single visit label.}
+\item{visits}{Character vector of visit labels, in the desired output order.
+The default (\code{NULL}) fits a separate model at every visit present in the data.}
 
 \item{method}{Either \code{"ml"} for maximum likelihood or \code{"firth"} for
 mean bias reduction.}
 }
 \value{
-A list named for the supplied contrasts (defaults \code{log_odds_ratio},
-\code{log_odds_ratio_alt2}, etc., in factor order), each containing \code{est}, \code{se},
+A list with the visit appended to each contrast name, for example
+\verb{log_odds_ratio_Week 8} and \verb{log_odds_ratio_alt2_Week 8} for the
+second and third groups versus the first. Each element contains \code{est}, \code{se},
 and the complete-data residual degrees of freedom \code{df}. When used
 with \code{\link[=analyse]{analyse()}}, \code{\link[=pool]{pool()}} also reports the odds ratio and its interval
 by exponentiating the pooled log odds ratio and confidence limits.

@@ -121,7 +121,7 @@ See @Rehal2026 for a discussion of off-treatment models for binary outcomes.
 ## Completed-data analysis
 
 The supplied `binary_logistic()` callback estimates a treatment log odds
-ratio at one scheduled visit. It fits either maximum likelihood or Firth
+ratio separately at each selected scheduled visit. It fits either maximum likelihood or Firth
 mean bias reduction and returns a standard error and residual degrees of
 freedom. `pool()` applies Rubin's rules on the log scale, then exponentiates
 the pooled estimate and confidence limits for the odds ratio. The analyst

@@ -116,7 +116,9 @@ The full imputation object can go directly into `analyse()`.
 
 ## Analyse and pool
 
-`binary_logistic()` fits a treatment-only model at the requested visit.
+`binary_logistic()` fits a treatment-only model separately at each requested visit.
+For example, `visits = c("Week 4", "Week 8")` returns contrasts at both visits.
+Omitting `visits` includes every visit present in the data.
 The group factor levels put Placebo first, so the odds ratio compares Active with Placebo.
 With additional arms, each subsequent factor level is also compared with Placebo.
 To reverse the comparison, use
@@ -130,11 +132,15 @@ results <- analyse(
     imp, 
     fun = binary_logistic, 
     vars = vars,
-    visit = "Week 8"
+    visits = "Week 8"
 )
 pooled <- pool(results)
 pooled
 ```
+
+The default parameter name here is `log_odds_ratio_Week 8`. In
+`as.data.frame(pooled)`, `group_level_1` identifies the numerator arm and
+`group_level_2` identifies the denominator arm for each pairwise odds ratio.
 
 Rubin pooling uses the log odds ratios and their standard errors. The
 reported odds ratio and confidence limits are exponentiated after pooling.

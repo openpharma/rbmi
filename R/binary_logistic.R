@@ -1,4 +1,4 @@
-#' Fit a treatment-only logistic regression at a scheduled visit
+#' Fit a treatment-only logistic regression at selected scheduled visits
 #'
 #' Use this callback with [analyse()] for a binary endpoint with two or more treatment arms.
 #' By default, each non-reference group is compared with the first group factor level.
@@ -10,17 +10,19 @@
 #'
 #' @param data A completed longitudinal dataset.
 #' @param vars A visit-based specification created with [set_vars()].
-#' @param visit A single visit label.
+#' @param visits Character vector of visit labels, in the desired output order.
+#'   The default (`NULL`) fits a separate model at every visit present in the data.
 #' @param method Either `"ml"` for maximum likelihood or `"firth"` for
 #'   mean bias reduction.
 #'
-#' @return A list named for the supplied contrasts (defaults `log_odds_ratio`,
-#'   `log_odds_ratio_alt2`, etc., in factor order), each containing `est`, `se`,
+#' @return A list with the visit appended to each contrast name, for example
+#'   `log_odds_ratio_Week 8` and `log_odds_ratio_alt2_Week 8` for the
+#'   second and third groups versus the first. Each element contains `est`, `se`,
 #'   and the complete-data residual degrees of freedom `df`. When used
 #'   with [analyse()], [pool()] also reports the odds ratio and its interval
 #'   by exponentiating the pooled log odds ratio and confidence limits.
 #' @export
-binary_logistic <- function(data, vars, visit, method = c("ml", "firth")) {
+binary_logistic <- function(data, vars, visits = NULL, method = c("ml", "firth")) {
     method <- match.arg(method)
     validate(vars)
     assert_that(uses_visit(vars), msg = "Binary logistic analysis requires visit-based data.")
@@ -28,15 +30,29 @@ binary_logistic <- function(data, vars, visit, method = c("ml", "firth")) {
         all(c(vars$visit, vars$group, vars$outcome) %in% names(data)),
         msg = "The visit, group and outcome columns must be present in `data`."
     )
+    observed_visits <- as.character(unique(data[[vars$visit]]))
+    if (is.null(visits)) visits <- observed_visits
     assert_that(
-        assertthat::is.string(visit) && visit %in% data[[vars$visit]],
-        msg = "Specify a single visit present in `data`."
+        is.character(visits) && length(visits) > 0L && !anyNA(visits) &&
+            !anyDuplicated(visits) && all(visits %in% observed_visits),
+        msg = "Specify distinct visits present in the data."
     )
     group <- data[[vars$group]]
     assert_that(is.factor(group) && nlevels(group) >= 2L,
         msg = "Binary logistic analysis requires a group factor with at least two levels."
     )
     contrasts <- ancova_resolve_contrasts(vars$group_contrasts, levels(group), ancova_group_labels(nlevels(group)))
+    fits <- lapply(unname(visits), function(visit) {
+        binary_logistic_single(data, vars, visit, method, contrasts)
+    })
+    result <- unlist(fits, recursive = FALSE)
+    assert_that(!anyDuplicated(names(result)), msg = "Contrast and visit names must produce unique parameter names.")
+    attr(result, "rbmi_par_meta") <- do.call(rbind, lapply(fits, attr, "rbmi_par_meta"))
+    result
+}
+
+binary_logistic_single <- function(data, vars, visit, method, contrasts) {
+    group <- data[[vars$group]]
     y <- data[[vars$outcome]]
     keep <- which(data[[vars$visit]] == visit & !is.na(y))
     assert_that(
@@ -66,7 +82,18 @@ binary_logistic <- function(data, vars, visit, method = c("ml", "firth")) {
         list(est = sum(w * beta), se = sqrt(drop(w %*% covariance %*% w)), df = stats::df.residual(fit))
     })
     parameters <- vapply(contrasts, `[[`, character(1), "parameter")
-    names(result) <- if (is.null(vars$group_contrasts)) sub("^trt", "log_odds_ratio", parameters) else parameters
+    parameters <- if (is.null(vars$group_contrasts)) sub("^trt", "log_odds_ratio", parameters) else parameters
+    names(result) <- paste0(parameters, "_", visit)
+    attr(result, "rbmi_par_meta") <- data.frame(
+        parameter = names(result),
+        estimate_type = "contrast",
+        group = vars$group,
+        group_level_1 = vapply(contrasts, `[[`, character(1), "level_1"),
+        group_level_2 = vapply(contrasts, `[[`, character(1), "level_2"),
+        contrast_label = vapply(contrasts, `[[`, character(1), "label"),
+        visit = visit,
+        stringsAsFactors = FALSE
+    )
     result
 }
 
