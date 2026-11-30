@@ -391,9 +391,8 @@ longDataConstructor <- R6::R6Class(
         #' Convenience function to run `self$set_strategies(dat_ice, update=TRUE)`
         #' kept for legacy reasons.
         #' @param dat_ice A `data.frame` containing ICE information see [impute()] for the format of this dataframe.
-        #' @param require_same_fit Require the fitting observations to stay the same.
-        update_strategies = function(dat_ice, require_same_fit = FALSE) {
-            self$set_strategies(dat_ice, update = TRUE, require_same_fit = require_same_fit)
+        update_strategies = function(dat_ice) {
+            self$set_strategies(dat_ice, update = TRUE)
         },
 
         #' @description
@@ -406,8 +405,7 @@ longDataConstructor <- R6::R6Class(
         #' of post-ICE observations.
         #' @param dat_ice a `data.frame` containing ICE information. See details.
         #' @param update Logical, indicates that the ICE data should be used as an update. See details.
-        #' @param require_same_fit Require the fitting observations to stay the same.
-        set_strategies = function(dat_ice = NULL, update = FALSE, require_same_fit = FALSE) {
+        set_strategies = function(dat_ice = NULL, update = FALSE) {
             if (is.null(dat_ice)) {
                 return(self)
             }
@@ -447,10 +445,6 @@ longDataConstructor <- R6::R6Class(
                     )
                     if (self$strategy_lock[[subject]]) {
                         current_strategy <- self$strategies[[subject]]
-                        if (require_same_fit && xor(current_strategy == "MAR", new_strategy == "MAR")) {
-                            stop("Refit with the updated ICE strategies to change which binary responses enter the model.",
-                                call. = FALSE)
-                        }
                         if (current_strategy == "MAR" & new_strategy != "MAR") {
                             stop(paste(
                                 "Updating strategies from MAR to non-MAR is invalid for subjects with post-ICE data",

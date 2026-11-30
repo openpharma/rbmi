@@ -283,14 +283,13 @@ to save having to manually grab each element.
 kept for legacy reasons.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{longdata$update_strategies(dat_ice, require_same_fit = FALSE)}
+    \preformatted{longdata$update_strategies(dat_ice)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{dat_ice}}{A \code{data.frame} containing ICE information see \code{\link[=impute]{impute()}} for the format of this dataframe.}
-      \item{\code{require_same_fit}}{Require the fitting observations to stay the same.}
     }
     \if{html}{\out{</div>}}
   }
@@ -304,11 +303,7 @@ kept for legacy reasons.
 information.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{longdata$set_strategies(
-  dat_ice = NULL,
-  update = FALSE,
-  require_same_fit = FALSE
-)}
+    \preformatted{longdata$set_strategies(dat_ice = NULL, update = FALSE)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -316,7 +311,6 @@ information.
     \describe{
       \item{\code{dat_ice}}{a \code{data.frame} containing ICE information. See details.}
       \item{\code{update}}{Logical, indicates that the ICE data should be used as an update. See details.}
-      \item{\code{require_same_fit}}{Require the fitting observations to stay the same.}
     }
     \if{html}{\out{</div>}}
   }

@@ -8,7 +8,18 @@ impute.draws_binary <- function(
 ) {
     validate(draws)
     data <- draws$data$clone(deep = TRUE)
-    data$update_strategies(update_strategy, require_same_fit = TRUE)
+    if (!is.null(update_strategy)) {
+        update_strategy <- as_dataframe(update_strategy)
+        validate_dataice(data$data, update_strategy, data$vars, update = TRUE)
+        ids <- as.character(update_strategy[[data$vars$subjid]])
+        was_mar <- unlist(data$strategies[ids], use.names = FALSE) == "MAR"
+        is_mar <- update_strategy[[data$vars$strategy]] == "MAR"
+        if (any(unlist(data$strategy_lock[ids], use.names = FALSE) & (was_mar != is_mar))) {
+            stop("Refit with the updated ICE strategies to change which binary responses enter the model.",
+                call. = FALSE)
+        }
+        data$update_strategies(update_strategy)
+    }
     assert_that(
         identical(binary_fit_mask(data), draws$binary_design$fit_mask),
         msg = "Refit with the updated ICE strategies to change which binary responses enter the model."
