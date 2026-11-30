@@ -41,7 +41,7 @@ test_that("binary strategy distributions use the fitted factor coding and covari
     ice <- data.frame(subjid = "a", visit = "late", strategy = "JR")
     sigma <- list(control = matrix(c(1, .6, .6, 1), 2), active = matrix(c(1, .2, .2, 1), 2))
     vars <- set_vars(covariates = "status*group")
-    prepared <- prepare_binary_design(dat, ice, vars)
+    prepared <- prepare_binary_trial(dat, ice, vars)
     beta <- seq_len(ncol(prepared$design)) / 10
     draws <- fixed_binary_draws(dat, ice, vars, beta = beta, sigma = sigma)
     refs <- c(active = "control", control = "control")

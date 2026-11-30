@@ -666,6 +666,31 @@ extract_data_mnar_as_na <- function(longdata) {
 }
 
 
+prepare_mcmc_design <- function(longdata, outcome) {
+    vars <- longdata$vars
+    if (outcome == "binary") {
+        longdata$formula <- binary_model_formula(longdata)
+    }
+    dat <- extract_data_mnar_as_na(longdata)
+    predictors <- stats::delete.response(stats::terms(longdata$formula, data = dat))
+    frame <- stats::model.frame(predictors, dat, na.action = stats::na.fail)
+    design <- stats::model.matrix(predictors, frame)
+
+    binary_design <- NULL
+    if (outcome == "binary") {
+        binary_design <- list(
+            terms = stats::terms(frame),
+            contrasts = attr(design, "contrasts"),
+            xlevels = stats::.getXlevels(stats::terms(frame), frame),
+            columns = colnames(design),
+            fit_mask = !is.na(dat[[vars$outcome]])
+        )
+    }
+
+    list(data = dat, design = design, binary_design = binary_design)
+}
+
+
 #' @rdname draws
 #' @export
 draws.bayes <- function(
@@ -679,40 +704,25 @@ draws.bayes <- function(
 ) {
     outcome <- match.arg(outcome)
     validate_draws_outcome(vars, outcome)
-    if (outcome == "binary") {
-        return(get_draws_binary(prepare_binary_design(data, data_ice, vars), method, quiet))
-    }
     longdata <- longDataConstructor$new(data, vars)
     longdata$set_strategies(data_ice)
 
-    data2 <- extract_data_mnar_as_na(longdata)
-
-    # compute design matrix
-    model_df <- as_model_df(
-        dat = data2,
-        frm = longdata$formula
-    )
-
-    # scale input data
-    scaler <- scalerConstructor$new(model_df)
-    model_df_scaled <- scaler$scale(model_df)
-
+    model <- prepare_mcmc_design(longdata, outcome)
+    dat <- model$data
     fit <- fit_mcmc(
         outcome_type = outcome,
-        designmat = model_df_scaled[, -1, drop = FALSE],
-        outcome = model_df_scaled[, 1, drop = TRUE],
-        outcome_unscaled = model_df[, 1, drop = TRUE],
-        group = data2[[vars$group]],
-        visit = data2[[vars$visit]],
-        duration = data2[[vars$duration]],
-        subjid = data2[[vars$subjid]],
+        designmat = model$design,
+        outcome = dat[[vars$outcome]],
+        group = dat[[vars$group]],
+        subjid = dat[[vars$subjid]],
+        visit = dat[[vars$visit]],
+        duration = dat[[vars$duration]],
+        term_names = colnames(model$design),
         method = method,
-        scaler = scaler,
-        quiet = quiet,
-        term_names = model_term_names(data2, longdata$formula)
+        quiet = quiet
     )
 
-    samples <- if (outcome == "continuous") {
+    samples <- if (outcome %in% c("continuous", "binary")) {
         mapply(
             sample_single,
             beta = fit$samples$beta,
@@ -730,18 +740,18 @@ draws.bayes <- function(
         )
     }
 
-    result <- as_draws(
+    as_draws(
         method = method,
         samples = sample_list(samples),
         data = longdata,
         fit = fit$fit,
         initialisation = fit$initialisation,
         formula = longdata$formula,
-        n_failures = 0
+        n_failures = 0,
+        outcome = outcome,
+        binary_design = model$binary_design,
+        diagnostics = fit$diagnostics
     )
-
-    class(result) <- c(paste0("draws_", outcome), class(result))
-    result
 }
 
 
@@ -878,6 +888,10 @@ print_draws <- function(
 #' @param initialisation Resolved Bayesian initialisation policy or custom Stan
 #'   initial values. Defaults to `NULL` when unavailable or not applicable.
 #'
+#' @param outcome Optional outcome type used to assign the draws subclass.
+#' @param binary_design Binary model design information used for imputation.
+#' @param diagnostics Per-chain sampler diagnostics for a binary fit.
+#'
 #' @return
 #' A `draws` object which is a named list containing the following:
 #' - `data`: R6 `longdata` object containing all relevant input data information.
@@ -905,7 +919,10 @@ as_draws <- function(
     formula,
     n_failures = NULL,
     fit = NULL,
-    initialisation = NULL
+    initialisation = NULL,
+    outcome = NULL,
+    binary_design = NULL,
+    diagnostics = NULL
 ) {
     x <- list(
         data = data,
@@ -926,6 +943,14 @@ as_draws <- function(
     )
 
     class(x) <- c("draws", next_class, "list")
+    if (!is.null(outcome)) {
+        class(x) <- c(paste0("draws_", outcome), class(x))
+    }
+    if (identical(outcome, "binary")) {
+        x$binary_design <- binary_design
+        x$diagnostics <- diagnostics
+        validate(x)
+    }
     return(x)
 }
 

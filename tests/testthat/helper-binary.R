@@ -10,7 +10,7 @@ binary_trial <- function() {
 }
 
 fixed_binary_draws <- function(dat, ice = NULL, vars = set_vars(), n = 3L, beta = NULL, sigma = NULL) {
-    prepared <- prepare_binary_design(dat, ice, vars)
+    prepared <- prepare_binary_trial(dat, ice, vars)
     data <- prepared$data
     if (is.null(beta)) beta <- numeric(ncol(prepared$design))
     if (is.null(sigma)) {
@@ -18,9 +18,16 @@ fixed_binary_draws <- function(dat, ice = NULL, vars = set_vars(), n = 3L, beta 
         sigma <- setNames(rep(list(diag(length(data$visits))), length(groups)), groups)
     }
     sample <- sample_single(ids = data$ids, beta = beta, sigma = sigma, failed = FALSE)
-    result <- as_draws(method_bayes(n_samples = n), sample_list(rep(list(sample), n)), data, data$formula)
-    result$binary_design <- prepared[c("terms", "contrasts", "xlevels", "fit_mask")]
-    result$binary_design$columns <- colnames(prepared$design)
-    class(result) <- c("draws_binary", class(result))
-    result
+    design <- prepared[c("terms", "contrasts", "xlevels", "fit_mask")]
+    design$columns <- colnames(prepared$design)
+    as_draws(method_bayes(n_samples = n), sample_list(rep(list(sample), n)),
+        data, data$formula, outcome = "binary", binary_design = design)
+}
+
+
+prepare_binary_trial <- function(data, data_ice, vars) {
+    longdata <- longDataConstructor$new(data, vars)
+    longdata$set_strategies(data_ice)
+    model <- prepare_mcmc_design(longdata, "binary")
+    c(list(data = longdata, design = model$design), model$binary_design)
 }

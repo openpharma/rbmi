@@ -114,7 +114,10 @@ unidentified_design_terms <- function(designmat, term_names = NULL) {
     if (design_qr$rank == ncol(designmat)) {
         return(character(0))
     }
-    unidentified <- design_qr$pivot[seq.int(design_qr$rank + 1, ncol(designmat))]
+    unidentified <- design_qr$pivot[seq.int(
+        design_qr$rank + 1,
+        ncol(designmat)
+    )]
     term_names[unidentified]
 }
 
@@ -136,7 +139,11 @@ unidentified_design_terms <- function(designmat, term_names = NULL) {
 #'   column rank; otherwise raises an error.
 #'
 #' @keywords internal
-check_continuous_design_rank <- function(designmat, outcome, term_names = NULL) {
+check_continuous_design_rank <- function(
+    designmat,
+    outcome,
+    term_names = NULL
+) {
     observed_design <- as.matrix(designmat[!is.na(outcome), , drop = FALSE])
     unidentified <- unidentified_design_terms(observed_design, term_names)
     if (length(unidentified) > 0) {
@@ -216,7 +223,7 @@ check_continuous_design_rank <- function(designmat, outcome, term_names = NULL) 
 #'
 #' @import methods
 fit_mcmc <- function(
-    outcome_type = c("continuous", "count"),
+    outcome_type = c("continuous", "count", "binary"),
     designmat,
     outcome,
     outcome_unscaled = NULL,
@@ -231,12 +238,7 @@ fit_mcmc <- function(
 ) {
     outcome_type <- match.arg(outcome_type)
 
-    # `fit_mcmc()` is also used directly in tests and by downstream code.  The
-    # main `draws.bayes()` path supplies already scaled inputs and a scaler for
-    # converting the posterior draws back to the original scale.  Preserve the
-    # former direct-call interface by preparing those inputs when no scaler is
-    # supplied.
-    if (is.null(scaler)) {
+    if (outcome_type != "binary" && is.null(scaler)) {
         outcome_unscaled <- outcome
         model_df <- cbind(outcome, designmat)
         scaler <- scalerConstructor$new(model_df)
@@ -309,12 +311,7 @@ fit_mcmc <- function(
             ),
             control
         )
-    } else {
-        assert_that(
-            outcome_type == "count",
-            msg = "Currently only continuous and count outcomes are supported"
-        )
-
+    } else if (outcome_type == "count") {
         stan_data <- prepare_stan_data_count(
             ddat = designmat,
             subjid = subjid,
@@ -336,6 +333,26 @@ fit_mcmc <- function(
                 object = get_stan_model_count(),
                 data = stan_data,
                 pars = c("beta", "phi")
+            ),
+            control
+        )
+    } else {
+        stan_data <- prepare_stan_data_binary(
+            designmat,
+            subjid,
+            visit,
+            outcome_unscaled,
+            group,
+            method
+        )
+
+        control <- complete_control_bayes_binary(method, quiet)
+
+        sampling_args <- c(
+            list(
+                object = get_stan_model_binary(),
+                data = stan_data,
+                pars = c("beta", if (stan_data$D > 1) "rho")
             ),
             control
         )
@@ -398,7 +415,7 @@ fit_mcmc <- function(
         draws$sigma <- lapply(draws$sigma, function(covs) {
             lapply(covs, scaler$unscale_sigma)
         })
-    } else {
+    } else if (outcome_type == "count") {
         draws <- extract_draws_count(fit, method$n_samples)
 
         if (!method$same_cov) {
@@ -419,6 +436,8 @@ fit_mcmc <- function(
         }
 
         draws$beta <- lapply(draws$beta, scaler$unscale_beta_log_link)
+    } else {
+        draws <- extract_draws_binary(fit, method, stan_data$D, levels(group))
     }
 
     ret_obj <- list(
@@ -426,6 +445,13 @@ fit_mcmc <- function(
         "fit" = fit,
         "initialisation" = attr(control, "initialisation")
     )
+
+    if (outcome_type == "binary") {
+        ret_obj$diagnostics <- rstan::get_sampler_params(
+            fit,
+            inc_warmup = FALSE
+        )
+    }
 
     return(ret_obj)
 }

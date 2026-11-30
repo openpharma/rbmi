@@ -1,23 +1,29 @@
 test_that("binary preparation aligns scheduled predictors and preserves retrieved outcomes", {
     dat <- binary_trial()
     ice <- data.frame(subjid = "a", visit = "late", strategy = "CIR")
-    prepared <- prepare_binary_design(dat, ice, set_vars(covariates = "status"))
+    prepared <- prepare_binary_trial(dat, ice, set_vars(covariates = "status"))
     row <- with(prepared$data$data, subjid == "a" & visit == "late")
     expect_equal(prepared$design[row, "status"], 1)
     expect_false(prepared$fit_mask[row])
     expect_false(prepared$data$is_missing$a[2])
     ice$strategy <- "MAR"
-    expect_true(prepare_binary_design(dat, ice, set_vars())$fit_mask[row])
+    expect_true(prepare_binary_trial(dat, ice, set_vars())$fit_mask[row])
     dat$outcome[1] <- 2
-    expect_error(prepare_binary_design(dat, NULL, set_vars()), "0, 1 or NA")
+    expect_error(prepare_binary_trial(dat, NULL, set_vars()), "0, 1 or NA")
 })
 
 test_that("binary likelihood uses the fit mask and a proper sparse-cell prior", {
     dat <- binary_trial()
     dat$outcome[dat$visit == "late" & dat$group == "active"] <- NA_integer_
-    prepared <- prepare_binary_design(dat, NULL, set_vars())
-    expect_error(prepare_stan_data_binary(prepared, method_bayes()), "both outcomes")
-    stan <- prepare_stan_data_binary(prepared, method_bayes(prior_beta_sd = 2))
+    prepared <- prepare_binary_trial(dat, NULL, set_vars())
+    fitted <- extract_data_mnar_as_na(prepared$data)
+    stan_data <- function(method, rows = seq_len(nrow(fitted))) {
+        prepare_stan_data_binary(prepared$design[rows, , drop = FALSE],
+            fitted$subjid[rows], fitted$visit[rows], fitted$outcome[rows], fitted$group[rows], method)
+    }
+    expect_error(stan_data(method_bayes()), "both outcomes")
+    stan <- stan_data(method_bayes(prior_beta_sd = 2))
+    expect_equal(stan_data(method_bayes(prior_beta_sd = 2), rev(seq_len(nrow(fitted)))), stan)
     expect_equal(stan$D, 2)
     expect_equal(stan$U, 4)
     expect_equal(stan$R, 12)
