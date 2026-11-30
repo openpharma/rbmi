@@ -167,3 +167,20 @@ test_that("a single scheduled visit fits group and covariates without a visit te
         prepared$design
     )
 })
+
+test_that("small overlapping margins allow a flat prior and logistic ML", {
+    dat <- expand.grid(i = 1:4, group = factor(c("a", "b")))
+    dat$x <- c(-1, -1e-7, 1e-7, 1)[dat$i]
+    dat$outcome <- c(0, 1, 0, 1)[dat$i]
+    dat$visit <- factor("v")
+    design <- model.matrix(~ group + x, dat)
+
+    expect_true(check_binary_flat_prior(design, dat$outcome))
+    contrast <- binary_logistic(dat, set_vars(covariates = "x"))
+    expect_equal(contrast$log_odds_ratio_v$est, 0, tolerance = 1e-8)
+
+    dat$outcome <- c(0, 0, 1, 1)[dat$i]
+    expect_true(binary_design_separated(design, dat$outcome))
+    design[, "x"] <- c(-1, 0, 0, 1)[dat$i]
+    expect_true(binary_design_separated(design, dat$outcome))
+})

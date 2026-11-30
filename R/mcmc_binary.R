@@ -155,18 +155,32 @@ binary_design_separated <- function(design, outcome) {
     signed <- unique(design * (2 * outcome - 1))
     # The solver uses nonnegative variables, so split each coefficient into two.
     constraints <- cbind(signed, -signed)
-    fit <- lpSolve::lp(
-        direction = "min",
-        objective.in = rep(0, ncol(constraints)),
-        const.mat = rbind(constraints, colSums(constraints)),
-        const.dir = rep(">=", nrow(constraints) + 1L),
-        const.rhs = c(rep(0, nrow(constraints)), 1)
-    )
-    assert_that(
-        fit$status %in% c(0L, 2L),
-        msg = "Could not check binary separation."
-    )
-    fit$status == 0L
+    p <- ncol(design)
+    # A near-zero negative margin can satisfy the solver's feasibility
+    # tolerance. Increasing the required total margin magnifies that violation
+    # without changing whether a separating direction exists.
+    for (total in c(1, 1e4, 1e8)) {
+        fit <- lpSolve::lp(
+            direction = "min",
+            objective.in = rep(1, ncol(constraints)),
+            const.mat = rbind(constraints, colSums(constraints)),
+            const.dir = rep(">=", nrow(constraints) + 1L),
+            const.rhs = c(rep(0, nrow(constraints)), total)
+        )
+        if (fit$status == 2L) {
+            return(FALSE)
+        }
+        if (fit$status != 0L) {
+            break
+        }
+        direction <- fit$solution[seq_len(p)] - fit$solution[p + seq_len(p)]
+        margins <- drop(signed %*% direction)
+        roundoff <- p * .Machine$double.eps * drop(abs(signed) %*% abs(direction))
+        if (all(margins >= -roundoff) && any(margins > roundoff)) {
+            return(TRUE)
+        }
+    }
+    stop("Could not verify a binary separation direction.", call. = FALSE)
 }
 
 #' Load the Stan model for longitudinal binary outcomes
