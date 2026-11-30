@@ -17,15 +17,17 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE)
 
 This example estimates a Week 8 treatment odds ratio in a simulated two-arm
 trial. It uses copy increments in reference (CIR) to impute missing binary
-responses after treatment discontinuation. The [statistical specifications](stat_specs_binary.html)
-describe the model and the other imputation strategies.
+responses after treatment discontinuation. 
+The separate [statistical specification for binary outcomes](stat_specs_binary.html)
+vignette describes the model and the other imputation strategies in more detail.
 
 ## Prepare scheduled visits and intercurrent events
 
-Supply one row per subject and visit. Code outcomes as numeric 0 or 1, and
-keep the scheduled row with `NA` when a response is missing. Use factors
-for the subject, visit, and treatment group. The visit levels determine the
-order, so here Week 2 precedes Week 4 and Week 8.
+We supply one row per subject and visit, code outcomes as numeric 0 or 1, and
+keep the scheduled row with `NA` when a response is missing. Furthermore, we 
+use factors for the subject, visit, and treatment group variables. 
+The visit levels determine the order, so here Week 2 precedes Week 4 and Week 8.
+Let's simulate the trial data accordingly:
 
 ```{r prepare}
 library(rbmi)
@@ -50,50 +52,67 @@ ice <- data.frame(
     visit = "Week 4",
     strategy = "CIR"
 )
-vars <- set_vars()
 ```
 
-The Week 4 response is still collected for each subject who discontinued.
-Enter Week 4 in `data_ice` because it is the first visit affected by the
-intercurrent event (ICE). CIR masks those Week 4 responses when fitting the
+Here we assume that subjects who discontinued treatment have done so before
+Week 4. Therefore Week 4 is the first visit potentially affected by the intercurrent event,
+and we enter it accordingly in the `ice` data set.
+However, the Week 4 response is still collected for each subject who discontinued.
+CIR masks those Week 4 responses when fitting the
 model. Imputation conditions on them and retains them in the completed
-datasets. Subjects without an ICE record use MAR.
+datasets. Subjects without an ICE record use MAR automatically.
 
-## Draw model parameters and impute
+## Draw model parameters
 
 Use `method_bayes()` and `outcome = "binary"` to fit the multivariate probit
-model. The arm-by-visit design is the default. Here a proper normal prior on
-the probit coefficients regularizes sparse cells. The model uses a common
-latent correlation matrix with `same_cov = TRUE`.
+model. By default, only the main effects of visit and treatment are included.
+We include the interaction between visit and treatment as a covariate in order
+to use a saturated arm-by-visit model.
+The model uses a common latent correlation matrix with `same_cov = TRUE`.
 
 ```{r fit}
+vars <- set_vars(
+    subjid = "subjid",
+    visit = "visit",
+    group = "group",
+    outcome = "outcome",
+    covariates = "visit * group"
+)
 fit <- draws(
-    data = dat, data_ice = ice, vars = vars,
+    data = dat, 
+    data_ice = ice, 
+    vars = vars,
     outcome = "binary",
     method = method_bayes(
         n_samples = 1000,
-        prior_beta_sd = 1.5,
-        control = control_bayes(warmup = 500, chains = 4, thin = 4, seed = 243)
+        control = control_bayes(
+            warmup = 500, 
+            chains = 4, 
+            thin = 4, 
+            seed = 243
+        )
     ),
     quiet = TRUE
 )
 fit
 ```
 
-Map each randomized arm to its reference arm. With CIR, the reference arm
-supplies post-ICE increments on the latent scale. Set the R seed to reproduce
-the imputation draws.
+## Impute
+
+In the next imputation step, we map each randomized arm to its reference arm. 
+With CIR, the reference arm supplies post-ICE increments on the latent scale. 
+We also set the seed to reproduce the imputation draws.
 
 ```{r impute}
 set.seed(368)
-imp <- impute(fit, references = c(Active = "Placebo", Placebo = "Placebo"))
-completed <- extract_imputed_dfs(imp, index = 1, idmap = TRUE)[[1]]
-head(completed)
+imp <- impute(
+    fit, 
+    references = c(Active = "Placebo", Placebo = "Placebo")
+)
+imp
 ```
 
-Use `idmap = TRUE` to retain a map from the IDs in the completed dataset to
-the original subject IDs. The full imputation object can go directly into
-`analyse()`.
+The full imputation object can go directly into `analyse()`.
 
 ## Analyse and pool
 
@@ -104,8 +123,12 @@ mean bias reduction.
 
 ```{r pool}
 results <- analyse(
-    imp, fun = binary_logistic, vars = vars,
-    visit = "Week 8", treatment = "Active", comparator = "Placebo"
+    imp, 
+    fun = binary_logistic, 
+    vars = vars,
+    visit = "Week 8", 
+    treatment = "Active", 
+    comparator = "Placebo"
 )
 pooled <- pool(results)
 pooled
