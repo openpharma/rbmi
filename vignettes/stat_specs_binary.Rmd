@@ -225,8 +225,14 @@ reduces to the ordinary probit likelihood with no auxiliary variables.
 ### Conditioning on a later observed sign
 
 The likelihood recursion weights each latent history by the probability of
-the signs that follow it. An unweighted forward pass at imputation would
-omit that information. For example, suppose visit 1 is missing, visit 2 is
+the signs that follow it. At imputation, @Cro2025 (Section 3.3, Step 5)
+draw latent values in a single forward pass. Each draw conditions on earlier
+latent values and, for an observed visit, is truncated to the observed sign.
+Earlier draws stay fixed, so a later observed sign cannot update them.
+This matters even for an earlier observed visit, because its sign still leaves
+its latent value uncertain.
+
+To illustrate the effect on a missing outcome, suppose visit 1 is missing, visit 2 is
 a response, and their latent variables have zero means, unit variances and
 correlation $\rho$. The density of $Z_1=z$ given the later response is
 proportional to
