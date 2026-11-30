@@ -180,3 +180,13 @@ test_that("binary fits use the analysis covariates for visit-specific contrasts"
         "separation"
     )
 })
+
+test_that("binary contrasts use a fitted profile for inline factors", {
+    dat <- expand.grid(group = factor(c("a", "b")), x = 1:2, outcome = 0:1)
+    dat$visit <- factor("v")
+    dat <- rbind(transform(dat[1, ], x = NA_integer_), dat)
+    fit <- glm(outcome ~ group + factor(x), data = dat, family = binomial())
+    result <- binary_logistic(dat, set_vars(covariates = "factor(x)"))
+    expect_equal(result$log_odds_ratio_v$est, unname(coef(fit)["groupb"]))
+    expect_equal(result$log_odds_ratio_v$se, sqrt(vcov(fit)["groupb", "groupb"]))
+})

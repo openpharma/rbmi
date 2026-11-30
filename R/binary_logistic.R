@@ -171,11 +171,17 @@ binary_logistic_single <- function(
         fit$rank == length(stats::coef(fit)),
         msg = "The binary analysis design is rank-deficient at the selected visit."
     )
-    contrast_design <- ancova_contrast_design(
-        fit,
-        endpoint,
-        vars$outcome,
-        vars$group
+    # With no treatment interactions, the contrast is the same at every
+    # covariate profile. Use one observed profile included in the fit.
+    levels_group <- fit$xlevels[[vars$group]]
+    first_row <- rownames(fit$model)[1L]
+    reference_data <- endpoint[rep(first_row, length(levels_group)), , drop = FALSE]
+    reference_data[[vars$group]][] <- levels_group
+    contrast_design <- stats::model.matrix(
+        stats::delete.response(stats::terms(fit)),
+        reference_data,
+        contrasts.arg = fit$contrasts,
+        xlev = fit$xlevels
     )
     beta <- stats::coef(fit)
     covariance <- stats::vcov(fit)
