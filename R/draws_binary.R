@@ -1,6 +1,6 @@
 # Prepare the scheduled data before applying the observed-data likelihood.
 prepare_binary_design <- function(data, data_ice, vars) {
-    longdata <- longDataConstructor$new(data, vars, outcome = "binary")
+    longdata <- longDataConstructor$new(data, vars)
     longdata$set_strategies(data_ice)
     dat <- longdata$data
     y <- dat[[vars$outcome]]

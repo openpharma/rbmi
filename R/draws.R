@@ -181,7 +181,9 @@
 #' add effects to the group-by-visit model. Supply complete predictors at
 #' every scheduled visit, including visits with missing outcomes. Set
 #' `prior_beta_sd` for covariate designs and when an arm-by-visit cell contains
-#' just one or neither response category after applying the fit mask.
+#' just one or neither response category after applying the fit mask. Each
+#' scheduled visit requires at least one observed response for fitting across
+#' the two arms.
 #' Please see the corresponding statistical specification vignettes for details on the methods.
 #'
 #' In our experience, Bayesian MI (`method = method_bayes()`) with a relatively low number of

@@ -26,8 +26,6 @@ to this object should be avoided if possible.
 \section{Public fields}{
   \if{html}{\out{<div class="r6-fields">}}
   \describe{
-    \item{\code{require_observed_visits}}{Whether every scheduled visit needs a fitted observation.}
-
     \item{\code{data}}{The original dataset passed to the constructor (sorted by id and visit)}
 
     \item{\code{vars}}{The \code{vars} object (list of key variables) passed to the constructor}
@@ -334,9 +332,8 @@ of post-ICE observations.
 \if{html}{\out{<a id="method-longdata-check_has_data_at_each_visit"></a>}}
 \if{latex}{\out{\hypertarget{method-longdata-check_has_data_at_each_visit}{}}}
 \subsection{\code{longdata$check_has_data_at_each_visit()}}{
-  Ensures that all visits have at least 1 observed "MAR" observation. Throws
-an error if this criteria is not met. This is to ensure that the initial
-MMRM can be resolved.
+  Ensures that all visits have at least one observed "MAR" observation
+for fitting the imputation model.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{longdata$check_has_data_at_each_visit()}
@@ -365,7 +362,7 @@ have been specified then everyone is defined as being in strata 1.
   Constructor function.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{longdata$new(data, vars, outcome = "continuous")}
+    \preformatted{longdata$new(data, vars)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -373,7 +370,6 @@ have been specified then everyone is defined as being in strata 1.
     \describe{
       \item{\code{data}}{longitudinal dataset.}
       \item{\code{vars}}{an \code{ivars} object created by \code{\link[=set_vars]{set_vars()}}.}
-      \item{\code{outcome}}{Endpoint type used to determine the observed-visit requirement.}
     }
     \if{html}{\out{</div>}}
   }

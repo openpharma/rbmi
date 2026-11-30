@@ -43,7 +43,9 @@ Each unstructured correlation matrix has an independent LKJ(1) prior.
 in every arm-by-visit cell used to fit the saturated design. A positive
 `prior_beta_sd` specifies the standard deviation of independent, mean-zero normal priors.
 Use it when predictors are included or the fit has sparse or entirely
-unobserved cells. The choice of scale and contrast coding matters for the
+unobserved arm-by-visit cells. Each visit requires at least one observed
+response for fitting across the arms after applying the ICE strategies.
+The choice of scale and contrast coding matters for the
 normal prior. If an observation pattern carries no likelihood information
 about a parameter, inference for that parameter depends on its prior.
 

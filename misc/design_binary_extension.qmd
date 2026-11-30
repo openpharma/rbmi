@@ -2314,8 +2314,10 @@ Implementation update. Binary preparation shares the longitudinal constructor an
 uses its visit ordering and ICE semantics. The saturated design uses cell indicators. With covariates,
 the design uses standard R contrasts for the group-by-visit effects and a
 proper coefficient prior.
-The sampler dispatch is activated with Step 2. Entirely unobserved visits are
-allowed in preparation so that a proper prior can support them.
+The sampler dispatch is activated with Step 2. Binary preparation uses the
+same visit-level check as continuous preparation. Every scheduled visit needs
+at least one fitted observation across the treatment arms after ICE masking.
+A proper coefficient prior still allows empty cells for one arm at a visit.
 
 ### 2. Port the Stan model and package the posterior draws
 

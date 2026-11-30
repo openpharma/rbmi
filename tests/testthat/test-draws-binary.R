@@ -14,14 +14,14 @@ test_that("binary preparation aligns scheduled predictors and preserves retrieve
 
 test_that("binary likelihood uses the fit mask and a proper sparse-cell prior", {
     dat <- binary_trial()
-    dat$outcome[dat$visit == "late"] <- NA_integer_
+    dat$outcome[dat$visit == "late" & dat$group == "active"] <- NA_integer_
     prepared <- prepare_binary_design(dat, NULL, set_vars())
     expect_error(prepare_stan_data_binary(prepared, method_bayes()), "both outcomes")
     stan <- prepare_stan_data_binary(prepared, method_bayes(prior_beta_sd = 2))
     expect_equal(stan$D, 2)
-    expect_equal(stan$U, 0)
-    expect_equal(stan$R, 8)
-    expect_equal(as.vector(stan$K), 1)
+    expect_equal(stan$U, 4)
+    expect_equal(stan$R, 12)
+    expect_equal(sort(as.vector(stan$K)), c(1L, 2L))
     expect_equal(stan$beta_sd, 2)
     expect_error(draws(dat, vars = set_vars(), method = method_bayes(covariance = "ar1"),
         outcome = "binary"), "covariance")
@@ -29,6 +29,17 @@ test_that("binary likelihood uses the fit mask and a proper sparse-cell prior", 
         control = control_bayes(init = "mmrm")), outcome = "binary"), "requires continuous")
     expect_error(draws(dat, vars = set_vars(), method = method_bayes(
         control = control_bayes(init = "unknown")), outcome = "binary"), "Binary init")
+})
+
+test_that("binary fits require an available outcome at every scheduled visit", {
+    dat <- binary_trial()
+    method <- method_bayes(prior_beta_sd = 2)
+    ice <- data.frame(subjid = levels(dat$subjid), visit = "late", strategy = "CIR")
+    expect_error(draws(dat, ice, set_vars(), method, outcome = "binary"),
+        "`late` visit")
+    dat$outcome[dat$visit == "late"] <- NA_integer_
+    expect_error(draws(dat, vars = set_vars(), method = method, outcome = "binary"),
+        "`late` visit")
 })
 
 test_that("Stan returns paired binary coefficients and correlations", {

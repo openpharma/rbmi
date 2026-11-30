@@ -28,8 +28,6 @@ longDataConstructor <- R6::R6Class(
     classname = "longdata",
 
     public = list(
-        #' @field require_observed_visits Whether every scheduled visit needs a fitted observation.
-        require_observed_visits = TRUE,
         #' @field data The original dataset passed to the constructor (sorted by id and visit)
         data = NULL,
 
@@ -510,15 +508,14 @@ longDataConstructor <- R6::R6Class(
                 ))
             }
 
-            if (self$require_observed_visits && !uses_period(self$vars)) {
+            if (!uses_period(self$vars)) {
                 self$check_has_data_at_each_visit()
             }
         },
 
         #' @description
-        #' Ensures that all visits have at least 1 observed "MAR" observation. Throws
-        #' an error if this criteria is not met. This is to ensure that the initial
-        #' MMRM can be resolved.
+        #' Ensures that all visits have at least one observed "MAR" observation
+        #' for fitting the imputation model.
         check_has_data_at_each_visit = function() {
             is_mar <- unlist(self$is_mar, use.names = FALSE)
             is_not_miss <- !unlist(self$is_missing, use.names = FALSE)
@@ -574,9 +571,7 @@ longDataConstructor <- R6::R6Class(
         #' Constructor function.
         #' @param data longitudinal dataset.
         #' @param vars an `ivars` object created by [set_vars()].
-        #' @param outcome Endpoint type used to determine the observed-visit requirement.
-        initialize = function(data, vars, outcome = "continuous") {
-            self$require_observed_visits <- outcome == "continuous"
+        initialize = function(data, vars) {
             data_raw <- as_dataframe(data)
             validate(vars)
             validate_datalong(data_raw, vars)
@@ -626,7 +621,7 @@ longDataConstructor <- R6::R6Class(
             }
             self$ids <- subjects
             self$set_strata()
-            if (self$require_observed_visits && !uses_period(vars)) {
+            if (!uses_period(vars)) {
                 self$check_has_data_at_each_visit()
             }
         }
