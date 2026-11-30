@@ -57,6 +57,12 @@ impute.draws_binary <- function(
     result
 }
 
+#' Reconstruct predictors using the fitted binary model coding
+#'
+#' @param data Scheduled rows for the subject and treatment group of interest.
+#' @param design Binary predictor specification retained by `prepare_mcmc_design()`.
+#' @return A finite model matrix with the fitted columns in their original order.
+#' @keywords internal
 binary_design_matrix <- function(data, design) {
     frame <- stats::model.frame(design$terms, data, na.action = stats::na.fail,
         xlev = design$xlevels)
@@ -68,6 +74,19 @@ binary_design_matrix <- function(data, design) {
     X
 }
 
+#' Impute one subject under the assigned binary ICE strategy
+#'
+#' @param id Subject identifier for error reporting.
+#' @param patient Subject record returned by `extract_by_id()`.
+#' @param index Posterior sample indices containing this subject.
+#' @param samples Transposed posterior samples with coefficients and group correlations.
+#' @param vars Variable specification from [set_vars()].
+#' @param design Binary predictor specification retained by `prepare_mcmc_design()`.
+#' @param references Named mapping from treatment groups to reference groups.
+#' @param strategies Named list of strategy functions.
+#' @return List indexed in draw order, each element containing the imputed binary
+#'   values in scheduled missing-visit order.
+#' @keywords internal
 impute_binary_subject <- function(id, patient, index, samples, vars, design, references, strategies) {
     group <- as.character(patient$group)
     strategy <- patient$strategy
@@ -99,6 +118,12 @@ impute_binary_subject <- function(id, patient, index, samples, vars, design, ref
     }, target, index)
 }
 
+#' Sample missing responses conditional on observed latent signs
+#'
+#' @param y Scheduled binary responses with NA at missing visits.
+#' @param pars List with latent normal mean vector `mu` and covariance matrix `sigma`.
+#' @return Integer vector of sampled outcomes for the missing visits, in input order.
+#' @keywords internal
 sample_binary_outcomes <- function(y, pars) {
     lower <- rep(-Inf, length(y))
     upper <- rep(Inf, length(y))

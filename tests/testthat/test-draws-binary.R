@@ -75,3 +75,18 @@ test_that("Stan returns paired binary coefficients and correlations", {
     expect_equal(diag(fit$samples[[1]]$sigma$active), c(1, 1))
     expect_length(fit$diagnostics, 2)
 })
+
+test_that("binary predictor scaling preserves signs, column names and zero columns", {
+    design <- cbind(intercept = 1, exposure = c(-4e12, 2e12), constant = 0)
+    expected <- cbind(intercept = 1, exposure = c(-1, 0.5), constant = 0)
+    expect_equal(scale_binary_design(design), expected)
+})
+
+test_that("a single scheduled visit fits group and covariates without a visit term", {
+    dat <- droplevels(subset(binary_trial(), visit == "late"))
+    data <- longDataConstructor$new(dat, set_vars(covariates = "status"))
+    data$set_strategies(NULL)
+    prepared <- prepare_mcmc_design(data, "binary")
+    expect_equal(attr(prepared$binary_design$terms, "term.labels"), c("group", "status"))
+    expect_equal(binary_design_matrix(data$data, prepared$binary_design), prepared$design)
+})

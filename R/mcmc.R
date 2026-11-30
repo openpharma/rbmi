@@ -689,7 +689,12 @@ check_mcmc <- function(stan_fit, n_draws, threshold_lowESS = 0.4) {
 }
 
 
-# Adapt all chains together, retaining one complete state per chain for restart.
+#' Adapt Stan chains and restart them for production sampling
+#'
+#' @param args Named arguments for `rstan::sampling()`, including the model, chain
+#'   count, total iterations and positive warmup length.
+#' @return Production `stanfit` initialized from the retained pilot chain states.
+#' @keywords internal
 sample_two_step <- function(args) {
     if (args$warmup < 1 || identical(args$control$adapt_engaged, FALSE) ||
         identical(args$algorithm, "Fixed_param")) {

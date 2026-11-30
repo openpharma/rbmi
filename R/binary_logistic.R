@@ -57,6 +57,17 @@ binary_logistic <- function(data, vars, visits = NULL, method = c("ml", "firth")
     result
 }
 
+#' Estimate treatment contrasts at one visit
+#'
+#' @param data Completed longitudinal data frame.
+#' @param vars Variable specification from [set_vars()].
+#' @param visit Label of the scheduled visit to analyse.
+#' @param method Logistic fitting method, either `"ml"` or `"firth"`.
+#' @param contrasts Named contrast specifications from `ancova_resolve_contrasts()`.
+#' @param formula Logistic model formula including the outcome and treatment group.
+#' @return Named list of log odds contrasts with estimates, standard errors and degrees
+#'   of freedom. The `rbmi_par_meta` attribute identifies their groups and visit.
+#' @keywords internal
 binary_logistic_single <- function(data, vars, visit, method, contrasts, formula) {
     group <- data[[vars$group]]
     y <- data[[vars$outcome]]

@@ -424,6 +424,13 @@ split_imputations <- function(list_of_singles, split_ids) {
 }
 
 
+#' Resolve reference groups for visit-based imputation
+#'
+#' @param data Longitudinal data object with assigned ICE strategies.
+#' @param references Named mapping from treatment groups to reference groups, or NULL
+#'   to use each group's own distribution when all strategies are MAR.
+#' @return Validated group mapping of class `references`.
+#' @keywords internal
 resolve_visit_references <- function(data, references) {
     if (is.null(references)) {
         assert_that(

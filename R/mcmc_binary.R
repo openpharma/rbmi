@@ -1,4 +1,14 @@
-# Arrange observed cells in blocks sharing a correlation group and visit pattern.
+#' Pack observed binary responses into Stan likelihood blocks
+#'
+#' @param ddat Scheduled fixed-effect design matrix.
+#' @param subjid Subject identifiers aligned with the design rows.
+#' @param visit Factor whose levels give scheduled visit order.
+#' @param outcome Binary response vector with NA for cells excluded from fitting.
+#' @param group Treatment group factor aligned with the design rows.
+#' @param method Bayesian method specification from [method_bayes()].
+#' @return Stan data list with signed responses and design rows grouped by covariance
+#'   group and observed visit pattern, block offsets, dimensions and prior settings.
+#' @keywords internal
 prepare_stan_data_binary <- function(ddat, subjid, visit, outcome, group, method) {
     groups <- levels(group)
     D <- nlevels(visit)
@@ -54,6 +64,12 @@ prepare_stan_data_binary <- function(ddat, subjid, visit, outcome, group, method
     )
 }
 
+#' Check identifiability under a flat binary regression prior
+#'
+#' @param design Numeric design matrix for observed binary responses.
+#' @param outcome Binary responses in design row order.
+#' @return TRUE for a full-rank design without separation. Otherwise raises an error.
+#' @keywords internal
 check_binary_flat_prior <- function(design, outcome) {
     scaled <- scale_binary_design(design)
     assert_that(
@@ -70,11 +86,24 @@ check_binary_flat_prior <- function(design, outcome) {
     )
 }
 
+#' Rescale predictors before checking rank or separation
+#'
+#' @param design Numeric design matrix for observed binary responses.
+#' @return Matrix with each nonzero column divided by its maximum absolute entry
+#'   (bounded below by the smallest positive normalized double).
+#' @keywords internal
 scale_binary_design <- function(design) {
     scale <- apply(abs(design), 2L, max)
     sweep(design, 2L, pmax(scale, .Machine$double.xmin), "/")
 }
 
+#' Detect complete or quasi-complete separation by linear programming
+#'
+#' @param design Numeric design matrix for observed binary responses.
+#' @param outcome Binary responses in design row order.
+#' @return Logical scalar indicating whether a coefficient direction gives all
+#'   observations nonnegative signed margins and at least one positive margin.
+#' @keywords internal
 binary_design_separated <- function(design, outcome) {
     # Separation requires nonnegative signed margins and at least one positive
     # margin. By rescaling the direction we can require their sum to be >= 1.
@@ -92,11 +121,21 @@ binary_design_separated <- function(design, outcome) {
     fit$status == 0L
 }
 
+#' Load the Stan model for longitudinal binary outcomes
+#'
+#' @return Compiled binary probit Stan model.
+#' @keywords internal
 get_stan_model_binary <- function() {
     code <- paste(readLines(find_stan_file("binary_model.stan")), collapse = "\n")
     compile_stan_model(code, "rbmi_binary_model")
 }
 
+#' Validate and complete binary probit sampler controls
+#'
+#' @param method Bayesian method specification from [method_bayes()].
+#' @param quiet Logical indicating whether to suppress sampler progress.
+#' @return Completed Stan sampling controls, including the iteration budget and initialization.
+#' @keywords internal
 complete_control_bayes_binary <- function(method, quiet) {
     assert_that(
         identical(method$covariance, "us"),
@@ -132,6 +171,15 @@ complete_control_bayes_binary <- function(method, quiet) {
     control
 }
 
+#' Extract paired coefficient and correlation draws from the probit fit
+#'
+#' @param fit Fitted binary `stanfit` object.
+#' @param method Bayesian method specifying the sample count and covariance sharing.
+#' @param n_visits Number of scheduled visits.
+#' @param groups Treatment group labels in fitted factor-level order.
+#' @return List of `beta` and `sigma` draws. Each covariance draw contains one
+#'   correlation matrix per named group, with unit diagonal.
+#' @keywords internal
 extract_draws_binary <- function(fit, method, n_visits, groups) {
     variables <- c("beta", if (n_visits > 1) "rho")
     pars <- rstan::extract(fit, pars = variables)

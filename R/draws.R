@@ -660,6 +660,13 @@ extract_data_mnar_as_na <- function(longdata) {
 }
 
 
+#' Construct the scheduled design for Bayesian fitting
+#'
+#' @param longdata Scheduled longitudinal data object with assigned ICE strategies.
+#' @param outcome Endpoint type used by the sampler.
+#' @return List containing masked fitting data, the model matrix and, for binary
+#'   outcomes, the predictor specification and fitted-row mask for imputation.
+#' @keywords internal
 prepare_mcmc_design <- function(longdata, outcome) {
     vars <- longdata$vars
     if (outcome == "binary") {

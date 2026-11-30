@@ -376,7 +376,12 @@ apply_delta <- function(data, delta = NULL, group = NULL, outcome = NULL) {
 }
 
 
-# Additive delta adjustments apply to continuous endpoints.
+#' Check eligibility for additive delta adjustment
+#'
+#' @param vars Variable specification from [set_vars()].
+#' @param imputations Optional imputation object whose endpoint class is checked.
+#' @return Invisible NULL on success. Binary and count endpoints raise an error.
+#' @keywords internal
 assert_delta_supported <- function(vars, imputations = NULL) {
     assert_that(
         !inherits(imputations, "imputation_binary"),

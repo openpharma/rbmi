@@ -1753,3 +1753,11 @@ test_that("two-step sampling returns production chains for each outcome", {
         expect_lte(steps, 0.005)
     }
 })
+
+test_that("two-step sampling requires an adaptive warmup", {
+    expect_error(sample_two_step(list(warmup = 0)), "positive warmup")
+    expect_error(sample_two_step(list(warmup = 1, control = list(adapt_engaged = FALSE))),
+        "sampler adaptation")
+    expect_error(sample_two_step(list(warmup = 1, algorithm = "Fixed_param")),
+        "sampler adaptation")
+})

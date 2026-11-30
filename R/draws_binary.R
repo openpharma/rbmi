@@ -1,4 +1,9 @@
-# Prepare the scheduled data before applying the observed-data likelihood.
+#' Validate binary responses and select the probit model formula
+#'
+#' @param longdata Scheduled longitudinal data object with assigned ICE strategies.
+#' @return The longitudinal formula for multiple visits or a group and covariate
+#'   formula for a single visit.
+#' @keywords internal
 binary_model_formula <- function(longdata) {
     vars <- longdata$vars
     dat <- longdata$data
@@ -16,6 +21,11 @@ binary_model_formula <- function(longdata) {
     longdata$formula
 }
 
+#' Identify observed responses eligible for the binary likelihood
+#'
+#' @param data Scheduled longitudinal data object with assigned ICE strategies.
+#' @return Logical vector in subject and visit order, true for observed MAR cells.
+#' @keywords internal
 binary_fit_mask <- function(data) {
     unlist(data$is_mar, use.names = FALSE) &
         !unlist(data$is_missing, use.names = FALSE)
