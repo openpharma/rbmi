@@ -80,9 +80,12 @@ estimands
 etc
 frac
 geq
+iD
 ij
 ik
 infty
+jj
+jk
 ldots
 leq
 lsmean
@@ -97,6 +100,7 @@ modeling
 nonfinite
 nonpositive
 nonresponse
+nonresponses
 obs
 precompilation
 pst
