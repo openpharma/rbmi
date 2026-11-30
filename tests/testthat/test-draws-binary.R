@@ -12,7 +12,7 @@ test_that("binary preparation aligns scheduled predictors and preserves retrieve
     expect_error(prepare_binary_trial(dat, NULL, set_vars()), "0, 1 or NA")
 })
 
-test_that("binary likelihood uses the fit mask and a proper sparse-cell prior", {
+test_that("an additive binary model can use a flat prior with a missing cell", {
     dat <- binary_trial()
     dat$outcome[dat$visit == "late" & dat$group == "active"] <- NA_integer_
     prepared <- prepare_binary_trial(dat, NULL, set_vars())
@@ -21,7 +21,11 @@ test_that("binary likelihood uses the fit mask and a proper sparse-cell prior", 
         prepare_stan_data_binary(prepared$design[rows, , drop = FALSE],
             fitted$subjid[rows], fitted$visit[rows], fitted$outcome[rows], fitted$group[rows], method)
     }
-    expect_error(stan_data(method_bayes()), "both outcomes")
+    expect_equal(attr(prepared$terms, "term.labels"), c("group", "visit"))
+    expect_equal(stan_data(method_bayes())$beta_sd, 0)
+    saturated <- prepare_binary_trial(dat, NULL, set_vars(covariates = "group * visit"))
+    expect_error(prepare_stan_data_binary(saturated$design, fitted$subjid,
+        fitted$visit, fitted$outcome, fitted$group, method_bayes()), "full-rank")
     stan <- stan_data(method_bayes(prior_beta_sd = 2))
     expect_equal(stan_data(method_bayes(prior_beta_sd = 2), rev(seq_len(nrow(fitted)))), stan)
     expect_equal(stan$D, 2)
@@ -37,6 +41,13 @@ test_that("binary likelihood uses the fit mask and a proper sparse-cell prior", 
     expect_error(draws(dat, vars = set_vars(), method = method_bayes(
         prior_beta_sd = 2, control = control_bayes(init = "unknown")),
         outcome = "binary"), "Binary init")
+})
+
+test_that("flat binary priors reject complete and quasi-complete separation", {
+    design <- cbind(1, c(-1, 0, 0, 1))
+    expect_error(check_binary_flat_prior(design, c(0, 0, 0, 1)), "separation")
+    expect_error(check_binary_flat_prior(design, c(0, 0, 1, 1)), "separation")
+    expect_no_error(check_binary_flat_prior(design, c(0, 1, 1, 0)))
 })
 
 test_that("binary fits require an available outcome at every scheduled visit", {
@@ -55,11 +66,11 @@ test_that("Stan returns paired binary coefficients and correlations", {
     skip_if_not_installed("rstan")
     dat <- binary_trial()
     fit <- suppressWarnings(draws(dat, vars = set_vars(), outcome = "binary", quiet = TRUE,
-        method = method_bayes(same_cov = FALSE, prior_beta_sd = 1, n_samples = 20,
+        method = method_bayes(same_cov = FALSE, n_samples = 20,
             control = control_bayes(warmup = 150, chains = 2, thin = 2, seed = 731))))
     expect_s3_class(fit, "draws_binary")
     expect_length(fit$samples, 20)
-    expect_length(fit$samples[[1]]$beta, 4)
+    expect_length(fit$samples[[1]]$beta, 3)
     expect_named(fit$samples[[1]]$sigma, levels(dat$group))
     expect_equal(diag(fit$samples[[1]]$sigma$active), c(1, 1))
     expect_length(fit$diagnostics, 2)

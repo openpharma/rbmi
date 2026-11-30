@@ -162,7 +162,7 @@
 #' - `outcome`: name of the column in `data` which contains the outcome variable.
 #' - `covariates`: vector of characters which contains the covariates to be included
 #'   in the model (including interactions which are specified as `"covariateName1*covariateName2"`).
-#'   For continuous outcomes the default is `outcome ~ 1 + visit + group`.
+#'   For continuous and binary outcomes the default is `outcome ~ 1 + visit + group`.
 #'   Please note that the `group*visit` interaction is **not** included in the model by default.
 #'   (Add `group*visit` to include it.)
 #'   For count outcomes, you can include the period factor in `covariates` to fit period
@@ -176,13 +176,7 @@
 #'
 #' Use `outcome = "continuous"` (the default) or `"binary"` with `vars$visit`,
 #' and `outcome = "count"` with `vars$period` and `vars$duration`.
-#' Binary outcomes require [method_bayes()]. The default binary design has
-#' one coefficient per arm and visit. Formula terms in `vars$covariates`
-#' add effects to the group-by-visit model. Supply complete predictors at
-#' every scheduled visit, including visits with missing outcomes. Set
-#' `prior_beta_sd` for covariate designs and when an arm-by-visit cell contains
-#' just one or neither response category after applying the fit mask. Each
-#' scheduled visit requires at least one observed response for fitting across
+#' For binary outcomes, each scheduled visit requires at least one observed response for fitting across
 #' the two arms.
 #' Please see the corresponding statistical specification vignettes for details on the methods.
 #'
@@ -672,7 +666,10 @@ prepare_mcmc_design <- function(longdata, outcome) {
         longdata$formula <- binary_model_formula(longdata)
     }
     dat <- extract_data_mnar_as_na(longdata)
-    predictors <- stats::delete.response(stats::terms(longdata$formula, data = dat))
+    predictors <- stats::delete.response(stats::terms(
+        longdata$formula,
+        data = dat
+    ))
     frame <- stats::model.frame(predictors, dat, na.action = stats::na.fail)
     design <- stats::model.matrix(predictors, frame)
 

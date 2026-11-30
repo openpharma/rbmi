@@ -295,20 +295,22 @@ Z_i \mid \beta,\Omega \sim N_D(X_i\beta,\Omega_{a_i}),
 <p>The response probability before conditioning on other responses is
 <span class="math inline">\(\Phi(x_{ij}^{\mathrm T}\beta)\)</span>. This
 is the latent model of <span class="citation">Cro et al. (<a href="#ref-Cro2025">2025</a>)</span> under the sign convention that a
-positive latent value implies response. The default design includes one
-coefficient per arm and visit. Terms in
-<code>set_vars(covariates = ...)</code> extend the model using standard
-R formula coding, including interactions. A recorded off-treatment
-indicator can be included as a visit-level predictor.</p>
+positive latent value implies response. The default design includes an intercept and
+additive arm and visit effects. With a single visit, it includes the
+intercept and arm effect. Terms in <code>set_vars(covariates = ...)</code>
+extend the model. Include <code>group * visit</code> (using the
+corresponding column names) to allow the arm effect to vary by visit.
+A recorded off-treatment indicator can be included as a visit-level
+predictor.</p>
 <p>Each unstructured correlation matrix has an independent LKJ(1) prior.
 <code>same_cov = TRUE</code> shares one such matrix across arms. An
 omitted <code>prior_beta_sd</code> uses a flat coefficient prior and
-requires both 0 and 1 in every arm-by-visit cell used to fit the
-saturated design. A positive <code>prior_beta_sd</code> specifies the
-standard deviation of independent, mean-zero normal priors. Use it when
-predictors are included or the fit has sparse or entirely unobserved
-arm-by-visit cells. Each visit requires at least one observed response
-for fitting across the arms after applying the ICE strategies. The
+requires a full-rank design with neither complete nor quasi-complete
+separation among fitted observations. A positive
+<code>prior_beta_sd</code> specifies the standard deviation of
+independent, mean-zero normal priors. Each visit requires at least one
+observed response for fitting across the arms after applying the ICE
+strategies. The
 choice of scale and contrast coding matters for the normal prior. If an
 observation pattern carries no likelihood information about a parameter,
 inference for that parameter depends on its prior.</p>

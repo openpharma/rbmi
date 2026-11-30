@@ -32,18 +32,19 @@ $$
 The response probability before conditioning on other responses is
 $\Phi(x_{ij}^{\mathrm T}\beta)$. This is the latent model of @Cro2025
 under the sign convention that a positive latent value implies response.
-The default design includes one coefficient per arm and visit. Terms in
-`set_vars(covariates = ...)` extend the model using standard R formula
-coding, including interactions. A recorded off-treatment indicator
+The default design includes an intercept and additive arm and visit
+effects. With a single visit, it includes the intercept and arm effect.
+Terms in `set_vars(covariates = ...)` extend the model. Include
+`group * visit` (using the corresponding column names) to allow the
+arm effect to vary by visit. A recorded off-treatment indicator
 can be included as a visit-level predictor.
 
 Each unstructured correlation matrix has an independent LKJ(1) prior.
 `same_cov = TRUE` shares one such matrix across arms. An omitted
-`prior_beta_sd` uses a flat coefficient prior and requires both 0 and 1
-in every arm-by-visit cell used to fit the saturated design. A positive
-`prior_beta_sd` specifies the standard deviation of independent, mean-zero normal priors.
-Use it when predictors are included or the fit has sparse or entirely
-unobserved arm-by-visit cells. Each visit requires at least one observed
+`prior_beta_sd` uses a flat coefficient prior and requires a full-rank design
+with neither complete nor quasi-complete separation among fitted observations.
+A positive `prior_beta_sd` specifies the standard deviation of independent,
+mean-zero normal priors. Each visit requires at least one observed
 response for fitting across the arms after applying the ICE strategies.
 The choice of scale and contrast coding matters for the
 normal prior. If an observation pattern carries no likelihood information

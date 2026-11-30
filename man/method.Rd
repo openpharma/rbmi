@@ -76,8 +76,8 @@ default settings.}
 
 \item{prior_beta_sd}{For binary outcomes, the positive standard deviation
 of independent mean-zero normal priors on the probit coefficients.
-The default \code{NULL} selects flat priors for the saturated arm-by-visit
-design when both outcomes appear in every fitted cell. Binary models
+The default \code{NULL} selects flat priors and requires a full-rank fitted
+design with neither complete nor quasi-complete separation. Binary models
 require \code{covariance = "us"} and use an LKJ(1) correlation prior for both
 settings of \code{prior_cov}.}
 

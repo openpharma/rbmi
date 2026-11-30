@@ -22,21 +22,8 @@ prepare_stan_data_binary <- function(ddat, subjid, visit, outcome, group, method
 
     beta_sd <- method$prior_beta_sd
     if (is.null(beta_sd)) {
-        # A flat prior is supported for a separate coefficient per arm and visit.
-        cell <- interaction(group, visit, drop = FALSE)
-        cell_rows <- match(levels(cell), as.character(cell))
-        cell_design <- design[cell_rows, , drop = FALSE]
-        assert_that(
-            ncol(design) == nlevels(cell) && !anyNA(cell_rows) &&
-                all(design == cell_design[as.integer(cell), , drop = FALSE]) &&
-                qr(cell_design)$rank == nlevels(cell),
-            msg = "Set a positive `prior_beta_sd` when fitting binary covariates."
-        )
-        cell_counts <- table(group, visit, factor(y, levels = 0:1))
-        assert_that(
-            all(cell_counts > 0L),
-            msg = "Flat binary priors require both outcomes in every arm and visit. Set a positive `prior_beta_sd`."
-        )
+        fitted <- !is.na(y)
+        check_binary_flat_prior(design[fitted, , drop = FALSE], y[fitted])
         beta_sd <- 0
     }
 
@@ -64,6 +51,39 @@ prepare_stan_data_binary <- function(ddat, subjid, visit, outcome, group, method
         start = array(cumsum(c(1L, utils::head(K * n_subject, -1L))), length(blocks)),
         cov_group = array(vapply(blocks, function(ii) subject_group[ii[1L]], integer(1)), length(blocks)),
         beta_sd = beta_sd, lkj_eta = 1
+    )
+}
+
+check_binary_flat_prior <- function(design, outcome) {
+    scale <- apply(abs(design), 2L, max)
+    design <- sweep(design, 2L, pmax(scale, .Machine$double.xmin), "/")
+    assert_that(
+        qr(design)$rank == ncol(design),
+        msg = "Flat binary priors require a full-rank fitted design. Set a positive `prior_beta_sd`."
+    )
+
+    # Separation requires nonnegative signed margins and at least one positive
+    # margin. By rescaling the direction we can require their sum to be >= 1.
+    signed <- unique(design * (2 * outcome - 1))
+    # The solver uses nonnegative variables, so split each coefficient into two.
+    constraints <- cbind(signed, -signed)
+    fit <- lpSolve::lp(
+        direction = "min",
+        objective.in = rep(0, ncol(constraints)),
+        const.mat = rbind(constraints, colSums(constraints)),
+        const.dir = rep(">=", nrow(constraints) + 1L),
+        const.rhs = c(rep(0, nrow(constraints)), 1)
+    )
+    assert_that(
+        fit$status != 0L,
+        msg = paste(
+            "Flat binary priors are improper under complete or quasi-complete separation.",
+            "Set a positive `prior_beta_sd`."
+        )
+    )
+    assert_that(
+        fit$status == 2L,
+        msg = "Could not check binary separation. Set a positive `prior_beta_sd`."
     )
 }
 

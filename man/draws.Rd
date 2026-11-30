@@ -259,7 +259,7 @@ The \code{vars} argument is a named list that specifies the names of key variabl
 \item \code{outcome}: name of the column in \code{data} which contains the outcome variable.
 \item \code{covariates}: vector of characters which contains the covariates to be included
 in the model (including interactions which are specified as \code{"covariateName1*covariateName2"}).
-For continuous outcomes the default is \code{outcome ~ 1 + visit + group}.
+For continuous and binary outcomes the default is \code{outcome ~ 1 + visit + group}.
 Please note that the \code{group*visit} interaction is \strong{not} included in the model by default.
 (Add \code{group*visit} to include it.)
 For count outcomes, you can include the period factor in \code{covariates} to fit period
@@ -274,13 +274,7 @@ Needed only for \code{method_condmean(type = "bootstrap")} and \code{method_appr
 
 Use \code{outcome = "continuous"} (the default) or \code{"binary"} with \code{vars$visit},
 and \code{outcome = "count"} with \code{vars$period} and \code{vars$duration}.
-Binary outcomes require \code{\link[=method_bayes]{method_bayes()}}. The default binary design has
-one coefficient per arm and visit. Formula terms in \code{vars$covariates}
-add effects to the group-by-visit model. Supply complete predictors at
-every scheduled visit, including visits with missing outcomes. Set
-\code{prior_beta_sd} for covariate designs and when an arm-by-visit cell contains
-just one or neither response category after applying the fit mask. Each
-scheduled visit requires at least one observed response for fitting across
+For binary outcomes, each scheduled visit requires at least one observed response for fitting across
 the two arms.
 Please see the corresponding statistical specification vignettes for details on the methods.
 

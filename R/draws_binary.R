@@ -10,15 +10,10 @@ binary_model_formula <- function(longdata) {
     )
     assert_that(length(groups) == 2L, msg = "Binary outcomes require two treatment groups.")
 
-    terms <- c(
-        if (length(longdata$visits) > 1L) paste(vars$group, vars$visit, sep = "*") else vars$group,
-        vars$covariates
-    )
-    if (!length(vars$covariates)) {
-        cell <- if (length(longdata$visits) > 1L) paste(vars$group, vars$visit, sep = ":") else vars$group
-        return(stats::reformulate(cell, response = vars$outcome, intercept = FALSE))
+    if (length(longdata$visits) == 1L) {
+        return(as_simple_formula(vars$outcome, c(vars$group, vars$covariates)))
     }
-    as_simple_formula(vars$outcome, terms)
+    longdata$formula
 }
 
 binary_fit_mask <- function(data) {

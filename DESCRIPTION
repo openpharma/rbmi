@@ -55,6 +55,7 @@ Imports:
     fs,
     stringr,
     lifecycle,
+    lpSolve,
     stats
 Depends: 
     R (>= 3.4.0)

@@ -21,8 +21,8 @@
 #'
 #' @param prior_beta_sd For binary outcomes, the positive standard deviation
 #'   of independent mean-zero normal priors on the probit coefficients.
-#'   The default `NULL` selects flat priors for the saturated arm-by-visit
-#'   design when both outcomes appear in every fitted cell. Binary models
+#'   The default `NULL` selects flat priors and requires a full-rank fitted
+#'   design with neither complete nor quasi-complete separation. Binary models
 #'   require `covariance = "us"` and use an LKJ(1) correlation prior for both
 #'   settings of `prior_cov`.
 #' @param prior_cov a character string that specifies the prior used for the covariance model
