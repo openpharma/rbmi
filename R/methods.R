@@ -177,8 +177,10 @@ method_bayes <- function(
     )
     if (!is.null(prior_beta_sd)) {
         assert_that(
-            is.numeric(prior_beta_sd) && length(prior_beta_sd) == 1L &&
-                is.finite(prior_beta_sd) && prior_beta_sd > 0,
+            is.numeric(prior_beta_sd) &&
+                length(prior_beta_sd) == 1L &&
+                is.finite(prior_beta_sd) &&
+                prior_beta_sd > 0,
             msg = "`prior_beta_sd` must be a positive finite number."
         )
         x$prior_beta_sd <- prior_beta_sd

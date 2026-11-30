@@ -18,29 +18,79 @@ test_that("an additive binary model can use a flat prior with a missing cell", {
     prepared <- prepare_binary_trial(dat, NULL, set_vars())
     fitted <- extract_data_mnar_as_na(prepared$data)
     stan_data <- function(method, rows = seq_len(nrow(fitted))) {
-        prepare_stan_data_binary(prepared$design[rows, , drop = FALSE],
-            fitted$subjid[rows], fitted$visit[rows], fitted$outcome[rows], fitted$group[rows], method)
+        prepare_stan_data_binary(
+            prepared$design[rows, , drop = FALSE],
+            fitted$subjid[rows],
+            fitted$visit[rows],
+            fitted$outcome[rows],
+            fitted$group[rows],
+            method
+        )
     }
     expect_equal(attr(prepared$terms, "term.labels"), c("group", "visit"))
     expect_equal(stan_data(method_bayes())$beta_sd, 0)
-    saturated <- prepare_binary_trial(dat, NULL, set_vars(covariates = "group * visit"))
-    expect_error(prepare_stan_data_binary(saturated$design, fitted$subjid,
-        fitted$visit, fitted$outcome, fitted$group, method_bayes()), "full-rank")
+    saturated <- prepare_binary_trial(
+        dat,
+        NULL,
+        set_vars(covariates = "group * visit")
+    )
+    expect_error(
+        prepare_stan_data_binary(
+            saturated$design,
+            fitted$subjid,
+            fitted$visit,
+            fitted$outcome,
+            fitted$group,
+            method_bayes()
+        ),
+        "full-rank"
+    )
     stan <- stan_data(method_bayes(prior_beta_sd = 2))
-    expect_equal(stan_data(method_bayes(prior_beta_sd = 2), rev(seq_len(nrow(fitted)))), stan)
+    expect_equal(
+        stan_data(method_bayes(prior_beta_sd = 2), rev(seq_len(nrow(fitted)))),
+        stan
+    )
     expect_equal(stan$D, 2)
     expect_equal(stan$U, 4)
     expect_equal(stan$R, 12)
     expect_equal(sort(as.vector(stan$K)), c(1L, 2L))
     expect_equal(stan$beta_sd, 2)
-    expect_error(draws(dat, vars = set_vars(), method = method_bayes(
-        covariance = "ar1", prior_beta_sd = 2), outcome = "binary"), "covariance")
-    expect_error(draws(dat, vars = set_vars(), method = method_bayes(
-        prior_beta_sd = 2, control = control_bayes(init = "mmrm")),
-        outcome = "binary"), "requires continuous")
-    expect_error(draws(dat, vars = set_vars(), method = method_bayes(
-        prior_beta_sd = 2, control = control_bayes(init = "unknown")),
-        outcome = "binary"), "Binary init")
+    expect_error(
+        draws(
+            dat,
+            vars = set_vars(),
+            method = method_bayes(
+                covariance = "ar1",
+                prior_beta_sd = 2
+            ),
+            outcome = "binary"
+        ),
+        "covariance"
+    )
+    expect_error(
+        draws(
+            dat,
+            vars = set_vars(),
+            method = method_bayes(
+                prior_beta_sd = 2,
+                control = control_bayes(init = "mmrm")
+            ),
+            outcome = "binary"
+        ),
+        "requires continuous"
+    )
+    expect_error(
+        draws(
+            dat,
+            vars = set_vars(),
+            method = method_bayes(
+                prior_beta_sd = 2,
+                control = control_bayes(init = "unknown")
+            ),
+            outcome = "binary"
+        ),
+        "Binary init"
+    )
 })
 
 test_that("flat binary priors reject complete and quasi-complete separation", {
@@ -53,21 +103,42 @@ test_that("flat binary priors reject complete and quasi-complete separation", {
 test_that("binary fits require an available outcome at every scheduled visit", {
     dat <- binary_trial()
     method <- method_bayes(prior_beta_sd = 2)
-    ice <- data.frame(subjid = levels(dat$subjid), visit = "late", strategy = "CIR")
-    expect_error(draws(dat, ice, set_vars(), method, outcome = "binary"),
-        "`late` visit")
+    ice <- data.frame(
+        subjid = levels(dat$subjid),
+        visit = "late",
+        strategy = "CIR"
+    )
+    expect_error(
+        draws(dat, ice, set_vars(), method, outcome = "binary"),
+        "`late` visit"
+    )
     dat$outcome[dat$visit == "late"] <- NA_integer_
-    expect_error(draws(dat, vars = set_vars(), method = method, outcome = "binary"),
-        "`late` visit")
+    expect_error(
+        draws(dat, vars = set_vars(), method = method, outcome = "binary"),
+        "`late` visit"
+    )
 })
 
 test_that("Stan returns paired binary coefficients and correlations", {
     skip_if_not(is_core_test())
     skip_if_not_installed("rstan")
     dat <- binary_trial()
-    fit <- suppressWarnings(draws(dat, vars = set_vars(), outcome = "binary", quiet = TRUE,
-        method = method_bayes(same_cov = FALSE, n_samples = 20,
-            control = control_bayes(warmup = 150, chains = 2, thin = 2, seed = 731))))
+    fit <- suppressWarnings(draws(
+        dat,
+        vars = set_vars(),
+        outcome = "binary",
+        quiet = TRUE,
+        method = method_bayes(
+            same_cov = FALSE,
+            n_samples = 20,
+            control = control_bayes(
+                warmup = 150,
+                chains = 2,
+                thin = 2,
+                seed = 731
+            )
+        )
+    ))
     expect_s3_class(fit, "draws_binary")
     expect_length(fit$samples, 20)
     expect_length(fit$samples[[1]]$beta, 3)
@@ -87,6 +158,12 @@ test_that("a single scheduled visit fits group and covariates without a visit te
     data <- longDataConstructor$new(dat, set_vars(covariates = "status"))
     data$set_strategies(NULL)
     prepared <- prepare_mcmc_design(data, "binary")
-    expect_equal(attr(prepared$binary_design$terms, "term.labels"), c("group", "status"))
-    expect_equal(binary_design_matrix(data$data, prepared$binary_design), prepared$design)
+    expect_equal(
+        attr(prepared$binary_design$terms, "term.labels"),
+        c("group", "status")
+    )
+    expect_equal(
+        binary_design_matrix(data$data, prepared$binary_design),
+        prepared$design
+    )
 })

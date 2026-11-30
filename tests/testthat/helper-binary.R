@@ -23,19 +23,42 @@ binary_trial <- function() {
 #' @param sigma Named group correlation matrices, defaulting to identity matrices.
 #' @return Binary draws object with the fitted design specification.
 #' @noRd
-fixed_binary_draws <- function(dat, ice = NULL, vars = set_vars(), n = 3L, beta = NULL, sigma = NULL) {
+fixed_binary_draws <- function(
+    dat,
+    ice = NULL,
+    vars = set_vars(),
+    n = 3L,
+    beta = NULL,
+    sigma = NULL
+) {
     prepared <- prepare_binary_trial(dat, ice, vars)
     data <- prepared$data
-    if (is.null(beta)) beta <- numeric(ncol(prepared$design))
+    if (is.null(beta)) {
+        beta <- numeric(ncol(prepared$design))
+    }
     if (is.null(sigma)) {
         groups <- levels(dat[[vars$group]])
-        sigma <- setNames(rep(list(diag(length(data$visits))), length(groups)), groups)
+        sigma <- setNames(
+            rep(list(diag(length(data$visits))), length(groups)),
+            groups
+        )
     }
-    sample <- sample_single(ids = data$ids, beta = beta, sigma = sigma, failed = FALSE)
+    sample <- sample_single(
+        ids = data$ids,
+        beta = beta,
+        sigma = sigma,
+        failed = FALSE
+    )
     design <- prepared[c("terms", "contrasts", "xlevels", "fit_mask")]
     design$columns <- colnames(prepared$design)
-    as_draws(method_bayes(n_samples = n), sample_list(rep(list(sample), n)),
-        data, data$formula, outcome = "binary", binary_design = design)
+    as_draws(
+        method_bayes(n_samples = n),
+        sample_list(rep(list(sample), n)),
+        data,
+        data$formula,
+        outcome = "binary",
+        binary_design = design
+    )
 }
 
 

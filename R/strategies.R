@@ -39,7 +39,9 @@ compute_sigma <- function(sigma_group, sigma_ref, index_mar) {
 
     sigma_11 <- T_11
 
-    sigma_21 <- sigma_ref[!index_mar, index_mar, drop = FALSE] %*% inv_R_11 %*% T_11
+    sigma_21 <- sigma_ref[!index_mar, index_mar, drop = FALSE] %*%
+        inv_R_11 %*%
+        T_11
 
     sigma_12 <- t(sigma_21)
 

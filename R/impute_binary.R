@@ -14,9 +14,16 @@ impute.draws_binary <- function(
         ids <- as.character(update_strategy[[data$vars$subjid]])
         was_mar <- unlist(data$strategies[ids], use.names = FALSE) == "MAR"
         is_mar <- update_strategy[[data$vars$strategy]] == "MAR"
-        if (any(unlist(data$strategy_lock[ids], use.names = FALSE) & (was_mar != is_mar))) {
-            stop("Refit with the updated ICE strategies to change which binary responses enter the model.",
-                call. = FALSE)
+        if (
+            any(
+                unlist(data$strategy_lock[ids], use.names = FALSE) &
+                    (was_mar != is_mar)
+            )
+        ) {
+            stop(
+                "Refit with the updated ICE strategies to change which binary responses enter the model.",
+                call. = FALSE
+            )
         }
         data$update_strategies(update_strategy)
     }
@@ -30,8 +37,14 @@ impute.draws_binary <- function(
         all(levels(data$data[[data$vars$group]]) %in% names(references)),
         msg = "`references` must provide a mapping for every treatment group."
     )
-    if (any(unlist(data$is_missing)) && !requireNamespace("TruncatedNormal", quietly = TRUE)) {
-        stop("Install the 'TruncatedNormal' package to impute missing binary outcomes.", call. = FALSE)
+    if (
+        any(unlist(data$is_missing)) &&
+            !requireNamespace("TruncatedNormal", quietly = TRUE)
+    ) {
+        stop(
+            "Install the 'TruncatedNormal' package to impute missing binary outcomes.",
+            call. = FALSE
+        )
     }
 
     samples <- transpose_samples(draws$samples)
@@ -39,18 +52,34 @@ impute.draws_binary <- function(
         index <- samples$index[[id]]
         patient <- data$extract_by_id(id)
         values <- if (any(patient$is_missing)) {
-            impute_binary_subject(id, patient, index, samples, data$vars,
-                draws$binary_design, references, strategies)
+            impute_binary_subject(
+                id,
+                patient,
+                index,
+                samples,
+                data$vars,
+                draws$binary_design,
+                references,
+                strategies
+            )
         } else {
             rep(list(integer()), length(index))
         }
-        imputation_list_single(D = 1L, imputations = lapply(values, function(y) {
-            imputation_single(id = id, values = y)
-        }))
+        imputation_list_single(
+            D = 1L,
+            imputations = lapply(values, function(y) {
+                imputation_single(id = id, values = y)
+            })
+        )
     })
     result <- as_imputation(
-        imputations = convert_to_imputation_list_df(patients, lapply(draws$samples, `[[`, "ids")),
-        data = data, method = draws$method, references = references
+        imputations = convert_to_imputation_list_df(
+            patients,
+            lapply(draws$samples, `[[`, "ids")
+        ),
+        data = data,
+        method = draws$method,
+        references = references
     )
     class(result) <- c("imputation_binary", class(result))
     validate(result)
@@ -64,9 +93,17 @@ impute.draws_binary <- function(
 #' @return A finite model matrix with the fitted columns in their original order.
 #' @keywords internal
 binary_design_matrix <- function(data, design) {
-    frame <- stats::model.frame(design$terms, data, na.action = stats::na.fail,
-        xlev = design$xlevels)
-    X <- stats::model.matrix(design$terms, frame, contrasts.arg = design$contrasts)
+    frame <- stats::model.frame(
+        design$terms,
+        data,
+        na.action = stats::na.fail,
+        xlev = design$xlevels
+    )
+    X <- stats::model.matrix(
+        design$terms,
+        frame,
+        contrasts.arg = design$contrasts
+    )
     assert_that(
         identical(colnames(X), design$columns) && all(is.finite(X)),
         msg = "Binary imputation predictors must be finite and match the fitted design."
@@ -87,35 +124,75 @@ binary_design_matrix <- function(data, design) {
 #' @return List indexed in draw order, each element containing the imputed binary
 #'   values in scheduled missing-visit order.
 #' @keywords internal
-impute_binary_subject <- function(id, patient, index, samples, vars, design, references, strategies) {
+impute_binary_subject <- function(
+    id,
+    patient,
+    index,
+    samples,
+    vars,
+    design,
+    references,
+    strategies
+) {
     group <- as.character(patient$group)
     strategy <- patient$strategy
     actual <- get_visit_distribution_parameters(
-        binary_design_matrix(patient$data, design), samples$beta[index], samples$sigma[[group]][index]
+        binary_design_matrix(patient$data, design),
+        samples$beta[index],
+        samples$sigma[[group]][index]
     )
-    if ((strategy == "MAR" && identical(strategies[[strategy]], strategy_MAR)) ||
-        (strategy != "MAR" && all(patient$is_mar))) {
+    if (
+        (strategy == "MAR" &&
+            identical(strategies[[strategy]], strategy_MAR)) ||
+            (strategy != "MAR" && all(patient$is_mar))
+    ) {
         target <- actual
     } else {
         if (strategy == "LMCF" && !any(patient$is_mar)) {
-            stop("Binary LMCF requires a scheduled pre-ICE visit for subject ", id, ".", call. = FALSE)
+            stop(
+                "Binary LMCF requires a scheduled pre-ICE visit for subject ",
+                id,
+                ".",
+                call. = FALSE
+            )
         }
         reference <- references[[group]]
         ref_data <- patient$data
-        ref_data[[vars$group]] <- replace_factor_values(ref_data[[vars$group]], reference)
+        ref_data[[vars$group]] <- replace_factor_values(
+            ref_data[[vars$group]],
+            reference
+        )
         ref <- get_visit_distribution_parameters(
-            binary_design_matrix(ref_data, design), samples$beta[index], samples$sigma[[reference]][index]
+            binary_design_matrix(ref_data, design),
+            samples$beta[index],
+            samples$sigma[[reference]][index]
         )
-        target <- Map(function(a, r) strategies[[strategy]](a, r, patient$is_mar), actual, ref)
+        target <- Map(
+            function(a, r) strategies[[strategy]](a, r, patient$is_mar),
+            actual,
+            ref
+        )
     }
-    Map(function(pars, draw) {
-        tryCatch(
-            sample_binary_outcomes(patient$outcome, pars),
-            error = function(e) stop(sprintf(
-                "Binary sampling failed for subject %s, draw %d: %s", id, draw, conditionMessage(e)
-            ), call. = FALSE)
-        )
-    }, target, index)
+    Map(
+        function(pars, draw) {
+            tryCatch(
+                sample_binary_outcomes(patient$outcome, pars),
+                error = function(e) {
+                    stop(
+                        sprintf(
+                            "Binary sampling failed for subject %s, draw %d: %s",
+                            id,
+                            draw,
+                            conditionMessage(e)
+                        ),
+                        call. = FALSE
+                    )
+                }
+            )
+        },
+        target,
+        index
+    )
 }
 
 #' Sample missing responses conditional on observed latent signs
@@ -131,11 +208,18 @@ sample_binary_outcomes <- function(y, pars) {
     upper[which(y == 0)] <- 0
     sigma <- (pars$sigma + t(pars$sigma)) / 2
     latent <- withCallingHandlers(
-        as.numeric(TruncatedNormal::rtmvnorm(1L, mu = pars$mu, sigma = sigma, lb = lower, ub = upper)),
+        as.numeric(TruncatedNormal::rtmvnorm(
+            1L,
+            mu = pars$mu,
+            sigma = sigma,
+            lb = lower,
+            ub = upper
+        )),
         warning = function(w) stop(conditionMessage(w), call. = FALSE)
     )
     assert_that(
-        length(latent) == length(y) && all(is.finite(latent) & latent >= lower & latent <= upper),
+        length(latent) == length(y) &&
+            all(is.finite(latent) & latent >= lower & latent <= upper),
         msg = "Invalid latent draw from the truncated normal distribution."
     )
     as.integer(latent[is.na(y)] > 0)

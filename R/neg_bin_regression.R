@@ -252,9 +252,11 @@ glm_nb_covariance <- function(model) {
         information_cross,
         information_dispersion
     )
-    if (!is.null(joint_covariance) &&
-        is.finite(joint_covariance[dispersion_index, dispersion_index]) &&
-        joint_covariance[dispersion_index, dispersion_index] > 0) {
+    if (
+        !is.null(joint_covariance) &&
+            is.finite(joint_covariance[dispersion_index, dispersion_index]) &&
+            joint_covariance[dispersion_index, dispersion_index] > 0
+    ) {
         covariance[,] <- joint_covariance
     } else {
         covariance[index, index] <- solve(information_beta)

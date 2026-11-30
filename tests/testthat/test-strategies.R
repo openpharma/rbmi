@@ -191,7 +191,7 @@ test_that("getStrategies", {
 
 test_that("hybrid covariance stays symmetric with one pre- or post-ICE visit", {
     active <- diag(5)
-    placebo <- 0.4 ^ abs(outer(1:5, 1:5, "-"))
+    placebo <- 0.4^abs(outer(1:5, 1:5, "-"))
     for (last_on in c(1L, 4L)) {
         sigma <- compute_sigma(active, placebo, seq_len(5) <= last_on)
         expect_true(isSymmetric(sigma))

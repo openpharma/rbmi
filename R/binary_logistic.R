@@ -24,36 +24,69 @@
 #'   with [analyse()], [pool()] also reports the odds ratio and its interval
 #'   by exponentiating the pooled log odds ratio and confidence limits.
 #' @export
-binary_logistic <- function(data, vars, visits = NULL, method = c("ml", "firth")) {
+binary_logistic <- function(
+    data,
+    vars,
+    visits = NULL,
+    method = c("ml", "firth")
+) {
     method <- match.arg(method)
     validate(vars)
-    assert_that(uses_visit(vars), msg = "Binary logistic analysis requires visit-based data.")
+    assert_that(
+        uses_visit(vars),
+        msg = "Binary logistic analysis requires visit-based data."
+    )
     assert_that(
         all(c(vars$visit, vars$group, vars$outcome) %in% names(data)),
         msg = "The visit, group and outcome columns must be present in `data`."
     )
     formula <- as_simple_formula(vars$outcome, c(vars$group, vars$covariates))
-    assert_that(all(all.vars(formula) %in% names(data)), msg = "Analysis variables must be present in data.")
-    assert_that(!vars$visit %in% all.vars(formula), msg = "Visit cannot be a covariate in a visit-specific analysis.")
-    assert_that(!formula_has_interaction(formula, vars$group), msg = "Interactions involving the treatment group are not supported.")
-    observed_visits <- as.character(unique(data[[vars$visit]]))
-    if (is.null(visits)) visits <- observed_visits
     assert_that(
-        is.character(visits) && length(visits) > 0L && !anyNA(visits) &&
-            !anyDuplicated(visits) && all(visits %in% observed_visits),
+        all(all.vars(formula) %in% names(data)),
+        msg = "Analysis variables must be present in data."
+    )
+    assert_that(
+        !vars$visit %in% all.vars(formula),
+        msg = "Visit cannot be a covariate in a visit-specific analysis."
+    )
+    assert_that(
+        !formula_has_interaction(formula, vars$group),
+        msg = "Interactions involving the treatment group are not supported."
+    )
+    observed_visits <- as.character(unique(data[[vars$visit]]))
+    if (is.null(visits)) {
+        visits <- observed_visits
+    }
+    assert_that(
+        is.character(visits) &&
+            length(visits) > 0L &&
+            !anyNA(visits) &&
+            !anyDuplicated(visits) &&
+            all(visits %in% observed_visits),
         msg = "Specify distinct visits present in the data."
     )
     group <- data[[vars$group]]
-    assert_that(is.factor(group) && nlevels(group) >= 2L,
+    assert_that(
+        is.factor(group) && nlevels(group) >= 2L,
         msg = "Binary logistic analysis requires a group factor with at least two levels."
     )
-    contrasts <- ancova_resolve_contrasts(vars$group_contrasts, levels(group), ancova_group_labels(nlevels(group)))
+    contrasts <- ancova_resolve_contrasts(
+        vars$group_contrasts,
+        levels(group),
+        ancova_group_labels(nlevels(group))
+    )
     fits <- lapply(unname(visits), function(visit) {
         binary_logistic_single(data, vars, visit, method, contrasts, formula)
     })
     result <- unlist(fits, recursive = FALSE)
-    assert_that(!anyDuplicated(names(result)), msg = "Contrast and visit names must produce unique parameter names.")
-    attr(result, "rbmi_par_meta") <- do.call(rbind, lapply(fits, attr, "rbmi_par_meta"))
+    assert_that(
+        !anyDuplicated(names(result)),
+        msg = "Contrast and visit names must produce unique parameter names."
+    )
+    attr(result, "rbmi_par_meta") <- do.call(
+        rbind,
+        lapply(fits, attr, "rbmi_par_meta")
+    )
     result
 }
 
@@ -68,7 +101,14 @@ binary_logistic <- function(data, vars, visits = NULL, method = c("ml", "firth")
 #' @return Named list of log odds contrasts with estimates, standard errors and degrees
 #'   of freedom. The `rbmi_par_meta` attribute identifies their groups and visit.
 #' @keywords internal
-binary_logistic_single <- function(data, vars, visit, method, contrasts, formula) {
+binary_logistic_single <- function(
+    data,
+    vars,
+    visit,
+    method,
+    contrasts,
+    formula
+) {
     group <- data[[vars$group]]
     y <- data[[vars$outcome]]
     keep <- which(data[[vars$visit]] == visit & !is.na(y))
@@ -78,34 +118,82 @@ binary_logistic_single <- function(data, vars, visit, method, contrasts, formula
     )
     endpoint <- data[keep, all.vars(formula), drop = FALSE]
     frame <- stats::model.frame(formula, endpoint, na.action = stats::na.omit)
-    cells <- table(frame[[vars$group]], factor(stats::model.response(frame), levels = 0:1))
-    assert_that(all(rowSums(cells) > 0L), msg = "All treatment arms must be represented at the endpoint visit.")
+    cells <- table(
+        frame[[vars$group]],
+        factor(stats::model.response(frame), levels = 0:1)
+    )
+    assert_that(
+        all(rowSums(cells) > 0L),
+        msg = "All treatment arms must be represented at the endpoint visit."
+    )
     if (method == "ml") {
-        assert_that(all(cells > 0L), msg = "The maximum-likelihood contrast is not estimable. Consider method = 'firth'.")
+        assert_that(
+            all(cells > 0L),
+            msg = "The maximum-likelihood contrast is not estimable. Consider method = 'firth'."
+        )
         if (length(vars$covariates)) {
             design <- stats::model.matrix(formula, frame)
-            assert_that(!binary_design_separated(scale_binary_design(design), stats::model.response(frame)),
-                msg = "The maximum-likelihood contrast is not estimable under separation. Consider method = 'firth'.")
+            assert_that(
+                !binary_design_separated(
+                    scale_binary_design(design),
+                    stats::model.response(frame)
+                ),
+                msg = "The maximum-likelihood contrast is not estimable under separation. Consider method = 'firth'."
+            )
         }
-        fit <- stats::glm(formula, data = endpoint, na.action = stats::na.omit, family = stats::binomial())
+        fit <- stats::glm(
+            formula,
+            data = endpoint,
+            na.action = stats::na.omit,
+            family = stats::binomial()
+        )
     } else {
         if (!requireNamespace("brglm2", quietly = TRUE)) {
-            stop("Install the 'brglm2' package to use method = 'firth'.", call. = FALSE)
+            stop(
+                "Install the 'brglm2' package to use method = 'firth'.",
+                call. = FALSE
+            )
         }
-        fit <- stats::glm(formula, data = endpoint, na.action = stats::na.omit, family = stats::binomial(),
-            method = brglm2::brglmFit, control = list(type = "AS_mean"))
+        fit <- stats::glm(
+            formula,
+            data = endpoint,
+            na.action = stats::na.omit,
+            family = stats::binomial(),
+            method = brglm2::brglmFit,
+            control = list(type = "AS_mean")
+        )
     }
-    assert_that(isTRUE(fit$converged), msg = "The binary logistic regression did not converge.")
-    assert_that(fit$rank == length(stats::coef(fit)),
-        msg = "The binary analysis design is rank-deficient at the selected visit.")
-    contrast_design <- ancova_contrast_design(fit, endpoint, vars$outcome, vars$group)
+    assert_that(
+        isTRUE(fit$converged),
+        msg = "The binary logistic regression did not converge."
+    )
+    assert_that(
+        fit$rank == length(stats::coef(fit)),
+        msg = "The binary analysis design is rank-deficient at the selected visit."
+    )
+    contrast_design <- ancova_contrast_design(
+        fit,
+        endpoint,
+        vars$outcome,
+        vars$group
+    )
     beta <- stats::coef(fit)
     covariance <- stats::vcov(fit)
     result <- lapply(contrasts, function(contrast) {
-        ancova_linear_contrast(contrast$weights, beta, covariance, Inf, contrast_design)
+        ancova_linear_contrast(
+            contrast$weights,
+            beta,
+            covariance,
+            Inf,
+            contrast_design
+        )
     })
     parameters <- vapply(contrasts, `[[`, character(1), "parameter")
-    parameters <- if (is.null(vars$group_contrasts)) sub("^trt", "log_odds_ratio", parameters) else parameters
+    parameters <- if (is.null(vars$group_contrasts)) {
+        sub("^trt", "log_odds_ratio", parameters)
+    } else {
+        parameters
+    }
     names(result) <- paste0(parameters, "_", visit)
     attr(result, "rbmi_par_meta") <- data.frame(
         parameter = names(result),

@@ -382,17 +382,37 @@ analyse <- function(
     })
     distinct_messages <- unique(unlist(warning_messages, use.names = FALSE))
     if (length(distinct_messages)) {
-        counts <- vapply(distinct_messages, function(message) {
-            sum(vapply(warning_messages, function(messages) {
-                message %in% messages
-            }, logical(1)))
-        }, integer(1))
-        warning(paste0(
-            "Analysis warnings (datasets affected out of ", length(results), "):\n",
-            paste0("- ", counts, "/", length(results), ": ", distinct_messages,
-                   collapse = "\n"),
-            '\nSee attr(result, "rbmi_warnings") for each entry in $results.'
-        ), call. = FALSE)
+        counts <- vapply(
+            distinct_messages,
+            function(message) {
+                sum(vapply(
+                    warning_messages,
+                    function(messages) {
+                        message %in% messages
+                    },
+                    logical(1)
+                ))
+            },
+            integer(1)
+        )
+        warning(
+            paste0(
+                "Analysis warnings (datasets affected out of ",
+                length(results),
+                "):\n",
+                paste0(
+                    "- ",
+                    counts,
+                    "/",
+                    length(results),
+                    ": ",
+                    distinct_messages,
+                    collapse = "\n"
+                ),
+                '\nSee attr(result, "rbmi_warnings") for each entry in $results.'
+            ),
+            call. = FALSE
+        )
     }
     return(ret)
 }
@@ -432,7 +452,9 @@ extract_imputed_dfs <- function(
     delta = NULL,
     idmap = FALSE
 ) {
-    if (!is.null(delta)) assert_delta_supported(imputations$data$vars, imputations)
+    if (!is.null(delta)) {
+        assert_delta_supported(imputations$data$vars, imputations)
+    }
     x <- imputations$imputations[index]
     lapply(
         x,
@@ -462,7 +484,9 @@ extract_imputed_dfs <- function(
 #' @returns A `data.frame`.
 extract_imputed_df <- function(imputation, ld, delta = NULL, idmap = FALSE) {
     vars <- ld$vars
-    if (!is.null(delta)) assert_delta_supported(vars)
+    if (!is.null(delta)) {
+        assert_delta_supported(vars)
+    }
     dat <- ld$get_data(imputation, idmap = TRUE)
     id_map <- attr(dat, "idmap")
 

@@ -696,9 +696,14 @@ check_mcmc <- function(stan_fit, n_draws, threshold_lowESS = 0.4) {
 #' @return Production `stanfit` initialized from the retained pilot chain states.
 #' @keywords internal
 sample_two_step <- function(args) {
-    if (args$warmup < 1 || identical(args$control$adapt_engaged, FALSE) ||
-        identical(args$algorithm, "Fixed_param")) {
-        stop("Two-step sampling requires positive warmup and sampler adaptation.")
+    if (
+        args$warmup < 1 ||
+            identical(args$control$adapt_engaged, FALSE) ||
+            identical(args$algorithm, "Fixed_param")
+    ) {
+        stop(
+            "Two-step sampling requires positive warmup and sampler adaptation."
+        )
     }
     pilot_args <- args
     pilot_args$iter <- args$warmup + 1
@@ -713,8 +718,11 @@ sample_two_step <- function(args) {
         stop("Stan failed to complete the adaptation stage for every chain.")
     }
 
-    steps <- vapply(rstan::get_sampler_params(pilot, inc_warmup = FALSE),
-        function(x) x[1L, "stepsize__"], numeric(1))
+    steps <- vapply(
+        rstan::get_sampler_params(pilot, inc_warmup = FALSE),
+        function(x) x[1L, "stepsize__"],
+        numeric(1)
+    )
     if (any(!is.finite(steps) | steps <= 0)) {
         stop("Stan returned an invalid adapted step size.")
     }
@@ -726,7 +734,9 @@ sample_two_step <- function(args) {
         lapply(state, function(x) {
             dims <- dim(x)[-1L]
             values <- matrix(x, nrow = args$chains)[i, ]
-            if (length(dims)) dim(values) <- dims
+            if (length(dims)) {
+                dim(values) <- dims
+            }
             values
         })
     })
@@ -734,7 +744,9 @@ sample_two_step <- function(args) {
     args$warmup <- 0L
     args$save_warmup <- FALSE
     # Use a distinct reproducible random stream for the restart.
-    args$seed <- (as.double(pilot@stan_args[[1L]]$seed) %% (.Machine$integer.max - 1)) + 1
+    args$seed <- (as.double(pilot@stan_args[[1L]]$seed) %%
+        (.Machine$integer.max - 1)) +
+        1
     args$control$adapt_engaged <- FALSE
     args$control$metric <- "unit_e"
     args$control$stepsize <- min(steps, 0.005)
