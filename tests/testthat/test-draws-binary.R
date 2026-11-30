@@ -29,12 +29,14 @@ test_that("binary likelihood uses the fit mask and a proper sparse-cell prior", 
     expect_equal(stan$R, 12)
     expect_equal(sort(as.vector(stan$K)), c(1L, 2L))
     expect_equal(stan$beta_sd, 2)
-    expect_error(draws(dat, vars = set_vars(), method = method_bayes(covariance = "ar1"),
-        outcome = "binary"), "covariance")
     expect_error(draws(dat, vars = set_vars(), method = method_bayes(
-        control = control_bayes(init = "mmrm")), outcome = "binary"), "requires continuous")
+        covariance = "ar1", prior_beta_sd = 2), outcome = "binary"), "covariance")
     expect_error(draws(dat, vars = set_vars(), method = method_bayes(
-        control = control_bayes(init = "unknown")), outcome = "binary"), "Binary init")
+        prior_beta_sd = 2, control = control_bayes(init = "mmrm")),
+        outcome = "binary"), "requires continuous")
+    expect_error(draws(dat, vars = set_vars(), method = method_bayes(
+        prior_beta_sd = 2, control = control_bayes(init = "unknown")),
+        outcome = "binary"), "Binary init")
 })
 
 test_that("binary fits require an available outcome at every scheduled visit", {
