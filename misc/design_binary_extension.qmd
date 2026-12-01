@@ -2554,6 +2554,11 @@ trajectories from cheaper likelihood evaluations. Check posterior
 agreement using combined Monte Carlo standard errors and rerun the
 pooled Week 8 CIR comparison before adopting a change.
 
+The research note also evaluates a pseudo-marginal Metropolis sampler on
+the full Cro workflow. It compares the fitted posterior and pooled Week 8
+odds ratios with RStan and discusses the work needed for an optional binary
+backend. [Cro CIR sampler comparison](research_binary_extension.qmd#sec-cro-pm-cir)
+
 ### Remaining questions
 
 - Which structured correlation models are worth supporting as alternatives

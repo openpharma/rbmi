@@ -581,6 +581,143 @@ evidence with estimated means and multivisit conditional pairs. The present
 experiment gives little reason to incur a full Cro run for either fixed
 rotation.
 
+### Pseudo-marginal Metropolis on the Cro trial
+
+This pilot integrates over all 631 subject-level auxiliary variables. Cro's
+saturated arm-by-visit means, flat coefficient prior and independent arm
+correlations allow each arm to be fitted separately with 15 parameters.
+For each proposed parameter vector, the sampler estimates each patient's
+observed-sign probability with 64 shifted Sobol points. Each patient receives
+an independent random shift, including patients with identical histories.
+The product is a nonnegative unbiased estimate of the likelihood. Keeping the
+current estimate after a rejection gives the desired marginal posterior.
+[Andrieu and Roberts (2009)](https://doi.org/10.1214/07-AOS574)
+
+A fixed grid supplies a mode and Hessian for constructing proposals. Each
+Metropolis iteration chooses with equal probability between a local Gaussian
+random walk and an independent multivariate Student t proposal with eight
+degrees of freedom. Each arm used four parallel chains of 12,000 iterations,
+discarding the first 500 per chain. The arms ran successively.
+
+| Recorded run | Elapsed seconds | Minimum bulk ESS/sec | Minimum tail ESS/sec | Maximum R-hat | Placebo minimum eigenvalue tail ESS/sec |
+|:--|--:|--:|--:|--:|--:|
+| Archived capped Stan fit | 383.3 | 9.0 | 12.6 | 1.0017 | 14.5 |
+| Pseudo-marginal, seed 20261202 | 37.7 | 23.2 | 15.8 | 1.0050 | 9.8 |
+| Pseudo-marginal, seed 87411 | 39.1 | 23.4 | 17.0 | 1.0052 | 9.4 |
+
+The first two ESS columns and maximum R-hat cover the ten means and twenty
+correlations. Each rate uses total elapsed time for both arms, including
+proposal fitting for the pilots. The Stan timing comes from the archived run
+described in the [recorded comparison](#sec-binary-probit-validation).
+The largest absolute posterior-mean discrepancies from Stan were 2.31 and
+2.71 combined MCSEs for the two seeds. The smallest placebo eigenvalue had
+lower tail ESS per second in both pilots. The end-to-end Cro comparison below
+uses a fresh package RStan fit.
+
+From the repository root, run `Rscript misc/benchmark_binary_pseudo_marginal.R`.
+The recorded rerun used mvtnorm 1.4.2, qrng 0.0.11 and posterior 1.7.0.
+The script writes one CSV row per
+seed, arm and parameter, including the Week 6/8 partial correlation given the
+other three visits and the smallest eigenvalue. The CSV records elapsed time
+per arm for the rerun. The table above preserves the original timings.
+[Benchmark script](benchmark_binary_pseudo_marginal.R) and
+[per-parameter results](benchmark_binary_pseudo_marginal_results.csv).
+
+#### Applying the sampler to Cro's Week 8 estimand {#sec-cro-pm-cir}
+
+The high-dropout fixture contains 200 patients and 831 observed responses
+over five visits. For 69 patients Week 8 is missing. As in the design
+example, copy increments in reference (CIR) starts at the visit following
+the last observed response, with placebo as reference. The endpoint is the
+active-versus-placebo odds ratio for a reduction of more than 50% in HAMD17.
+
+The comparator is a fresh call to `rbmi::draws(outcome = "binary")` using
+RStan 2.32.7, four chains, 750 warmup and 500 retained iterations per chain,
+no thinning, target acceptance 0.995 and maximum treedepth 12. Both samplers
+fit a separate latent mean for each arm and visit, with a flat coefficient
+prior and independent LKJ(1) arm correlation matrices. RStan uses NUTS on the
+augmented Stan model. The experimental sampler uses an R implementation of
+Metropolis–Hastings, with `qrng` supplying integration points and `mvtnorm`
+evaluating Gaussian probabilities. Each method targets the same marginal
+posterior for the means and correlations.
+
+The benchmark samples 1,000 posterior parameter sets per fit for imputation.
+For the experimental fits it samples each arm independently, preserves each
+mean vector's pairing with its correlation matrix and converts cell means to
+the package's coefficient coding. All three runs use `rbmi::impute()`,
+`rbmi::analyse(binary_logistic)` and `rbmi::pool()` with the same CIR
+specification. The two logistic analyses share the completed datasets within
+each fit. Each fit uses an independent imputation seed. The script checks all
+831 observed values against the source data and all 169 imputed cells for
+binary values in every completed dataset.
+
+| Sampler and fit seed | Week 8 ML odds ratio [95% CI] | Week 8 Firth odds ratio [95% CI] |
+|:--|:--|:--|
+| RStan NUTS, 20261026 | 1.637 [0.863, 3.106] | 1.629 [0.860, 3.084] |
+| Pseudo-marginal MH, 20261202 | 1.636 [0.858, 3.119] | 1.628 [0.855, 3.097] |
+| Pseudo-marginal MH, 87411 | 1.644 [0.863, 3.131] | 1.635 [0.860, 3.108] |
+
+Across both endpoint analyses the largest shift from RStan was 0.004 on the
+log odds-ratio scale, or 0.57 combined conditional imputation MCSEs. The
+earlier 500-imputation example gave odds ratios of 1.655 (ML) and 1.646
+(Firth). Across all 30 fitted parameters and both experimental runs, posterior
+means differed from the fresh RStan fit by at most 0.017, or 2.61 combined
+chain MCSEs. The largest relative difference in posterior SD was 5.8%, and
+the largest difference between corresponding 95% credible interval endpoints
+was 0.22 RStan posterior SDs.
+
+The RStan draw call took 66.1 seconds including model setup and compilation.
+Its minimum bulk and tail ESS per second were 7.5 and 11.6, maximum R-hat
+was 1.008, and it recorded one post-warmup divergence and zero treedepth
+hits. The two experimental fits took 38.9 and 46.1 seconds, including
+proposal fitting and chain summaries. Minimum bulk ESS/sec was 22.5 and
+19.8, and minimum tail ESS/sec was 15.3 and 14.4. Both timings exclude
+imputation and endpoint analysis. A cached Stan model would reduce setup
+cost. The placebo boundary diagnostic above and the single trial limit how
+widely these speed differences can be extrapolated.
+
+Run `Rscript misc/benchmark_binary_cro_cir.R` from the repository root.
+The posterior CSV gives means, SDs, central 95% credible intervals and
+chain diagnostics for the 30 parameters in each fit. The endpoint CSV gives
+the pooled odds ratios and 95% confidence intervals. Its finite-imputation
+MCSE is the SD of the completed-data log odds ratios divided by the square
+root of 1,000, conditional on the available posterior draws.
+[Comparison script](benchmark_binary_cro_cir.R),
+[posterior results](benchmark_binary_cro_posterior_results.csv) and
+[pooled CIR results](benchmark_binary_cro_cir_results.csv).
+
+#### Practicality as an additional rbmi sampler
+
+The natural integration point is the binary branch of `fit_mcmc()`.
+`draws.bayes()` already prepares the scheduled design and ICE fitting mask,
+and the imputer consumes paired coefficient vectors and named group
+correlation matrices. The benchmark exercises this interface through
+`as_draws()` with `fit = NULL`. A production version should retain chain IDs
+and a backend identifier, expose MH acceptance, R-hat, bulk and tail ESS,
+and report mixing for the smallest eigenvalue. A new fit class would require
+updating `validate.draws()`, which currently accepts a Stan fit or `NULL`.
+
+I would develop this as an opt-in binary backend and keep RStan as the
+default. Three items determine whether it warrants release.
+
+1. **Support the fitted model.** Build means from the package design matrix
+   and use its fitted-row mask. Cro's arm factorization applies when the
+   likelihood and prior both factor by arm. Shared slopes, a common correlation
+   matrix or a proper prior coupling the cell means require a joint update.
+   Exercise one visit, differing numbers of visits, sparse cells, covariates,
+   proper coefficient priors and intermittent missingness.
+2. **Set the integration budget from evidence.** The pilot fixes 64 points
+   per patient. Measure likelihood-estimate variability and tail ESS per
+   second as trial size and dimension grow, especially for nearly singular
+   correlations. Check rare orthant probabilities against independent
+   integration and handle a poorly conditioned proposal Hessian.
+3. **Give the sampler its own controls.** Preserve the usual sample count
+   and seed contract. Expose the point budget and chain settings separately
+   from Stan's `adapt_delta` and step-size controls. The prototype uses
+   forked chains on Unix and serial chains on Windows. A supported option
+   needs reproducibility checks on both paths and declared optional
+   dependencies for `qrng`, `mvtnorm` and `posterior`.
+
 ## Independent probit validation checks
 
 The opt-in validation also checks the bivariate orthant identity, the one-visit posterior against
