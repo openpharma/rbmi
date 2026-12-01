@@ -48,7 +48,8 @@ method_bmlmi(
 \arguments{
 \item{covariance}{a character string that specifies the structure of the covariance
 matrix to be used in the imputation model. Must be one of \code{"us"} (default), \code{"ad"},
-\code{"adh"}, \code{"ar1"}, \code{"ar1h"}, \code{"cs"}, \code{"csh"}, \code{"toep"}, or \code{"toeph"}). See details.}
+\code{"adh"}, \code{"ar1"}, \code{"ar1h"}, \code{"cs"}, \code{"csh"}, \code{"toep"}, or \code{"toeph"}.
+Count outcomes require the default \code{covariance = "us"} because it is not used. See details.}
 
 \item{same_cov}{a logical controlling whether within-subject dependence
 parameters are shared between treatment groups. For continuous outcomes, if
@@ -64,7 +65,9 @@ must be set to \code{NULL}. See details.}
 
 \item{prior_cov}{a character string that specifies the prior used for the covariance model
 parameters. Must be one of \code{"default"} (default) or \code{"lkj"} (for the unstructured covariance
-model). See the Statistical Specifications vignette for details.}
+model). Count outcomes require the default \code{prior_cov = "default"} because
+it is not used.
+See the Statistical Specifications vignette for details.}
 
 \item{control}{a list which specifies further lower level details of the computations.
 Currently only used by \code{method_bayes()}, please see \code{\link[=control_bayes]{control_bayes()}} for details and
@@ -77,7 +80,9 @@ default settings.}
 \item{prior_beta_sd}{For binary outcomes, the positive standard deviation
 of independent mean-zero normal priors on the probit coefficients.
 The default \code{NULL} selects flat priors and requires a full-rank fitted
-design with neither complete nor quasi-complete separation. Binary models
+design with neither complete nor quasi-complete separation. Continuous
+and count outcomes don't use \code{prior_beta_sd} and therefore it should not
+be specified by the user. Binary models
 require \code{covariance = "us"} and use an LKJ(1) correlation prior for both
 settings of \code{prior_cov}.}
 

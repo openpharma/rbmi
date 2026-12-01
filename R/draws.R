@@ -315,6 +315,26 @@ validate_draws_outcome <- function(vars, outcome) {
     invisible(TRUE)
 }
 
+# Validate method choices for the specified outcome.
+validate_method_choices <- function(method, outcome) {
+    assert_that(
+        outcome == "binary" || is.null(method$prior_beta_sd),
+        msg = "`prior_beta_sd` applies to binary outcomes only."
+    )
+
+    if (outcome == "count") {
+        assert_that(
+            identical(method$covariance, "us"),
+            msg = "Leave `covariance` at its default for count outcomes, it is not used."
+        )
+        assert_that(
+            identical(method$prior_cov, "default"),
+            msg = "Leave `prior_cov` at its default for count outcomes, it is not used."
+        )
+    }
+
+    invisible(TRUE)
+}
 
 #' @rdname draws
 #' @export
@@ -708,6 +728,7 @@ draws.bayes <- function(
 ) {
     outcome <- match.arg(outcome)
     validate_draws_outcome(vars, outcome)
+    validate_method_choices(method, outcome)
     longdata <- longDataConstructor$new(data, vars)
     longdata$set_strategies(data_ice)
 

@@ -22,12 +22,16 @@
 #' @param prior_beta_sd For binary outcomes, the positive standard deviation
 #'   of independent mean-zero normal priors on the probit coefficients.
 #'   The default `NULL` selects flat priors and requires a full-rank fitted
-#'   design with neither complete nor quasi-complete separation. Binary models
+#'   design with neither complete nor quasi-complete separation. Continuous
+#'   and count outcomes don't use `prior_beta_sd` and therefore it should not
+#'   be specified by the user. Binary models
 #'   require `covariance = "us"` and use an LKJ(1) correlation prior for both
 #'   settings of `prior_cov`.
 #' @param prior_cov a character string that specifies the prior used for the covariance model
 #' parameters. Must be one of `"default"` (default) or `"lkj"` (for the unstructured covariance
-#' model). See the Statistical Specifications vignette for details.
+#' model). Count outcomes require the default `prior_cov = "default"` because
+#' it is not used.
+#' See the Statistical Specifications vignette for details.
 #'
 #' @param control a list which specifies further lower level details of the computations.
 #' Currently only used by `method_bayes()`, please see [control_bayes()] for details and
@@ -40,7 +44,8 @@
 #'
 #' @param covariance a character string that specifies the structure of the covariance
 #' matrix to be used in the imputation model. Must be one of `"us"` (default), `"ad"`,
-#' `"adh"`, `"ar1"`, `"ar1h"`, `"cs"`, `"csh"`, `"toep"`, or `"toeph"`). See details.
+#' `"adh"`, `"ar1"`, `"ar1h"`, `"cs"`, `"csh"`, `"toep"`, or `"toeph"`.
+#' Count outcomes require the default `covariance = "us"` because it is not used. See details.
 #'
 #' @param threshold a numeric between 0 and 1, specifies the proportion of bootstrap
 #' datasets that can fail to produce valid samples before an error is thrown.
