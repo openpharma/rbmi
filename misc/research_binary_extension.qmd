@@ -700,12 +700,10 @@ updating `validate.draws()`, which currently accepts a Stan fit or `NULL`.
 I would develop this as an opt-in binary backend and keep RStan as the
 default. Three items determine whether it warrants release.
 
-1. **Support the fitted model.** Build means from the package design matrix
-   and use its fitted-row mask. Cro's arm factorization applies when the
-   likelihood and prior both factor by arm. Shared slopes, a common correlation
-   matrix or a proper prior coupling the cell means require a joint update.
-   Exercise one visit, differing numbers of visits, sparse cells, covariates,
-   proper coefficient priors and intermittent missingness.
+1. **Support the fitted model.** The joint prototype below uses the package's
+   fitted design and missingness patterns. Cro's arm factorization applies when
+   the likelihood and prior both factor by arm. A general implementation must
+   accommodate shared slopes, common correlations and priors coupling cell means.
 2. **Set the integration budget from evidence.** The pilot fixes 64 points
    per patient. Measure likelihood-estimate variability and tail ESS per
    second as trial size and dimension grow, especially for nearly singular
@@ -717,6 +715,76 @@ default. Three items determine whether it warrants release.
    forked chains on Unix and serial chains on Windows. A supported option
    needs reproducibility checks on both paths and declared optional
    dependencies for `qrng`, `mvtnorm` and `posterior`.
+
+#### A shared binary fitting interface and an Rcpp likelihood
+
+The internal `fit_mcmc()` entry point now accepts an optional `binary_sampler`.
+It performs binary data preparation and control validation once, then passes
+the packed data, resolved controls, sample count and group labels to the
+chosen backend. Omitting the argument selects the existing Stan path.
+The research backend computes a patient's observed means from their own
+design rows. It samples the full coefficient vector and all correlation
+groups jointly. It evaluates the normal prior, when requested, in the
+original coefficient coding. Both backends return paired coefficients and
+named arm correlation matrices in the format used by `draws.bayes()`.
+
+From the repository root, an existing list of binary arguments to
+`fit_mcmc()` can be reused as follows. The sampler accepts the usual
+`n_samples`, `warmup`, `thin`, `chains`, `cores` and `seed` settings and
+automatic, random or zero initialization. Stan-specific tuning belongs to
+the Stan run. The research backend compiles with `Rcpp::sourceCpp()` and
+reports per-chain Metropolis acceptance.
+
+```r
+source("misc/binary_pseudo_marginal.R")
+stan_fit <- do.call(rbmi:::fit_mcmc, binary_args)
+pm_fit <- do.call(rbmi:::fit_mcmc, c(binary_args, list(binary_sampler = sample_binary_pm)))
+```
+
+Fresh four-chain comparisons used the same input in each pair of fits.
+The two multivisit examples include baseline and time-varying predictors,
+intermittent missingness and one patient with no fitted responses. The
+prior-only arm in the third example has observations at just one visit.
+
+| Model | Prior on coefficients | Largest posterior mean difference in combined MCSEs |
+|:--|:--|--:|
+| One visit, three arms and baseline | Flat | 1.94 |
+| Three visits, shared correlation, duplicated baseline column | Normal, SD 1.3 | 2.15 |
+| Three visits, arm-specific correlations including a prior-only matrix | Flat | 2.29 |
+
+The package's existing design-rank and separation checks apply to both
+backends. Independent numerical checks cover a bivariate sign probability
+and a tail probability below double-precision range on the probability scale.
+[Interface validation](validate_binary_pm_interface.R) and
+[parameter comparisons](validate_binary_pm_interface_results.csv).
+
+**What Rcpp buys.** The R pilot calls `mvtnorm::lpmvnorm()`, whose inner
+integration is already compiled. The specialized kernel takes the observed
+signs, mean vector, Cholesky factor and per-subject shifts directly. It
+generates shifted points inside the integration loop without allocating a
+large matrix of repeated points. It uses log probabilities for rare orthants.
+On the 200-patient Cro design, with 64 points per subject and identical
+inputs, the largest absolute difference in the full log target was
+$1.2\times 10^{-13}$ or less. Median evaluation times across three rounds
+were 2.05 versus 1.57 ms for shared correlations and 2.63 versus 1.60 ms
+for arm-specific correlations (mvtnorm wrapper versus Rcpp). Compilation
+was excluded from the timings. [Rcpp kernel](binary_pm_orthant.cpp),
+[benchmark](benchmark_binary_pm_kernel.R) and [kernel timings](benchmark_binary_pm_kernel_results.csv).
+
+For a full Cro fit, both implementations updated all 30 parameters jointly
+with the same seed, four chains, 600 warmup iterations, thinning of four and
+8,000 retained draws in total. The mvtnorm version used the stable compiled
+fallback for very small probabilities or nearly singular blocks. Runtime
+including proposal fitting and sample extraction fell from **51.4 to 33.1
+seconds**. The two numerical evaluators produced different MH trajectories.
+Minimum bulk ESS/sec was 6.75 versus 2.92, minimum tail ESS/sec was 4.83
+versus 6.18, and maximum R-hat was 1.022 versus 1.046. Both runs warrant
+longer chains before use for inference. Compiling the likelihood saves
+evaluation time. Improving the joint proposal is the next question for
+effective samples per second. In particular, Cro's two independent arms
+admit the smaller updates used in the earlier pilot. General shared-effects
+models could use block proposals evaluated against the full joint target.
+[Full-fit results](benchmark_binary_pm_fit_results.csv).
 
 ## Independent probit validation checks
 

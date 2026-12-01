@@ -16,7 +16,8 @@ fit_mcmc(
   method,
   scaler = NULL,
   quiet = FALSE,
-  term_names = NULL
+  term_names = NULL,
+  binary_sampler = NULL
 )
 }
 \arguments{
@@ -48,12 +49,18 @@ omitted, one is created from \code{outcome} and \code{designmat}.}
 
 \item{term_names}{\code{NULL} or the model-matrix column names of \code{designmat},
 used to name unidentified terms in model error messages.}
+
+\item{binary_sampler}{Optional internal function accepting the prepared binary
+data, completed controls, requested sample count and group labels. It returns
+paired \code{samples$beta} and \code{samples$sigma}, \code{fit}, \code{initialisation} and
+\code{diagnostics}. The default uses the binary Stan model.}
 }
 \value{
 A named list composed by the following:
 \itemize{
 \item \code{samples}: a named list containing the draws for each parameter. It corresponds to the output of \code{\link[=extract_draws]{extract_draws()}}.
-\item \code{fit}: a \code{stanfit} object.
+\item \code{fit}: a \code{stanfit} object for the default sampler. A binary backend may
+return \code{NULL} and supply its chain information in \code{diagnostics}.
 }
 }
 \description{

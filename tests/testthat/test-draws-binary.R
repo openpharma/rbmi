@@ -12,6 +12,28 @@ test_that("binary preparation aligns scheduled predictors and preserves retrieve
     expect_error(prepare_binary_trial(dat, NULL, set_vars()), "0, 1 or NA")
 })
 
+test_that("fit_mcmc passes the binary Stan input and resolved budget to a backend", {
+    dat <- binary_trial()
+    dat$outcome[c(2, 12)] <- NA
+    X <- model.matrix(~ group * visit + status, dat)
+    method <- method_bayes(
+        same_cov = FALSE, prior_beta_sd = 2, n_samples = 7L,
+        control = control_bayes(chains = 2L, warmup = 4L, thin = 3L)
+    )
+    expected <- prepare_stan_data_binary(X, dat$subjid, dat$visit, dat$outcome, dat$group, method)
+    backend <- function(data, control, n_samples, groups) {
+        expect_identical(data, expected)
+        expect_equal(control$iter, 16L)
+        expect_equal(n_samples, 7L)
+        expect_identical(groups, levels(dat$group))
+        "called"
+    }
+    expect_identical(fit_mcmc(
+        "binary", X, dat$outcome, group = dat$group, subjid = dat$subjid,
+        visit = dat$visit, method = method, binary_sampler = backend
+    ), "called")
+})
+
 test_that("an additive binary model can use a flat prior with a missing cell", {
     dat <- binary_trial()
     dat$outcome[dat$visit == "late" & dat$group == "active"] <- NA_integer_
