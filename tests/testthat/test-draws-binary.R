@@ -166,7 +166,7 @@ test_that("separate covariance groups receive their own arm's observations", {
     )
     dat$group <- factor(rep(arms, each = 3), levels = arms)[dat$subjid]
     dat$outcome <- rep(0:1, 9)
-    dat$outcome[dat$group == "high" & dat$visit == "late"] <- NA_integer_
+    dat$outcome[dat$subjid == "7" & dat$visit == "late"] <- NA_integer_
     prepared <- prepare_binary_trial(dat, NULL, set_vars())
     fitted <- extract_data_mnar_as_na(prepared$data)
     stan <- prepare_stan_data_binary(
@@ -187,6 +187,36 @@ test_that("separate covariance groups receive their own arm's observations", {
         as.vector(rows),
         as.numeric(table(fitted$group[!is.na(fitted$outcome)]))
     )
+})
+
+test_that("separate binary covariances warn for every arm without paired responses", {
+    subjid <- rep(1:4, each = 2)
+    visit <- factor(rep(c("early", "late"), times = 4))
+    group <- factor(
+        rep(c("placebo", "low", "low", "high"), each = 2),
+        levels = c("placebo", "low", "high")
+    )
+    # Low has data at both visits across subjects. High has no fitted responses.
+    outcome <- c(0L, 1L, 0L, NA, NA, 1L, NA, NA)
+    stan_data <- function(same_cov) {
+        prepare_stan_data_binary(
+            model.matrix(~ group + visit),
+            subjid,
+            visit,
+            outcome,
+            group,
+            method_bayes(same_cov = same_cov, prior_beta_sd = 2)
+        )
+    }
+    expect_warning(
+        stan_data(FALSE),
+        paste0(
+            "No subject in group `low`, `high` has two or more fitted responses, ",
+            "so its latent correlations come from the LKJ prior alone."
+        ),
+        fixed = TRUE
+    )
+    expect_no_warning(stan_data(TRUE))
 })
 
 test_that("binary predictor scaling preserves signs, column names and zero columns", {

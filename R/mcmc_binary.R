@@ -61,6 +61,17 @@ prepare_stan_data_binary <- function(
     subject_group <- as.integer(group[!duplicated(subjid[row_order])])
     if (method$same_cov) {
         subject_group[] <- 1L
+    } else if (D > 1L) {
+        paired <- unique(subject_group[rowSums(observed) > 1L])
+        unpaired <- setdiff(seq_along(groups), paired)
+        if (length(unpaired)) {
+            warning(
+                "No subject in group ",
+                paste0("`", groups[unpaired], "`", collapse = ", "),
+                " has two or more fitted responses, so its latent correlations come from the LKJ prior alone.",
+                call. = FALSE
+            )
+        }
     }
     key <- paste(subject_group, apply(observed, 1L, paste0, collapse = ""))
     blocks <- split(keep, key[keep])
