@@ -145,6 +145,45 @@ test_that("Stan returns paired binary coefficients and correlations", {
     expect_named(fit$samples[[1]]$sigma, levels(dat$group))
     expect_equal(diag(fit$samples[[1]]$sigma$active), c(1, 1))
     expect_length(fit$diagnostics, 2)
+    rho <- rstan::extract(fit$fit, pars = "rho")$rho
+    for (g in seq_along(levels(dat$group))) {
+        arm <- levels(dat$group)[g]
+        expect_equal(
+            vapply(fit$samples, function(s) s$sigma[[arm]][2, 1], numeric(1)),
+            as.numeric(rho[seq_along(fit$samples), g, 1])
+        )
+    }
+})
+
+test_that("separate covariance groups receive their own arm's observations", {
+    arms <- c("placebo", "low", "high")
+    dat <- expand.grid(
+        subjid = factor(seq_len(9)),
+        visit = factor(c("early", "late"), levels = c("early", "late"))
+    )
+    dat$group <- factor(rep(arms, each = 3), levels = arms)[dat$subjid]
+    dat$outcome <- rep(0:1, 9)
+    dat$outcome[dat$group == "high" & dat$visit == "late"] <- NA_integer_
+    prepared <- prepare_binary_trial(dat, NULL, set_vars())
+    fitted <- extract_data_mnar_as_na(prepared$data)
+    stan <- prepare_stan_data_binary(
+        prepared$design,
+        fitted$subjid,
+        fitted$visit,
+        fitted$outcome,
+        fitted$group,
+        method_bayes(same_cov = FALSE, prior_beta_sd = 2)
+    )
+    rows <- tapply(
+        as.vector(stan$K * stan$n_subject),
+        factor(as.vector(stan$cov_group), levels = 1:3),
+        sum
+    )
+    expect_equal(stan$G, 3L)
+    expect_equal(
+        as.vector(rows),
+        as.numeric(table(fitted$group[!is.na(fitted$outcome)]))
+    )
 })
 
 test_that("binary predictor scaling preserves signs, column names and zero columns", {
