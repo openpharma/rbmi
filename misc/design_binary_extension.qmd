@@ -2508,6 +2508,52 @@ cap at the end of warmup. Either change could preserve each chain's learned
 scaling when applying the cap. Convergence and computational cost still
 need to be evaluated for each fit.
 
+### 8. Benchmark improvements to binary sampler efficiency
+
+Use standard adaptive NUTS as the baseline. On the two-visit binary
+draws fixture with RStan 2.32.7, both samplers used 1,000 warmup
+iterations per chain, two chains and 200 retained draws. Standard NUTS
+with `adapt_delta = 0.95`, `max_treedepth = 13` and no thinning took
+about 2 seconds. The two-step sampler with `max_treedepth = 13` and
+thinning of five took about 4 seconds. Both completed without warnings,
+with minimum RStan effective sample sizes of 208 and 209, respectively.
+This single-seed comparison used a cached Stan model and measures the
+complete `draws()` call. The Cro trial needs its own timing and
+diagnostics.
+
+1. **Preserve the adapted metric across a restart.** Compare standard
+   NUTS with a restart that carries forward each chain's learned inverse
+   metric and applies the step-size cap. Compare this with the current
+   unit-metric restart to isolate the cost of discarding the learned
+   scaling. Prototype the comparison with CmdStan, where a metric can
+   be supplied to the sampling call. Keep thinning at one for this
+   benchmark and compare effective samples per second. See the
+   [CmdStan guide to specifying the metric and step size](https://mc-stan.org/docs/cmdstan-guide/mcmc_config.html#specifying-the-metric-and-stepsize).
+2. **Improve fixed-effect scaling.** Benchmark cell-mean coordinates for
+   the saturated Cro design and scaled QR coordinates for general
+   full-rank designs. Map the sampled coefficients back to the original
+   design and evaluate any proper coefficient prior in those original
+   coordinates. With the prior and likelihood preserved, this isolates
+   the effect of better coefficient scaling on the sampler.
+   [Stan guidance on QR reparameterization](https://mc-stan.org/docs/stan-users-guide/regression.html#the-qr-reparameterization)
+3. **Integrate out the final auxiliary variable.** Conditional on the
+   earlier innovations, evaluate the final two observed signs as one
+   bivariate normal orthant probability. This would remove one auxiliary
+   variable per subject with two or more fitted responses. In the Cro
+   fixture it would reduce the auxiliary dimension from 631 to 448.
+   Validate the log probability and gradients in the tails and near
+   correlations of plus or minus one, then measure whether the lower
+   dimension offsets the cost of the bivariate probability evaluation.
+   [Stan's bivariate normal CDF example](https://mc-stan.org/docs/stan-users-guide/examples.html)
+
+For the Cro comparison, repeat across several seeds and report warmup
+and sampling times, leapfrog steps, divergences, treedepth hits, E-BFMI,
+R-hat, and bulk and tail effective samples per second for the cell means
+and latent correlations. Leapfrog counts help distinguish shorter
+trajectories from cheaper likelihood evaluations. Check posterior
+agreement using combined Monte Carlo standard errors and rerun the
+pooled Week 8 CIR comparison before adopting a change.
+
 ### Remaining questions
 
 - Which structured correlation models are worth supporting as alternatives
