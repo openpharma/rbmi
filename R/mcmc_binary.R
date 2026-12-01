@@ -175,8 +175,11 @@ binary_design_separated <- function(design, outcome) {
         }
         direction <- fit$solution[seq_len(p)] - fit$solution[p + seq_len(p)]
         margins <- drop(signed %*% direction)
-        roundoff <- p * .Machine$double.eps * drop(abs(signed) %*% abs(direction))
-        if (all(margins >= -roundoff) && any(margins > roundoff)) {
+        # Margins that are zero at the optimal vertex carry the solver's
+        # relative error, which exceeds floating-point roundoff.
+        tolerance <- sqrt(.Machine$double.eps) *
+            drop(abs(signed) %*% abs(direction))
+        if (all(margins >= -tolerance) && any(margins > tolerance)) {
             return(TRUE)
         }
     }

@@ -184,3 +184,25 @@ test_that("small overlapping margins allow a flat prior and logistic ML", {
     design[, "x"] <- c(-1, 0, 0, 1)[dat$i]
     expect_true(binary_design_separated(design, dat$outcome))
 })
+
+test_that("complete separation by continuous covariates is reported as separation", {
+    for (seed in c(1, 5, 6, 7, 11)) {
+        set.seed(seed)
+        dat <- data.frame(
+            visit = factor("v"),
+            group = factor(rep(c("P", "A"), 20)),
+            x = rnorm(40),
+            z = rnorm(40)
+        )
+        dat$outcome <- as.integer(dat$x + dat$z > 0)
+        design <- model.matrix(~ group + x + z, dat)
+        expect_true(binary_design_separated(
+            scale_binary_design(design),
+            dat$outcome
+        ))
+        expect_error(
+            binary_logistic(dat, set_vars(covariates = c("x", "z"))),
+            "under separation"
+        )
+    }
+})
