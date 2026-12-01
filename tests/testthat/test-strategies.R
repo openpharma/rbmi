@@ -198,3 +198,15 @@ test_that("hybrid covariance stays symmetric with one pre- or post-ICE visit", {
         expect_equal(dim(sigma), c(5L, 5L))
     }
 })
+
+test_that("compute_sigma matches the block formula of Carpenter et al. (2013)", {
+    A <- matrix(c(1, .2, .1, .2, 1, .3, .1, .3, 1), 3)
+    R <- matrix(c(1, .6, .5, .6, 1, .6, .5, .6, 1), 3)
+    P <- 1:2
+    B <- R[3, P, drop = FALSE] %*% solve(R[P, P])
+    expected <- rbind(
+        cbind(A[P, P], A[P, P] %*% t(B)),
+        cbind(B %*% A[P, P], R[3, 3] - B %*% R[P, 3] + B %*% A[P, P] %*% t(B))
+    )
+    expect_equal(compute_sigma(A, R, c(TRUE, TRUE, FALSE)), expected)
+})
