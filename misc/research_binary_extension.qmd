@@ -417,6 +417,170 @@ benchmarked without changing the statistical target:
   size, scheduling and automatic-differentiation overhead may outweigh threading
   gains; larger datasets offer more opportunity.
 
+### Shared and difference coordinates near a correlation boundary
+
+In the Cro reference run with 750 warmup iterations and 1,000 retained draws,
+the single divergent transition coincided with the smallest placebo correlation
+matrix eigenvalue across the draws. The placebo Week 6 and Week 8 latent
+responses had marginal correlation 0.908 and partial correlation 0.99998
+given the other three visits. This motivates an experiment on a *conditional*
+pair. A binary observation constrains which side of zero its latent response
+occupies, so a rotation must also account for both sign constraints.
+
+#### Two ways to evaluate the rotated likelihood
+
+Consider a pair conditional on any earlier latent innovations. Multiply each
+response by its observed sign and divide by its conditional standard deviation.
+Write $m_1,m_2$ for the resulting means and $r$ for the resulting correlation.
+In particular, $r=s_1s_2\\rho$ for signs $s_i$ and conditional correlation
+$\\rho$. Thus the same raw correlation can produce either sign of $r$ across
+subjects. With $a=\\sqrt{(1+r)/2}$, $b=\\sqrt{(1-r)/2}$ and independent
+standard normals $U,V$, the two signed responses are
+
+$$
+Z_1=m_1+aU+bV, \\qquad Z_2=m_2+aU-bV.
+$$
+
+Both constructions below give the exact pair probability by averaging a
+weight over one auxiliary variable. Each could also define an augmented
+Stan likelihood by adding the log weight to the auxiliary's log density.
+
+* **Integrate the shared coordinate $U$.** Given $V=v$, both responses
+  are positive when $U$ exceeds
+  $\\max(-m_1-bv,-m_2+bv)/a$. The weight is the standard normal survival
+  probability at that threshold. For $r$ near $+1$, $b$ is small and the
+  threshold changes little with $v$. The maximum introduces a kink where
+  the active constraint changes, which matters for HMC gradients.
+* **Integrate the difference coordinate $V$.** The feasible interval for
+  $V$ is $(l,h)$ with $l=(-m_1-aU)/b$ and $h=(m_2+aU)/b$. It opens when
+  $U>c=-(m_1+m_2)/(2a)$. Draw $U$ from the standard normal truncated below
+  at $c$ by transforming a standard normal auxiliary. The weight becomes
+  $\\Phi(-c)[\\Phi(h)-\\Phi(l)]$. For $r$ near $-1$ this explicitly accounts
+  for the narrow feasible interval. A production implementation needs a
+  tail-stable log interval probability and a log-scale truncated quantile.
+
+#### Numerical comparison
+
+For each representation, integrate the weight and its square against the
+standard normal auxiliary density. The coefficient of variation (CV) measures
+how much the likelihood weight varies with that auxiliary at fixed model
+parameters. As a baseline, the current sequential construction conditions on
+the first positive response and evaluates the conditional probability of the
+second. With zero means the pair probability also has the independent check
+$1/4+\\arcsin(r)/(2\\pi)$.
+
+| Signed $r$ | Pair probability | Sequential CV | Integrate $U$ CV | Integrate $V$ CV |
+|---:|---:|---:|---:|---:|
+| 0.99 | 0.477473 | 0.111 | 0.036 | 0.164 |
+| 0.9999 | 0.497749 | 0.036 | 0.003 | 0.051 |
+| −0.99 | 0.022527 | 2.351 | 3.466 | 0.754 |
+| −0.9999 | 0.002251 | 8.004 | 11.364 | 0.755 |
+
+The choice of coordinate matters. With $r=-0.9999$, integrating $V$
+reduced the CV from 8.00 to 0.76. Integrating $U$ increased it to 11.36.
+Means matter too. With $(m_1,m_2)=(-0.4,0.7)$ and $r=0.99$, the sequential
+weight was essentially constant at the precision of this check, while the two
+rotations had CVs of 0.076 and 0.745. These calculations measure auxiliary
+weight variation. HMC efficiency also depends on derivatives with respect to
+the means and correlation and on the cost per leapfrog step.
+
+```{r}
+#| label: rotated-pair-weight-check
+#| code-fold: true
+pair_check <- function(r, m = c(0, 0)) {
+    a <- sqrt((1 + r) / 2)
+    b <- sqrt((1 - r) / 2)
+    cross <- (m[2] - m[1]) / (2 * b)
+    rotated <- function(v) {
+        pnorm(pmax(-m[1] - b * v, -m[2] + b * v) / a, lower.tail = FALSE)
+    }
+    sequential <- function(v) {
+        z <- qnorm(pnorm(v, log.p = TRUE) + pnorm(m[1], log.p = TRUE),
+                   lower.tail = FALSE, log.p = TRUE)
+        pnorm(m[1]) * pnorm((m[2] + r * z) / sqrt((1-r)*(1+r)))
+    }
+    moments <- function(w, cuts) {
+        vapply(1:2, function(k) {
+            sum(vapply(seq_len(length(cuts)-1), function(i)
+                integrate(function(x) dnorm(x) * w(x)^k, cuts[i], cuts[i+1],
+                          rel.tol = 1e-10, abs.tol = 1e-14)$value, numeric(1)))
+        }, numeric(1))
+    }
+    interval <- function(v) {
+        log_mass <- pnorm(sum(m) / (2*a), log.p = TRUE)
+        u <- qnorm(log_mass + pnorm(v, log.p = TRUE),
+                   lower.tail = FALSE, log.p = TRUE)
+        lo <- (-m[1] - a*u) / b
+        hi <- (m[2] + a*u) / b
+        exp(log_mass) * ifelse(lo > 0,
+            pnorm(lo, lower.tail = FALSE) - pnorm(hi, lower.tail = FALSE),
+            pnorm(hi) - pnorm(lo))
+    }
+    h <- moments(interval, c(-Inf, 0, Inf))
+    s <- moments(sequential, c(-Inf, 0, Inf))
+    t <- moments(rotated, c(-Inf, cross, Inf))
+    stopifnot(max(abs(c(s[1], h[1]) - t[1])) < 1e-9)
+    cv <- function(x) sqrt(max(0, x[2]/x[1]^2 - 1))
+    c(probability = t[1], sequential_cv = cv(s), rotated_cv = cv(t), interval_cv = cv(h))
+}
+r_grid <- c(.99, .9999, -.99, -.9999)
+results <- t(vapply(r_grid, pair_check, numeric(4)))
+stopifnot(max(abs(results[, 1] - (1/4 + asin(r_grid)/(2*pi)))) < 1e-9)
+print(cbind(r = r_grid, results))
+print(pair_check(.99, c(-.4, .7)))
+print(pair_check(-.99, c(-.4, .7)))
+```
+
+For longer series the formula applies directly to the final conditional pair
+in each observed visit pattern. Applying it earlier also requires carrying the
+conditional latent state into subsequent visits. The rotation retains one
+auxiliary for a pair, allowing a direct comparison with the existing
+sequential construction at the same dimension. Exact bivariate marginalization
+provides a separate benchmark with zero pair auxiliaries.
+
+#### Stan benchmark and release decision
+
+The [R benchmark](benchmark_binary_rotation.R) compiles the
+[Stan prototype](benchmark_binary_rotation.stan) with the package's log-scale
+normal quantile helper. Each fit estimates one latent correlation from 40
+independent pairs with known means and a uniform correlation prior. The
+sequential baseline uses the same one-auxiliary construction as the package.
+Both rotations use a fixed coordinate choice throughout sampling. A fourth,
+fully marginalized Stan fit uses the arcsine identity in the zero-mean cases.
+For every case, numerical integration of the bivariate-normal likelihood over
+the correlation provides an independent reference posterior mean.
+
+The benchmark ran 36 fits across five data sets and two seeds, with four
+chains, 400 warmup and 400 retained iterations per chain, and a target
+acceptance rate of 0.95. The table gives median tail ESS per elapsed second
+across the two seeds, including warmup and excluding compilation. Individual
+fits took less than a second, so small timing differences have little weight.
+
+| Known means | Reference mean correlation | Sequential | Integrate shared | Integrate difference |
+|---|---:|---:|---:|---:|
+| Both zero | +0.969 | 3,128 | 1,523 | 3,408 |
+| Both zero | −0.969 | 3,759 | 1,476 | 3,229 |
+| Both zero | 0.000 | 4,445 | 2,455 | 3,372 |
+| −0.4, +0.7 | +0.475 | 5,315 | 3,035 | 2,374 |
+| −0.4, −0.7 | −0.475 | 5,749 | 2,315 | 2,874 |
+
+All posterior means agreed with the reference to within 1.63 estimated Monte
+Carlo standard errors. The shared-coordinate integral produced one divergence
+in the positive-boundary case. All other fits recorded zero divergences and
+all fits recorded zero treedepth hits. The difference-coordinate integral
+improved bulk ESS per second for both unequal-mean cases, but roughly halved
+tail ESS per second there. Maximum rank-normalized R-hat was 1.013 for this
+rotation and 1.0055 for the sequential construction.
+
+Keep the sequential construction as the package default. Neither rotation
+demonstrated a reliable improvement across these cases. In particular,
+reduced auxiliary weight variation at fixed parameters did not predict a
+consistent gain for the posterior correlation. A release decision in favor of
+a rotation would also need finite-gradient checks near the boundaries and
+evidence with estimated means and multivisit conditional pairs. The present
+experiment gives little reason to incur a full Cro run for either fixed
+rotation.
+
 ## Independent probit validation checks
 
 The opt-in validation also checks the bivariate orthant identity, the one-visit posterior against
