@@ -21,16 +21,16 @@ test_that("binary draws, imputation and pooling use retrieved outcomes and treat
     ice <- data.frame(subjid = "2", visit = "early", strategy = "MAR")
     method <- method_bayes(
         prior_beta_sd = 2,
-        n_samples = 60,
+        n_samples = 200,
         control = control_bayes(
-            warmup = 300,
+            warmup = 500,
             chains = 2,
-            thin = 2,
+            thin = 6,
             seed = 732,
             init = 0
         )
     )
-    mar <- suppressWarnings(draws(
+    mar <- expect_no_warning(draws(
         dat,
         ice,
         vars,
@@ -39,7 +39,7 @@ test_that("binary draws, imputation and pooling use retrieved outcomes and treat
         quiet = TRUE
     ))
     ice$strategy <- "CIR"
-    cir <- suppressWarnings(draws(
+    cir <- expect_no_warning(draws(
         dat,
         ice,
         vars,

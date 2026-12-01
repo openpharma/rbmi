@@ -123,24 +123,27 @@ test_that("Stan returns paired binary coefficients and correlations", {
     skip_if_not(is_core_test())
     skip_if_not_installed("rstan")
     dat <- binary_trial()
-    fit <- suppressWarnings(draws(
+    # binary_trial() repeats each response, which pushes the correlations to 1.
+    dat$outcome[dat$visit == "late"] <- c(0L, 1L, 1L, 0L, 0L, 1L, 1L, 0L)
+    fit <- expect_no_warning(draws(
         dat,
         vars = set_vars(),
         outcome = "binary",
         quiet = TRUE,
         method = method_bayes(
             same_cov = FALSE,
-            n_samples = 20,
+            n_samples = 200,
             control = control_bayes(
-                warmup = 150,
+                warmup = 300,
                 chains = 2,
                 thin = 2,
-                seed = 731
+                seed = 731,
+                two_step = TRUE
             )
         )
     ))
     expect_s3_class(fit, "draws_binary")
-    expect_length(fit$samples, 20)
+    expect_length(fit$samples, 200)
     expect_length(fit$samples[[1]]$beta, 3)
     expect_named(fit$samples[[1]]$sigma, levels(dat$group))
     expect_equal(diag(fit$samples[[1]]$sigma$active), c(1, 1))
