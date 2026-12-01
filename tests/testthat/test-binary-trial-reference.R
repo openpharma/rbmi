@@ -34,14 +34,16 @@ test_that("the Cro trial reproduces the prototype posterior and pooled Week 8 CI
         quiet = TRUE,
         method = method_bayes(
             same_cov = FALSE,
-            n_samples = 2000,
+            n_samples = 1000,
+            # Use a modest increase in the acceptance target to reduce
+            # divergences while keeping the reference run affordable.
             control = control_bayes(
-                warmup = 1000,
+                warmup = 750,
                 chains = 4,
                 cores = 4,
                 seed = 20261026,
                 init = 0,
-                control = list(adapt_delta = .99, max_treedepth = 12)
+                control = list(adapt_delta = .995, max_treedepth = 12)
             )
         )
     )

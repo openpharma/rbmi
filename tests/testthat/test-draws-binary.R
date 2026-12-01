@@ -133,12 +133,15 @@ test_that("Stan returns paired binary coefficients and correlations", {
         method = method_bayes(
             same_cov = FALSE,
             n_samples = 200,
+            # Allow longer trajectories at the fixed restart step size and
+            # keep draws farther apart to reduce autocorrelation.
             control = control_bayes(
-                warmup = 300,
+                warmup = 1000,
                 chains = 2,
-                thin = 2,
+                thin = 5,
                 seed = 731,
-                two_step = TRUE
+                two_step = TRUE,
+                control = list(max_treedepth = 13)
             )
         )
     ))
