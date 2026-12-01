@@ -376,7 +376,10 @@ and CIR, the hybrid covariance can give an affected visit a latent variance
 a latent mean <span class="math inline">\(m\)</span> at that visit, the response probability before conditioning
 on other outcomes is <span class="math inline">\(\Phi(m/\sqrt{v})\)</span>. For copy reference (CR),
 we use the full reference-arm covariance, as in the continuous specification.
-Note that on the other hand, <span class="citation">Cro et al. (<a href="#ref-Cro2025">2025</a>)</span> propose a hybrid covariance for CR.</p>
+Sections 3.2.1 and 3.3 of <span class="citation">Cro et al. (<a href="#ref-Cro2025">2025</a>)</span> specify a hybrid covariance for CR.
+However, their supplementary latent-normal imputation code uses the full
+reference-arm covariance for CR. So <code>rbmi</code> is consistent with the actually
+used code there.</p>
 <p>If the ICE affects no scheduled visit, we use the randomized-arm distribution.
 If it affects the first visit, under JR, CR, and CIR we use the reference distribution
 throughout. LMCF requires at least one scheduled pre-ICE visit.</p>

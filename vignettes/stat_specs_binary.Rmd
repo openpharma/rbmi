@@ -130,7 +130,10 @@ $v$ different from one. Imputation uses this variance as constructed. For
 a latent mean $m$ at that visit, the response probability before conditioning
 on other outcomes is $\Phi(m/\sqrt{v})$. For copy reference (CR),
 we use the full reference-arm covariance, as in the continuous specification.
-Note that on the other hand, @Cro2025 propose a hybrid covariance for CR.
+Sections 3.2.1 and 3.3 of @Cro2025 specify a hybrid covariance for CR. 
+However, their supplementary latent-normal imputation code uses the full
+reference-arm covariance for CR. So `rbmi` is consistent with the actually
+used code there.
 
 If the ICE affects no scheduled visit, we use the randomized-arm distribution.
 If it affects the first visit, under JR, CR, and CIR we use the reference distribution
