@@ -13,7 +13,8 @@
 #' @param data A completed longitudinal dataset.
 #' @param vars A visit-based specification created with [set_vars()].
 #' @param visits Character vector of visit labels, in the desired output order.
-#'   The default (`NULL`) fits a separate model at every visit present in the data.
+#'   The default (`NULL`) fits a separate model at every observed visit in
+#'   factor level order.
 #' @param method Either `"ml"` for maximum likelihood or `"firth"` for
 #'   mean bias reduction.
 #'
@@ -53,9 +54,10 @@ binary_logistic <- function(
         !formula_has_interaction(formula, vars$group),
         msg = "Interactions involving the treatment group are not supported."
     )
-    observed_visits <- as.character(unique(data[[vars$visit]]))
+    visit_column <- data[[vars$visit]]
+    observed_visits <- as.character(unique(visit_column))
     if (is.null(visits)) {
-        visits <- observed_visits
+        visits <- observed_visits[order(match(observed_visits, levels(visit_column)))]
     }
     assert_that(
         is.character(visits) &&

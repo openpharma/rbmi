@@ -130,6 +130,16 @@ test_that("binary analysis selects and pools contrasts in visit order", {
     )
 })
 
+test_that("default visit order follows observed factor levels regardless of row order", {
+    dat <- binary_trial()
+    dat$visit <- factor(dat$visit, levels = c("late", "unused", "early"))
+    vars <- set_vars()
+    expected <- c("log_odds_ratio_late", "log_odds_ratio_early")
+
+    expect_named(binary_logistic(dat, vars), expected)
+    expect_named(binary_logistic(dat[rev(seq_len(nrow(dat))), ], vars), expected)
+})
+
 test_that("binary fits use the analysis covariates for visit-specific contrasts", {
     set.seed(611)
     dat <- data.frame(

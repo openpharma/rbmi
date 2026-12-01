@@ -12,7 +12,8 @@ binary_logistic(data, vars, visits = NULL, method = c("ml", "firth"))
 \item{vars}{A visit-based specification created with \code{\link[=set_vars]{set_vars()}}.}
 
 \item{visits}{Character vector of visit labels, in the desired output order.
-The default (\code{NULL}) fits a separate model at every visit present in the data.}
+The default (\code{NULL}) fits a separate model at every observed visit in
+factor level order.}
 
 \item{method}{Either \code{"ml"} for maximum likelihood or \code{"firth"} for
 mean bias reduction.}
