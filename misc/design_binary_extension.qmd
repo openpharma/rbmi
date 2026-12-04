@@ -2695,10 +2695,18 @@ The updated fixture ran without warnings, divergences, or treedepth hits.
 For the visit 12 treatment contrast, select 500 of the 4,000 retained draws
 using seed 12092 and reuse the same draw indices across fits. Use seed 12093
 for MAR imputation, then fit the visit 12 logistic model and pool by Rubin's
-rules. The pooled intervention versus control odds ratios were 2.70 (95% CI
-0.46 to 16.05) at `lkj_eta = 2`, 2.62 (0.42 to 16.22) at `lkj_eta = 4`, and
-2.62 (0.43 to 15.84) at `lkj_eta = 10`. The intervals were wide at 90%
-missingness. The fit at `lkj_eta = 2` still had three divergences.
+rules. For `lkj_eta = 1`, use a repeat fit with `adapt_delta = 0.99`, which
+reduced the divergences from 873 to nine and brought the maximum rank-normalized
+R-hat to 1.0039. The fit at `lkj_eta = 2` had three divergences. Treat the
+pooled estimates from these two fits as exploratory. All intervals were wide
+at 90% missingness.
+
+| LKJ shape | Pooled intervention versus control odds ratio | 95% confidence interval |
+|---:|---:|:---|
+| 1 | 2.65 | 0.46 to 15.33 |
+| 2 | 2.70 | 0.46 to 16.05 |
+| 4 | 2.62 | 0.42 to 16.22 |
+| 10 | 2.62 | 0.43 to 15.84 |
 
 ### Remaining questions
 
