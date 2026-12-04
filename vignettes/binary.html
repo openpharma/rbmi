@@ -371,44 +371,51 @@ accordingly:</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(rbmi)</span>
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a></span>
 <span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">195</span>)</span>
-<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a>visits <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;Week 2&quot;</span>, <span class="st">&quot;Week 4&quot;</span>, <span class="st">&quot;Week 8&quot;</span>)</span>
-<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>dat <span class="ot">&lt;-</span> <span class="fu">expand.grid</span>(</span>
-<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>    <span class="at">subjid =</span> <span class="fu">factor</span>(<span class="fu">seq_len</span>(<span class="dv">100</span>)),</span>
-<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a>    <span class="at">visit =</span> <span class="fu">factor</span>(visits, <span class="at">levels =</span> visits)</span>
-<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a>)</span>
-<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a>id <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(dat<span class="sc">$</span>subjid)</span>
-<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a>dat<span class="sc">$</span>group <span class="ot">&lt;-</span> <span class="fu">factor</span>(<span class="fu">ifelse</span>(id <span class="sc">&lt;=</span> <span class="dv">50</span>, <span class="st">&quot;Active&quot;</span>, <span class="st">&quot;Placebo&quot;</span>), <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">&quot;Placebo&quot;</span>, <span class="st">&quot;Active&quot;</span>))</span>
-<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a>subject_effect <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(<span class="dv">100</span>, <span class="at">sd =</span> <span class="fl">0.5</span>)</span>
-<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a>eta <span class="ot">&lt;-</span> <span class="sc">-</span><span class="fl">0.7</span> <span class="sc">+</span> <span class="fl">0.25</span> <span class="sc">*</span> <span class="fu">as.integer</span>(dat<span class="sc">$</span>visit) <span class="sc">+</span></span>
-<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a>    <span class="fl">0.5</span> <span class="sc">*</span> (dat<span class="sc">$</span>group <span class="sc">==</span> <span class="st">&quot;Active&quot;</span>) <span class="sc">+</span> subject_effect[id]</span>
-<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a>dat<span class="sc">$</span>outcome <span class="ot">&lt;-</span> <span class="fu">rbinom</span>(<span class="fu">nrow</span>(dat), <span class="dv">1</span>, <span class="fu">pnorm</span>(eta))</span>
-<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a></span>
-<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a>discontinued <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">10</span>, <span class="dv">51</span><span class="sc">:</span><span class="dv">60</span>)</span>
-<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a>dat<span class="sc">$</span>outcome[id <span class="sc">%in%</span> discontinued <span class="sc">&amp;</span> dat<span class="sc">$</span>visit <span class="sc">==</span> <span class="st">&quot;Week 8&quot;</span>] <span class="ot">&lt;-</span> <span class="cn">NA_integer_</span></span>
-<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a>ice <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a>    <span class="at">subjid =</span> <span class="fu">as.character</span>(discontinued),</span>
-<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a>    <span class="at">visit =</span> <span class="st">&quot;Week 4&quot;</span>,</span>
-<span id="cb1-21"><a href="#cb1-21" tabindex="-1"></a>    <span class="at">strategy =</span> <span class="st">&quot;CIR&quot;</span></span>
-<span id="cb1-22"><a href="#cb1-22" tabindex="-1"></a>)</span></code></pre></div>
-<p>Here we assume that subjects who discontinued treatment have done so
-before Week 4. Therefore Week 4 is the first visit potentially affected
-by the intercurrent event, and we enter it accordingly in the
-<code>ice</code> data set. However, the Week 4 response is still
-collected for each subject who discontinued. CIR masks those Week 4
-responses when fitting the model. Imputation conditions on them and
-retains them in the completed datasets. Subjects without an ICE record
-use MAR automatically.</p>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a>sigma <span class="ot">&lt;-</span> <span class="fl">0.5</span><span class="sc">^</span><span class="fu">abs</span>(<span class="fu">outer</span>(<span class="dv">0</span><span class="sc">:</span><span class="dv">3</span>, <span class="dv">0</span><span class="sc">:</span><span class="dv">3</span>, <span class="st">&quot;-&quot;</span>))</span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>pars_c <span class="ot">&lt;-</span> <span class="fu">set_simul_pars</span>(</span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>    <span class="at">mu =</span> <span class="fu">qnorm</span>(<span class="fu">c</span>(<span class="fl">0.3</span>, <span class="fl">0.4</span>, <span class="fl">0.45</span>, <span class="fl">0.5</span>)),</span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a>    <span class="at">sigma =</span> sigma,</span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a>    <span class="at">n =</span> <span class="dv">60</span>,</span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a>    <span class="at">prob_ice1 =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="fl">0.35</span>, <span class="dv">0</span>),</span>
+<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a>    <span class="at">prob_post_ice1_dropout =</span> <span class="fl">0.25</span>,</span>
+<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a>    <span class="at">prob_miss =</span> <span class="fl">0.1</span></span>
+<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a>)</span>
+<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a>pars_t <span class="ot">&lt;-</span> pars_c</span>
+<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a>pars_t<span class="sc">$</span>mu <span class="ot">&lt;-</span> <span class="fu">qnorm</span>(<span class="fu">c</span>(<span class="fl">0.3</span>, <span class="fl">0.5</span>, <span class="fl">0.6</span>, <span class="fl">0.75</span>))</span>
+<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a>dat <span class="ot">&lt;-</span> <span class="fu">simulate_binary_data</span>(pars_c, pars_t, <span class="at">post_ice1_traj =</span> <span class="st">&quot;CIR&quot;</span>)</span>
+<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a><span class="fu">levels</span>(dat<span class="sc">$</span>group) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;Placebo&quot;</span>, <span class="st">&quot;Active&quot;</span>)</span>
+<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a><span class="fu">levels</span>(dat<span class="sc">$</span>visit) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;Baseline&quot;</span>, <span class="st">&quot;Week 2&quot;</span>, <span class="st">&quot;Week 4&quot;</span>, <span class="st">&quot;Week 8&quot;</span>)</span>
+<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a></span>
+<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a>affected <span class="ot">&lt;-</span> dat[dat<span class="sc">$</span>ind_ice1 <span class="sc">==</span> <span class="dv">1</span>, <span class="fu">c</span>(<span class="st">&quot;id&quot;</span>, <span class="st">&quot;visit&quot;</span>, <span class="st">&quot;group&quot;</span>)]</span>
+<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a>first_affected <span class="ot">&lt;-</span> affected[<span class="sc">!</span><span class="fu">duplicated</span>(affected<span class="sc">$</span>id), ]</span>
+<span id="cb1-21"><a href="#cb1-21" tabindex="-1"></a>ice <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb1-22"><a href="#cb1-22" tabindex="-1"></a>    <span class="at">id =</span> first_affected<span class="sc">$</span>id,</span>
+<span id="cb1-23"><a href="#cb1-23" tabindex="-1"></a>    <span class="at">visit =</span> first_affected<span class="sc">$</span>visit,</span>
+<span id="cb1-24"><a href="#cb1-24" tabindex="-1"></a>    <span class="at">strategy =</span> <span class="fu">ifelse</span>(first_affected<span class="sc">$</span>group <span class="sc">==</span> <span class="st">&quot;Active&quot;</span>, <span class="st">&quot;CIR&quot;</span>, <span class="st">&quot;MAR&quot;</span>)</span>
+<span id="cb1-25"><a href="#cb1-25" tabindex="-1"></a>)</span>
+<span id="cb1-26"><a href="#cb1-26" tabindex="-1"></a></span>
+<span id="cb1-27"><a href="#cb1-27" tabindex="-1"></a>dat <span class="ot">&lt;-</span> <span class="fu">droplevels</span>(dat[dat<span class="sc">$</span>visit <span class="sc">!=</span> <span class="st">&quot;Baseline&quot;</span>, ])</span></code></pre></div>
+<p>The simulation uses <code>qnorm()</code> to specify the no-ICE
+response probabilities on the latent scale. It allows treatment
+discontinuation between Week 2 and Week 4. The <code>ice</code> data
+frame records each affected subject’s first visit with
+<code>ind_ice1 == 1</code>, including when the response is observed.
+Some subjects have observed responses after discontinuation and others
+drop out at Week 4. For the active arm, CIR masks observed
+post-discontinuation responses when fitting the model and conditions on
+them during imputation. The placebo arm uses MAR. The model uses the
+three follow-up visits.</p>
 </div>
 <div id="draw-model-parameters" class="section level2">
 <h2>Draw model parameters</h2>
 <p>Use <code>method_bayes()</code> and <code>outcome = &quot;binary&quot;</code>
 to fit the multivariate probit model. By default, only the main effects
 of visit and treatment are included. We include the interaction between
-visit and treatment as a covariate in order to use a saturated
-arm-by-visit model. The model uses a common latent correlation matrix
-with <code>same_cov = TRUE</code>.</p>
+visit and treatment to estimate a separate intercept for each arm and
+visit. The model uses a common latent correlation matrix with
+<code>same_cov = TRUE</code>.</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>vars <span class="ot">&lt;-</span> <span class="fu">set_vars</span>(</span>
-<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>    <span class="at">subjid =</span> <span class="st">&quot;subjid&quot;</span>,</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>    <span class="at">subjid =</span> <span class="st">&quot;id&quot;</span>,</span>
 <span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>    <span class="at">visit =</span> <span class="st">&quot;visit&quot;</span>,</span>
 <span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>    <span class="at">group =</span> <span class="st">&quot;group&quot;</span>,</span>
 <span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>    <span class="at">outcome =</span> <span class="st">&quot;outcome&quot;</span>,</span>
@@ -458,17 +465,17 @@ with <code>same_cov = TRUE</code>.</p>
 <span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="co">#&gt; post-warmup draws per chain=250, total post-warmup draws=1000.</span></span>
 <span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="co">#&gt; </span></span>
 <span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="co">#&gt;           mean se_mean   sd  2.5%   25%   50%   75% 97.5% n_eff Rhat</span></span>
-<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="co">#&gt; beta[1]  -0.14    0.01 0.18 -0.50 -0.25 -0.14 -0.02  0.20   943    1</span></span>
-<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="co">#&gt; beta[2]   0.14    0.01 0.25 -0.34 -0.03  0.15  0.31  0.63   928    1</span></span>
-<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="co">#&gt; beta[3]  -0.12    0.01 0.26 -0.63 -0.29 -0.13  0.05  0.38   943    1</span></span>
-<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a><span class="co">#&gt; beta[4]   0.27    0.01 0.22 -0.17  0.11  0.27  0.42  0.72   940    1</span></span>
-<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="co">#&gt; beta[5]   0.00    0.01 0.36 -0.68 -0.24 -0.02  0.23  0.70   996    1</span></span>
-<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a><span class="co">#&gt; beta[6]   0.06    0.01 0.31 -0.53 -0.16  0.06  0.29  0.69   997    1</span></span>
-<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="co">#&gt; rho[1,1]  0.12    0.01 0.17 -0.20  0.01  0.12  0.24  0.43   996    1</span></span>
-<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="co">#&gt; rho[1,2]  0.48    0.00 0.14  0.18  0.39  0.49  0.57  0.72   929    1</span></span>
-<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a><span class="co">#&gt; rho[1,3]  0.21    0.01 0.16 -0.13  0.11  0.20  0.33  0.48   937    1</span></span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="co">#&gt; beta[1]  -0.67    0.01 0.18 -1.01 -0.79 -0.67 -0.54 -0.32   885 1.01</span></span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="co">#&gt; beta[2]   0.61    0.01 0.24  0.15  0.44  0.60  0.77  1.10   776 1.00</span></span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="co">#&gt; beta[3]   0.64    0.01 0.21  0.25  0.50  0.64  0.78  1.04   933 1.00</span></span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a><span class="co">#&gt; beta[4]   0.81    0.01 0.23  0.36  0.67  0.82  0.96  1.27   848 1.01</span></span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="co">#&gt; beta[5]  -0.73    0.01 0.32 -1.35 -0.94 -0.72 -0.51 -0.12   903 1.00</span></span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a><span class="co">#&gt; beta[6]  -0.16    0.01 0.36 -0.88 -0.40 -0.15  0.08  0.49   813 1.00</span></span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="co">#&gt; rho[1,1]  0.44    0.01 0.14  0.15  0.34  0.45  0.54  0.70   825 1.00</span></span>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="co">#&gt; rho[1,2]  0.33    0.00 0.16 -0.01  0.22  0.34  0.45  0.64  1107 1.00</span></span>
+<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a><span class="co">#&gt; rho[1,3]  0.40    0.00 0.16  0.08  0.29  0.40  0.51  0.68  1023 1.00</span></span>
 <span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a><span class="co">#&gt; Samples were drawn using NUTS(diag_e) at Mon Nov 30 21:38:32 2026.</span></span>
+<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a><span class="co">#&gt; Samples were drawn using NUTS(diag_e) at Fri Dec  4 09:47:23 2026.</span></span>
 <span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a><span class="co">#&gt; For each parameter, n_eff is a crude measure of effective sample size,</span></span>
 <span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a><span class="co">#&gt; and Rhat is the potential scale reduction factor on split chains (at </span></span>
 <span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a><span class="co">#&gt; convergence, Rhat=1).</span></span>
@@ -503,9 +510,9 @@ draws.</p>
 <span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a><span class="co">#&gt; -----------------</span></span>
 <span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a><span class="co">#&gt; Number of Imputed Datasets: 1000</span></span>
 <span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a><span class="co">#&gt; Fraction of Missing Data (Original Dataset):</span></span>
-<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a><span class="co">#&gt;     Week 2:   0%</span></span>
-<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a><span class="co">#&gt;     Week 4:   0%</span></span>
-<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a><span class="co">#&gt;     Week 8:  20%</span></span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a><span class="co">#&gt;     Week 2:   8%</span></span>
+<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a><span class="co">#&gt;     Week 4:  15%</span></span>
+<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a><span class="co">#&gt;     Week 8:  21%</span></span>
 <span id="cb4-15"><a href="#cb4-15" tabindex="-1"></a><span class="co">#&gt; References:</span></span>
 <span id="cb4-16"><a href="#cb4-16" tabindex="-1"></a><span class="co">#&gt;     Active  -&gt; Placebo</span></span>
 <span id="cb4-17"><a href="#cb4-17" tabindex="-1"></a><span class="co">#&gt;     Placebo -&gt; Placebo</span></span></code></pre></div>
@@ -531,7 +538,7 @@ subject in an arm has the same outcome in a completed dataset, use
 <div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>results <span class="ot">&lt;-</span> <span class="fu">analyse</span>(</span>
 <span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>    imp, </span>
 <span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>    <span class="at">fun =</span> binary_logistic, </span>
-<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>    <span class="at">vars =</span> <span class="fu">set_vars</span>(),</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>    <span class="at">vars =</span> <span class="fu">set_vars</span>(<span class="at">subjid =</span> <span class="st">&quot;id&quot;</span>),</span>
 <span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>    <span class="at">visits =</span> <span class="st">&quot;Week 8&quot;</span></span>
 <span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>)</span>
 <span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>pooled <span class="ot">&lt;-</span> <span class="fu">pool</span>(results)</span>
@@ -547,11 +554,11 @@ subject in an arm has the same outcome in a completed dataset, use
 <span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a><span class="co">#&gt; </span></span>
 <span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a><span class="co">#&gt; Results (transformed to the odds ratio scale; original-scale results are in `$pars`):</span></span>
 <span id="cb5-19"><a href="#cb5-19" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb5-20"><a href="#cb5-20" tabindex="-1"></a><span class="co">#&gt;   =====================================================================================================================================</span></span>
-<span id="cb5-21"><a href="#cb5-21" tabindex="-1"></a><span class="co">#&gt;          parameter         est    se     lci   uci   pval   estimate_type  group  group_level_1  group_level_2  contrast_label  visit  </span></span>
-<span id="cb5-22"><a href="#cb5-22" tabindex="-1"></a><span class="co">#&gt;   -------------------------------------------------------------------------------------------------------------------------------------</span></span>
-<span id="cb5-23"><a href="#cb5-23" tabindex="-1"></a><span class="co">#&gt;    log_odds_ratio_Week 8  1.356  0.603  0.568  3.24  0.493    contrast     group     Active         Placebo          &lt;NA&gt;       Week 8 </span></span>
-<span id="cb5-24"><a href="#cb5-24" tabindex="-1"></a><span class="co">#&gt;   -------------------------------------------------------------------------------------------------------------------------------------</span></span></code></pre></div>
+<span id="cb5-20"><a href="#cb5-20" tabindex="-1"></a><span class="co">#&gt;   ======================================================================================================================================</span></span>
+<span id="cb5-21"><a href="#cb5-21" tabindex="-1"></a><span class="co">#&gt;          parameter         est    se     lci    uci   pval   estimate_type  group  group_level_1  group_level_2  contrast_label  visit  </span></span>
+<span id="cb5-22"><a href="#cb5-22" tabindex="-1"></a><span class="co">#&gt;   --------------------------------------------------------------------------------------------------------------------------------------</span></span>
+<span id="cb5-23"><a href="#cb5-23" tabindex="-1"></a><span class="co">#&gt;    log_odds_ratio_Week 8  1.663  0.686  0.741  3.733  0.218    contrast     group     Active         Placebo          &lt;NA&gt;       Week 8 </span></span>
+<span id="cb5-24"><a href="#cb5-24" tabindex="-1"></a><span class="co">#&gt;   --------------------------------------------------------------------------------------------------------------------------------------</span></span></code></pre></div>
 <p>The default parameter name here is
 <code>log_odds_ratio_Week 8</code>. Rubin pooling uses the log odds
 ratios and their standard errors. The reported odds ratio and confidence
@@ -561,7 +568,7 @@ identifies the numerator arm and <code>group_level_2</code> identifies
 the denominator arm for each pairwise odds ratio:</p>
 <div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="fu">as.data.frame</span>(pooled)</span>
 <span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="co">#&gt;               parameter      est        se       lci      uci      pval</span></span>
-<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="co">#&gt; 1 log_odds_ratio_Week 8 1.356461 0.6026154 0.5678656 3.240178 0.4925471</span></span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="co">#&gt; 1 log_odds_ratio_Week 8 1.663045 0.6859801 0.7409469 3.732681 0.2175308</span></span>
 <span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="co">#&gt;   estimate_type group group_level_1 group_level_2 contrast_label  visit</span></span>
 <span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="co">#&gt; 1      contrast group        Active       Placebo           &lt;NA&gt; Week 8</span></span></code></pre></div>
 <p>Use <code>as.data.frame(pooled, scale = &quot;original&quot;)</code> for the
@@ -573,51 +580,52 @@ log odds ratio.</p>
 set the ICE strategy to MAR and include treatment status as a predictor.
 We supply the status at every scheduled visit, including rows with
 missing outcomes.</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>dat<span class="sc">$</span>off_treatment <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(</span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>    dat<span class="sc">$</span>subjid <span class="sc">%in%</span> ice<span class="sc">$</span>subjid <span class="sc">&amp;</span> dat<span class="sc">$</span>visit <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">&quot;Week 4&quot;</span>, <span class="st">&quot;Week 8&quot;</span>)</span>
-<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>)</span>
-<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>ice<span class="sc">$</span>strategy <span class="ot">&lt;-</span> <span class="st">&quot;MAR&quot;</span></span>
-<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>status_fit <span class="ot">&lt;-</span> <span class="fu">draws</span>(</span>
-<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>    dat, </span>
-<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a>    <span class="at">data_ice =</span> ice, </span>
-<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a>    <span class="at">vars =</span> <span class="fu">set_vars</span>(<span class="at">covariates =</span> <span class="fu">c</span>(<span class="st">&quot;group * visit&quot;</span>, <span class="st">&quot;off_treatment&quot;</span>)),</span>
-<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a>    <span class="at">outcome =</span> <span class="st">&quot;binary&quot;</span>,</span>
-<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a>    <span class="at">method =</span> <span class="fu">method_bayes</span>(</span>
-<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a>        <span class="at">n_samples =</span> <span class="dv">1000</span>,</span>
-<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a>        <span class="at">control =</span> <span class="fu">control_bayes</span>(</span>
-<span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a>            <span class="at">warmup =</span> <span class="dv">500</span>, </span>
-<span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a>            <span class="at">chains =</span> <span class="dv">4</span>, </span>
-<span id="cb7-15"><a href="#cb7-15" tabindex="-1"></a>            <span class="at">thin =</span> <span class="dv">4</span>, </span>
-<span id="cb7-16"><a href="#cb7-16" tabindex="-1"></a>            <span class="at">seed =</span> <span class="dv">413</span></span>
-<span id="cb7-17"><a href="#cb7-17" tabindex="-1"></a>        )</span>
-<span id="cb7-18"><a href="#cb7-18" tabindex="-1"></a>    ),</span>
-<span id="cb7-19"><a href="#cb7-19" tabindex="-1"></a>    <span class="at">quiet =</span> <span class="cn">TRUE</span></span>
-<span id="cb7-20"><a href="#cb7-20" tabindex="-1"></a>)</span>
-<span id="cb7-21"><a href="#cb7-21" tabindex="-1"></a><span class="co">#&gt; recompiling to avoid crashing R session</span></span>
-<span id="cb7-22"><a href="#cb7-22" tabindex="-1"></a>status_imp <span class="ot">&lt;-</span> <span class="fu">impute</span>(status_fit)</span>
-<span id="cb7-23"><a href="#cb7-23" tabindex="-1"></a>status_ana <span class="ot">&lt;-</span> <span class="fu">analyse</span>(</span>
-<span id="cb7-24"><a href="#cb7-24" tabindex="-1"></a>    status_imp,</span>
-<span id="cb7-25"><a href="#cb7-25" tabindex="-1"></a>    <span class="at">fun =</span> binary_logistic,</span>
-<span id="cb7-26"><a href="#cb7-26" tabindex="-1"></a>    <span class="at">vars =</span> <span class="fu">set_vars</span>(),</span>
-<span id="cb7-27"><a href="#cb7-27" tabindex="-1"></a>    <span class="at">visits =</span> <span class="st">&quot;Week 8&quot;</span></span>
-<span id="cb7-28"><a href="#cb7-28" tabindex="-1"></a>)</span>
-<span id="cb7-29"><a href="#cb7-29" tabindex="-1"></a><span class="fu">pool</span>(status_ana)</span>
-<span id="cb7-30"><a href="#cb7-30" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb7-31"><a href="#cb7-31" tabindex="-1"></a><span class="co">#&gt; Pool Object</span></span>
-<span id="cb7-32"><a href="#cb7-32" tabindex="-1"></a><span class="co">#&gt; -----------</span></span>
-<span id="cb7-33"><a href="#cb7-33" tabindex="-1"></a><span class="co">#&gt; Number of Results Combined: 1000</span></span>
-<span id="cb7-34"><a href="#cb7-34" tabindex="-1"></a><span class="co">#&gt; Method: rubin</span></span>
-<span id="cb7-35"><a href="#cb7-35" tabindex="-1"></a><span class="co">#&gt; Rubin df method: barnard-rubin</span></span>
-<span id="cb7-36"><a href="#cb7-36" tabindex="-1"></a><span class="co">#&gt; Confidence Level: 0.95</span></span>
-<span id="cb7-37"><a href="#cb7-37" tabindex="-1"></a><span class="co">#&gt; Alternative: two.sided</span></span>
-<span id="cb7-38"><a href="#cb7-38" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb7-39"><a href="#cb7-39" tabindex="-1"></a><span class="co">#&gt; Results (transformed to the odds ratio scale; original-scale results are in `$pars`):</span></span>
-<span id="cb7-40"><a href="#cb7-40" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb7-41"><a href="#cb7-41" tabindex="-1"></a><span class="co">#&gt;   ======================================================================================================================================</span></span>
-<span id="cb7-42"><a href="#cb7-42" tabindex="-1"></a><span class="co">#&gt;          parameter         est    se     lci    uci   pval   estimate_type  group  group_level_1  group_level_2  contrast_label  visit  </span></span>
-<span id="cb7-43"><a href="#cb7-43" tabindex="-1"></a><span class="co">#&gt;   --------------------------------------------------------------------------------------------------------------------------------------</span></span>
-<span id="cb7-44"><a href="#cb7-44" tabindex="-1"></a><span class="co">#&gt;    log_odds_ratio_Week 8  1.385  0.619  0.577  3.324  0.466    contrast     group     Active         Placebo          &lt;NA&gt;       Week 8 </span></span>
-<span id="cb7-45"><a href="#cb7-45" tabindex="-1"></a><span class="co">#&gt;   --------------------------------------------------------------------------------------------------------------------------------------</span></span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>dat<span class="sc">$</span>off_treatment <span class="ot">&lt;-</span> dat<span class="sc">$</span>ind_ice1</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>ice<span class="sc">$</span>strategy <span class="ot">&lt;-</span> <span class="st">&quot;MAR&quot;</span></span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>status_fit <span class="ot">&lt;-</span> <span class="fu">draws</span>(</span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>    dat, </span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>    <span class="at">data_ice =</span> ice, </span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>    <span class="at">vars =</span> <span class="fu">set_vars</span>(</span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a>        <span class="at">subjid =</span> <span class="st">&quot;id&quot;</span>,</span>
+<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a>        <span class="at">covariates =</span> <span class="fu">c</span>(<span class="st">&quot;group * visit&quot;</span>, <span class="st">&quot;off_treatment&quot;</span>)</span>
+<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a>    ),</span>
+<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a>    <span class="at">outcome =</span> <span class="st">&quot;binary&quot;</span>,</span>
+<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a>    <span class="at">method =</span> <span class="fu">method_bayes</span>(</span>
+<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a>        <span class="at">n_samples =</span> <span class="dv">1000</span>,</span>
+<span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a>        <span class="at">control =</span> <span class="fu">control_bayes</span>(</span>
+<span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a>            <span class="at">warmup =</span> <span class="dv">500</span>, </span>
+<span id="cb7-15"><a href="#cb7-15" tabindex="-1"></a>            <span class="at">chains =</span> <span class="dv">4</span>, </span>
+<span id="cb7-16"><a href="#cb7-16" tabindex="-1"></a>            <span class="at">thin =</span> <span class="dv">4</span>, </span>
+<span id="cb7-17"><a href="#cb7-17" tabindex="-1"></a>            <span class="at">seed =</span> <span class="dv">413</span></span>
+<span id="cb7-18"><a href="#cb7-18" tabindex="-1"></a>        )</span>
+<span id="cb7-19"><a href="#cb7-19" tabindex="-1"></a>    ),</span>
+<span id="cb7-20"><a href="#cb7-20" tabindex="-1"></a>    <span class="at">quiet =</span> <span class="cn">TRUE</span></span>
+<span id="cb7-21"><a href="#cb7-21" tabindex="-1"></a>)</span>
+<span id="cb7-22"><a href="#cb7-22" tabindex="-1"></a><span class="co">#&gt; recompiling to avoid crashing R session</span></span>
+<span id="cb7-23"><a href="#cb7-23" tabindex="-1"></a>status_imp <span class="ot">&lt;-</span> <span class="fu">impute</span>(status_fit)</span>
+<span id="cb7-24"><a href="#cb7-24" tabindex="-1"></a>status_ana <span class="ot">&lt;-</span> <span class="fu">analyse</span>(</span>
+<span id="cb7-25"><a href="#cb7-25" tabindex="-1"></a>    status_imp,</span>
+<span id="cb7-26"><a href="#cb7-26" tabindex="-1"></a>    <span class="at">fun =</span> binary_logistic,</span>
+<span id="cb7-27"><a href="#cb7-27" tabindex="-1"></a>    <span class="at">vars =</span> <span class="fu">set_vars</span>(<span class="at">subjid =</span> <span class="st">&quot;id&quot;</span>),</span>
+<span id="cb7-28"><a href="#cb7-28" tabindex="-1"></a>    <span class="at">visits =</span> <span class="st">&quot;Week 8&quot;</span></span>
+<span id="cb7-29"><a href="#cb7-29" tabindex="-1"></a>)</span>
+<span id="cb7-30"><a href="#cb7-30" tabindex="-1"></a><span class="fu">pool</span>(status_ana)</span>
+<span id="cb7-31"><a href="#cb7-31" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb7-32"><a href="#cb7-32" tabindex="-1"></a><span class="co">#&gt; Pool Object</span></span>
+<span id="cb7-33"><a href="#cb7-33" tabindex="-1"></a><span class="co">#&gt; -----------</span></span>
+<span id="cb7-34"><a href="#cb7-34" tabindex="-1"></a><span class="co">#&gt; Number of Results Combined: 1000</span></span>
+<span id="cb7-35"><a href="#cb7-35" tabindex="-1"></a><span class="co">#&gt; Method: rubin</span></span>
+<span id="cb7-36"><a href="#cb7-36" tabindex="-1"></a><span class="co">#&gt; Rubin df method: barnard-rubin</span></span>
+<span id="cb7-37"><a href="#cb7-37" tabindex="-1"></a><span class="co">#&gt; Confidence Level: 0.95</span></span>
+<span id="cb7-38"><a href="#cb7-38" tabindex="-1"></a><span class="co">#&gt; Alternative: two.sided</span></span>
+<span id="cb7-39"><a href="#cb7-39" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb7-40"><a href="#cb7-40" tabindex="-1"></a><span class="co">#&gt; Results (transformed to the odds ratio scale; original-scale results are in `$pars`):</span></span>
+<span id="cb7-41"><a href="#cb7-41" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb7-42"><a href="#cb7-42" tabindex="-1"></a><span class="co">#&gt;   ======================================================================================================================================</span></span>
+<span id="cb7-43"><a href="#cb7-43" tabindex="-1"></a><span class="co">#&gt;          parameter         est    se     lci    uci   pval   estimate_type  group  group_level_1  group_level_2  contrast_label  visit  </span></span>
+<span id="cb7-44"><a href="#cb7-44" tabindex="-1"></a><span class="co">#&gt;   --------------------------------------------------------------------------------------------------------------------------------------</span></span>
+<span id="cb7-45"><a href="#cb7-45" tabindex="-1"></a><span class="co">#&gt;    log_odds_ratio_Week 8  1.559  0.656  0.683  3.558  0.292    contrast     group     Active         Placebo          &lt;NA&gt;       Week 8 </span></span>
+<span id="cb7-46"><a href="#cb7-46" tabindex="-1"></a><span class="co">#&gt;   --------------------------------------------------------------------------------------------------------------------------------------</span></span></code></pre></div>
 <p>We see that the result is relatively close to the analysis that
 ignored off-treatment status. Note that many different off-treatment
 models are possible, and the choice of model can influence the imputed

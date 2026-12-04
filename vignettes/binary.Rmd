@@ -33,46 +33,52 @@ Let's simulate the trial data accordingly:
 library(rbmi)
 
 set.seed(195)
-visits <- c("Week 2", "Week 4", "Week 8")
-dat <- expand.grid(
-    subjid = factor(seq_len(100)),
-    visit = factor(visits, levels = visits)
+sigma <- 0.5^abs(outer(0:3, 0:3, "-"))
+pars_c <- set_simul_pars(
+    mu = qnorm(c(0.3, 0.4, 0.45, 0.5)),
+    sigma = sigma,
+    n = 60,
+    prob_ice1 = c(0, 0.35, 0),
+    prob_post_ice1_dropout = 0.25,
+    prob_miss = 0.1
 )
-id <- as.integer(dat$subjid)
-dat$group <- factor(ifelse(id <= 50, "Active", "Placebo"), levels = c("Placebo", "Active"))
-subject_effect <- rnorm(100, sd = 0.5)
-eta <- -0.7 + 0.25 * as.integer(dat$visit) +
-    0.5 * (dat$group == "Active") + subject_effect[id]
-dat$outcome <- rbinom(nrow(dat), 1, pnorm(eta))
+pars_t <- pars_c
+pars_t$mu <- qnorm(c(0.3, 0.5, 0.6, 0.75))
+dat <- simulate_binary_data(pars_c, pars_t, post_ice1_traj = "CIR")
+levels(dat$group) <- c("Placebo", "Active")
+levels(dat$visit) <- c("Baseline", "Week 2", "Week 4", "Week 8")
 
-discontinued <- c(1:10, 51:60)
-dat$outcome[id %in% discontinued & dat$visit == "Week 8"] <- NA_integer_
+affected <- dat[dat$ind_ice1 == 1, c("id", "visit", "group")]
+first_affected <- affected[!duplicated(affected$id), ]
 ice <- data.frame(
-    subjid = as.character(discontinued),
-    visit = "Week 4",
-    strategy = "CIR"
+    id = first_affected$id,
+    visit = first_affected$visit,
+    strategy = ifelse(first_affected$group == "Active", "CIR", "MAR")
 )
+
+dat <- droplevels(dat[dat$visit != "Baseline", ])
 ```
 
-Here we assume that subjects who discontinued treatment have done so before
-Week 4. Therefore Week 4 is the first visit potentially affected by the intercurrent event,
-and we enter it accordingly in the `ice` data set.
-However, the Week 4 response is still collected for each subject who discontinued.
-CIR masks those Week 4 responses when fitting the
-model. Imputation conditions on them and retains them in the completed
-datasets. Subjects without an ICE record use MAR automatically.
+The simulation uses `qnorm()` to specify the no-ICE response probabilities on
+the latent scale. It allows treatment discontinuation between Week 2 and Week 4.
+The `ice` data frame records each affected subject's first visit with
+`ind_ice1 == 1`, including when the response is observed. Some subjects have
+observed responses after discontinuation and others drop out at Week 4.
+For the active arm, CIR masks observed post-discontinuation responses when
+fitting the model and conditions on them during imputation. The placebo arm
+uses MAR. The model uses the three follow-up visits.
 
 ## Draw model parameters
 
 Use `method_bayes()` and `outcome = "binary"` to fit the multivariate probit
 model. By default, only the main effects of visit and treatment are included.
-We include the interaction between visit and treatment as a covariate in order
-to use a saturated arm-by-visit model.
+We include the interaction between visit and treatment to estimate a separate
+intercept for each arm and visit.
 The model uses a common latent correlation matrix with `same_cov = TRUE`.
 
 ```{r fit}
 vars <- set_vars(
-    subjid = "subjid",
+    subjid = "id",
     visit = "visit",
     group = "group",
     outcome = "outcome",
@@ -143,7 +149,7 @@ mean bias reduction.
 results <- analyse(
     imp, 
     fun = binary_logistic, 
-    vars = set_vars(),
+    vars = set_vars(subjid = "id"),
     visits = "Week 8"
 )
 pooled <- pool(results)
@@ -170,14 +176,15 @@ strategy to MAR and include treatment status as a predictor. We supply the
 status at every scheduled visit, including rows with missing outcomes.
 
 ```{r status}
-dat$off_treatment <- as.integer(
-    dat$subjid %in% ice$subjid & dat$visit %in% c("Week 4", "Week 8")
-)
+dat$off_treatment <- dat$ind_ice1
 ice$strategy <- "MAR"
 status_fit <- draws(
     dat, 
     data_ice = ice, 
-    vars = set_vars(covariates = c("group * visit", "off_treatment")),
+    vars = set_vars(
+        subjid = "id",
+        covariates = c("group * visit", "off_treatment")
+    ),
     outcome = "binary",
     method = method_bayes(
         n_samples = 1000,
@@ -194,7 +201,7 @@ status_imp <- impute(status_fit)
 status_ana <- analyse(
     status_imp,
     fun = binary_logistic,
-    vars = set_vars(),
+    vars = set_vars(subjid = "id"),
     visits = "Week 8"
 )
 pool(status_ana)

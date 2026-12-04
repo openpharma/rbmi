@@ -4,6 +4,8 @@
 
 * `draws(outcome = "binary", method = method_bayes())` supports longitudinal binary outcomes with multivariate probit modelling. Use `impute()` for MAR or reference-based imputation and `binary_logistic()` with `analyse()` and `pool()` to report odds ratios from maximum-likelihood or Firth logistic regression.
 
+* `simulate_binary_data()` simulates longitudinal binary outcomes, intercurrent events, and missingness in two-arm trials using latent Gaussian trajectories.
+
 * Count outcomes with negative multinomial regression imputation models are now supported. Please see the new counts outcomes vignette, as well as the corresponding new statistical specifications for count outcomes vignette, for an introduction. In addition to new S3 methods and new arguments for existing functions, the analysis function `neg_bin_regression()` conducting negative binomial regression analysis, the simulation function `simulate_count_data()`, as well as the data wrangling function `split_time()` to support more complex time period patterns, have been added. Controlled count imputation strategies are defined with `count_strategy()` and collected with `get_count_strategies()`.
 
 * `draws()` has a new `outcome` argument. By default the outcome type is determined from `vars`: count outcomes are specified with `set_vars(period = , duration = )`.
@@ -15,6 +17,8 @@
 * `analyse()` now collects warnings from any analysis function and reports one summary listing each distinct message and the number of affected imputed datasets, including when running in parallel. Messages are retained in the `rbmi_warnings` attribute of each affected result in `$results`. This avoids repeated warnings.
 
 ## Bug Fixes
+
+* `simulate_data()` now supports trials with baseline and a single follow-up visit.
 
 * Bayesian controls now default to `init = "auto"`, preserving the existing model-specific defaults. Count models honour custom Stan initial values and reject explicit `init = "mmrm"`. Draws print the resolved initialisation setting.
 

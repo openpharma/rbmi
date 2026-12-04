@@ -2625,8 +2625,7 @@ Use it in the [binary vignette's simulated trial](../vignettes/binary.Rmd), with
 both observed and missing post-ICE1 responses. Show how to build `data_ice`
 from each subject's first visit with `ind_ice1 == 1`, even when the outcome is
 observed there. Map the returned `id` column with `set_vars(subjid = "id")`
-and show how to use visit `0` as a baseline covariate by excluding its row
-from the modeled responses and including `outcome_bl` in `covariates`.
+and subset the trial data to the follow-up visits for both vignette models.
 Regenerate the help page and the vignette's prebuilt HTML and add a NEWS entry.
 
 ### Remaining questions
