@@ -2628,6 +2628,41 @@ observed there. Map the returned `id` column with `set_vars(subjid = "id")`
 and subset the trial data to the follow-up visits for both vignette models.
 Regenerate the help page and the vignette's prebuilt HTML and add a NEWS entry.
 
+### 10. Expose `lkj_eta` for binary and unstructured continuous models
+
+With many visits and increasing missingness, fewer subjects contribute
+observations at both visits in each pair. This leaves the correlations among
+the latent probit responses $Z$ weakly identified. An LKJ shape parameter
+greater than 1 concentrates prior mass toward the identity correlation matrix,
+shrinking poorly informed correlations toward zero. Expose the same parameter
+for the unstructured continuous model to allow comparable regularization of
+its visit correlations.
+
+Append `lkj_eta = NULL` to `method_bayes()`. Accept a single finite, strictly
+positive numeric value and resolve an omitted value to 1 wherever the model
+uses an LKJ prior. This preserves the current uniform prior over correlation
+matrices. Binary fits use LKJ with `covariance = "us"` for either setting of
+`prior_cov`. Continuous fits use `lkj_eta` with `covariance = "us"` and
+`prior_cov = "lkj"`. Reject an explicit value for count fits and for continuous
+fits that use another covariance prior or structure. Apply the same shape
+parameter to each correlation matrix, whether shared across arms or fitted
+separately. [R/methods.R](../R/methods.R) · [R/draws.R](../R/draws.R)
+
+Pass the resolved value through the binary Stan data in place of the hard-coded
+1. Add it to the continuous Stan data for the unstructured LKJ model and use
+it in `lkj_corr_cholesky()` in place of `1.0`. Retain the existing marginal
+variance prior in the continuous model. Update the Stan code snapshots and
+document both uses in `method_bayes()` and the Statistical Specifications
+vignette. [R/mcmc_binary.R](../R/mcmc_binary.R) · [R/mcmc.R](../R/mcmc.R) ·
+[Continuous LKJ prior](../inst/stan/covariance_priors/us_lkj.stan)
+
+Test default and explicit values in both Stan data paths, including shared and
+arm-specific correlations, and cover invalid values and incompatible models.
+In a simulation with many visits and increasing missingness, compare `lkj_eta = 1`
+with values greater than 1. Use the known correlations to assess estimation
+error and check how the prior affects sampler diagnostics and pooled treatment
+effect estimates.
+
 ### Remaining questions
 
 - Which structured correlation models are worth supporting as alternatives
