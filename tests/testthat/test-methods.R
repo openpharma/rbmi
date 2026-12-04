@@ -55,6 +55,38 @@ test_that("draws rejects a coefficient prior SD for non-binary outcomes", {
     )
 })
 
+test_that("method_bayes accepts a positive finite LKJ shape parameter", {
+    expect_null(method_bayes()$lkj_eta)
+    expect_identical(method_bayes(lkj_eta = 0.5)$lkj_eta, 0.5)
+    for (eta in list(-1, 0, NA_real_, NaN, Inf, numeric(), c(1, 2), "4")) {
+        expect_error(method_bayes(lkj_eta = eta), "positive finite number")
+    }
+})
+
+test_that("draws rejects an explicit LKJ shape parameter for models without LKJ", {
+    for (covariance in c("us", "ar1")) {
+        expect_error(
+            draws(
+                NULL,
+                vars = set_vars(),
+                method = method_bayes(covariance = covariance, lkj_eta = 1)
+            ),
+            "`lkj_eta` requires",
+            fixed = TRUE
+        )
+    }
+    expect_error(
+        draws(
+            NULL,
+            vars = set_vars(period = "period", duration = "duration"),
+            method = method_bayes(lkj_eta = 4),
+            outcome = "count"
+        ),
+        "`lkj_eta` requires",
+        fixed = TRUE
+    )
+})
+
 test_that("draws rejects non-default covariance settings for count outcomes", {
     vars <- set_vars(period = "period", duration = "duration")
 

@@ -93,6 +93,26 @@ test_that("an additive binary model can use a flat prior with a missing cell", {
     )
 })
 
+test_that("binary Stan data carries the LKJ shape for shared and separate matrices", {
+    dat <- binary_trial()
+    prepared <- prepare_binary_trial(dat, NULL, set_vars())
+    fitted <- extract_data_mnar_as_na(prepared$data)
+    for (same_cov in c(TRUE, FALSE)) {
+        for (eta in list(NULL, 4)) {
+            stan <- prepare_stan_data_binary(
+                prepared$design,
+                fitted$subjid,
+                fitted$visit,
+                fitted$outcome,
+                fitted$group,
+                method_bayes(same_cov = same_cov, prior_beta_sd = 2, lkj_eta = eta)
+            )
+            expect_equal(stan$G, if (same_cov) 1 else 2)
+            expect_identical(stan$lkj_eta, if (is.null(eta)) 1 else eta)
+        }
+    }
+})
+
 test_that("flat binary priors reject complete and quasi-complete separation", {
     design <- cbind(1, c(-1, 0, 0, 1))
     expect_error(check_binary_flat_prior(design, c(0, 0, 0, 1)), "separation")

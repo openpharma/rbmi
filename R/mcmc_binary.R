@@ -116,7 +116,7 @@ prepare_stan_data_binary <- function(
             length(blocks)
         ),
         beta_sd = beta_sd,
-        lkj_eta = 1
+        lkj_eta = if (is.null(method$lkj_eta)) 1 else method$lkj_eta
     )
 }
 

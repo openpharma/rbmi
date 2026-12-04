@@ -346,6 +346,8 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 scheduled visits and intercurrent events</a></li>
 <li><a href="#draw-model-parameters" id="toc-draw-model-parameters">Draw
 model parameters</a></li>
+<li><a href="#troubleshoot-convergence-with-many-visits-or-high-missingness" id="toc-troubleshoot-convergence-with-many-visits-or-high-missingness">Troubleshoot
+convergence with many visits or high missingness</a></li>
 <li><a href="#impute" id="toc-impute">Impute</a></li>
 <li><a href="#analyse-and-pool" id="toc-analyse-and-pool">Analyse and
 pool</a></li>
@@ -475,7 +477,7 @@ visit. The model uses a common latent correlation matrix with
 <span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="co">#&gt; rho[1,2]  0.33    0.00 0.16 -0.01  0.22  0.34  0.45  0.64  1107 1.00</span></span>
 <span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a><span class="co">#&gt; rho[1,3]  0.40    0.00 0.16  0.08  0.29  0.40  0.51  0.68  1023 1.00</span></span>
 <span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a><span class="co">#&gt; Samples were drawn using NUTS(diag_e) at Fri Dec  4 09:47:23 2026.</span></span>
+<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a><span class="co">#&gt; Samples were drawn using NUTS(diag_e) at Fri Dec  4 12:21:16 2026.</span></span>
 <span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a><span class="co">#&gt; For each parameter, n_eff is a crude measure of effective sample size,</span></span>
 <span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a><span class="co">#&gt; and Rhat is the potential scale reduction factor on split chains (at </span></span>
 <span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a><span class="co">#&gt; convergence, Rhat=1).</span></span>
@@ -489,9 +491,81 @@ visit. The model uses a common latent correlation matrix with
 <span id="cb3-28"><a href="#cb3-28" tabindex="-1"></a><span class="co">#&gt; </span></span>
 <span id="cb3-29"><a href="#cb3-29" tabindex="-1"></a><span class="co">#&gt; Energy:</span></span>
 <span id="cb3-30"><a href="#cb3-30" tabindex="-1"></a><span class="co">#&gt; E-BFMI indicated no pathological behavior.</span></span></code></pre></div>
-<p>It looks all great here. If there was any problems, we could try to
-help the convergence by activating a two-step MCMC procedure via
-<code>control_bayes(..., two_step = TRUE)</code>.</p>
+</div>
+<div id="troubleshoot-convergence-with-many-visits-or-high-missingness" class="section level2">
+<h2>Troubleshoot convergence with many visits or high missingness</h2>
+<p>An unstructured model estimates a latent correlation for every pair
+of visits. With heavy missingness, especially late in follow-up, few
+subjects may have responses at both visits in a pair. Check how much
+observed data supports each visit and visit pair after applying the ICE
+strategies. Before imputation, inspect trace plots, R-hat, bulk and tail
+effective sample sizes (ESS), divergences, and maximum treedepth hits
+for the fitted model.</p>
+<ul>
+<li><strong><code>init_r</code> in <code>control_bayes()</code></strong>
+sets the radius for random initialization on Stan’s unconstrained scale.
+Try a smaller radius such as <code>init_r = 0.1</code> if chains get
+stuck near the start. This gives distinct starting correlation matrices
+close to the identity and can help avoid nearly singular starts.</li>
+<li><strong><code>lkj_eta</code> in <code>method_bayes()</code></strong>
+controls the prior on latent correlations. The default is 1. Values
+above 1 shrink correlations toward zero and can improve sampling when
+correlations are weakly informed. This changes the posterior. Compare
+plausible values and check sensitivity of the pooled treatment effect,
+especially when sizeable correlations are expected.</li>
+<li><strong><code>prior_beta_sd</code> in
+<code>method_bayes()</code></strong> sets the standard deviation of
+independent, mean-zero normal priors on the probit coefficients. A
+proper prior regularizes sparse or separated arm-by-visit cells. Choose
+the scale with the covariate scales and contrast coding in mind.</li>
+<li><strong><code>same_cov</code> in
+<code>method_bayes()</code></strong> shares one correlation matrix
+across arms when <code>TRUE</code>. This uses observations from both
+arms to estimate the same correlations. Use it when a common correlation
+structure is plausible.</li>
+<li><strong><code>warmup</code> in <code>control_bayes()</code></strong>
+sets the number of iterations per chain used to adapt the sampler before
+saving draws. Try more warmup if adaptation appears inadequate and
+recheck the resulting chains.</li>
+<li><strong><code>chains</code> in <code>control_bayes()</code></strong>
+sets the number of independent chains. Use four when practical so that
+R-hat and trace plots can reveal differences between chains.</li>
+<li><strong><code>adapt_delta</code></strong> sets Stan’s target
+acceptance rate. Pass it via
+<code>control_bayes(control = list(adapt_delta = 0.95))</code>. Raising
+it generally reduces the step size and can reduce divergences at the
+cost of more computation per transition.</li>
+<li><strong><code>max_treedepth</code></strong> caps the length of each
+Stan trajectory. Pass it via
+<code>control_bayes(control = list(max_treedepth = 12))</code>.
+Increasing it can help if otherwise well-mixing chains frequently reach
+the cap. When chains are stuck, inspect initialization and adaptation
+first.</li>
+<li><strong><code>n_samples</code> in
+<code>method_bayes()</code></strong> sets the total number of retained
+draws across chains. Increase it when the chains mix well but ESS is too
+low for the precision needed.</li>
+<li><strong><code>thin</code> in <code>control_bayes()</code></strong>
+saves every <code>thin</code>-th post-warmup draw. At fixed
+<code>n_samples</code>, <code>thin = 2</code> runs twice as many
+post-warmup transitions and may increase ESS per retained draw. Start
+with <code>thin = 1</code> when storage and the number of imputations
+permit. For a fixed number of transitions, retaining every draw
+generally gives higher ESS than thinning.</li>
+<li><strong><code>two_step</code> in
+<code>control_bayes()</code></strong> optionally restarts the adapted
+chains with a common capped step size and unit metric. If you try it,
+compare diagnostics and runtime with the default sampler before using
+its draws.</li>
+</ul>
+<p>In a simulated two-arm trial with 12 follow-up visits and missingness
+rising from 5% to 90%, changing <code>lkj_eta</code> to 10 with the
+original initialization still left chains stuck. With
+<code>init_r = 0.1</code>, <code>lkj_eta = 4</code> gave zero
+divergences and zero treedepth hits. Keeping 4,000 draws and increasing
+<code>thin</code> from 1 to 2 improved ESS for two visit 1 coefficients.
+Check the diagnostics again for each dataset and prior you use. <a href="https://mc-stan.org/docs/reference-manual/analysis.html">Stan’s
+guide to R-hat, ESS and thinning</a></p>
 </div>
 <div id="impute" class="section level2">
 <h2>Impute</h2>
@@ -601,31 +675,30 @@ missing outcomes.</p>
 <span id="cb7-19"><a href="#cb7-19" tabindex="-1"></a>    ),</span>
 <span id="cb7-20"><a href="#cb7-20" tabindex="-1"></a>    <span class="at">quiet =</span> <span class="cn">TRUE</span></span>
 <span id="cb7-21"><a href="#cb7-21" tabindex="-1"></a>)</span>
-<span id="cb7-22"><a href="#cb7-22" tabindex="-1"></a><span class="co">#&gt; recompiling to avoid crashing R session</span></span>
-<span id="cb7-23"><a href="#cb7-23" tabindex="-1"></a>status_imp <span class="ot">&lt;-</span> <span class="fu">impute</span>(status_fit)</span>
-<span id="cb7-24"><a href="#cb7-24" tabindex="-1"></a>status_ana <span class="ot">&lt;-</span> <span class="fu">analyse</span>(</span>
-<span id="cb7-25"><a href="#cb7-25" tabindex="-1"></a>    status_imp,</span>
-<span id="cb7-26"><a href="#cb7-26" tabindex="-1"></a>    <span class="at">fun =</span> binary_logistic,</span>
-<span id="cb7-27"><a href="#cb7-27" tabindex="-1"></a>    <span class="at">vars =</span> <span class="fu">set_vars</span>(<span class="at">subjid =</span> <span class="st">&quot;id&quot;</span>),</span>
-<span id="cb7-28"><a href="#cb7-28" tabindex="-1"></a>    <span class="at">visits =</span> <span class="st">&quot;Week 8&quot;</span></span>
-<span id="cb7-29"><a href="#cb7-29" tabindex="-1"></a>)</span>
-<span id="cb7-30"><a href="#cb7-30" tabindex="-1"></a><span class="fu">pool</span>(status_ana)</span>
-<span id="cb7-31"><a href="#cb7-31" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb7-32"><a href="#cb7-32" tabindex="-1"></a><span class="co">#&gt; Pool Object</span></span>
-<span id="cb7-33"><a href="#cb7-33" tabindex="-1"></a><span class="co">#&gt; -----------</span></span>
-<span id="cb7-34"><a href="#cb7-34" tabindex="-1"></a><span class="co">#&gt; Number of Results Combined: 1000</span></span>
-<span id="cb7-35"><a href="#cb7-35" tabindex="-1"></a><span class="co">#&gt; Method: rubin</span></span>
-<span id="cb7-36"><a href="#cb7-36" tabindex="-1"></a><span class="co">#&gt; Rubin df method: barnard-rubin</span></span>
-<span id="cb7-37"><a href="#cb7-37" tabindex="-1"></a><span class="co">#&gt; Confidence Level: 0.95</span></span>
-<span id="cb7-38"><a href="#cb7-38" tabindex="-1"></a><span class="co">#&gt; Alternative: two.sided</span></span>
-<span id="cb7-39"><a href="#cb7-39" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb7-40"><a href="#cb7-40" tabindex="-1"></a><span class="co">#&gt; Results (transformed to the odds ratio scale; original-scale results are in `$pars`):</span></span>
-<span id="cb7-41"><a href="#cb7-41" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb7-42"><a href="#cb7-42" tabindex="-1"></a><span class="co">#&gt;   ======================================================================================================================================</span></span>
-<span id="cb7-43"><a href="#cb7-43" tabindex="-1"></a><span class="co">#&gt;          parameter         est    se     lci    uci   pval   estimate_type  group  group_level_1  group_level_2  contrast_label  visit  </span></span>
-<span id="cb7-44"><a href="#cb7-44" tabindex="-1"></a><span class="co">#&gt;   --------------------------------------------------------------------------------------------------------------------------------------</span></span>
-<span id="cb7-45"><a href="#cb7-45" tabindex="-1"></a><span class="co">#&gt;    log_odds_ratio_Week 8  1.559  0.656  0.683  3.558  0.292    contrast     group     Active         Placebo          &lt;NA&gt;       Week 8 </span></span>
-<span id="cb7-46"><a href="#cb7-46" tabindex="-1"></a><span class="co">#&gt;   --------------------------------------------------------------------------------------------------------------------------------------</span></span></code></pre></div>
+<span id="cb7-22"><a href="#cb7-22" tabindex="-1"></a>status_imp <span class="ot">&lt;-</span> <span class="fu">impute</span>(status_fit)</span>
+<span id="cb7-23"><a href="#cb7-23" tabindex="-1"></a>status_ana <span class="ot">&lt;-</span> <span class="fu">analyse</span>(</span>
+<span id="cb7-24"><a href="#cb7-24" tabindex="-1"></a>    status_imp,</span>
+<span id="cb7-25"><a href="#cb7-25" tabindex="-1"></a>    <span class="at">fun =</span> binary_logistic,</span>
+<span id="cb7-26"><a href="#cb7-26" tabindex="-1"></a>    <span class="at">vars =</span> <span class="fu">set_vars</span>(<span class="at">subjid =</span> <span class="st">&quot;id&quot;</span>),</span>
+<span id="cb7-27"><a href="#cb7-27" tabindex="-1"></a>    <span class="at">visits =</span> <span class="st">&quot;Week 8&quot;</span></span>
+<span id="cb7-28"><a href="#cb7-28" tabindex="-1"></a>)</span>
+<span id="cb7-29"><a href="#cb7-29" tabindex="-1"></a><span class="fu">pool</span>(status_ana)</span>
+<span id="cb7-30"><a href="#cb7-30" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb7-31"><a href="#cb7-31" tabindex="-1"></a><span class="co">#&gt; Pool Object</span></span>
+<span id="cb7-32"><a href="#cb7-32" tabindex="-1"></a><span class="co">#&gt; -----------</span></span>
+<span id="cb7-33"><a href="#cb7-33" tabindex="-1"></a><span class="co">#&gt; Number of Results Combined: 1000</span></span>
+<span id="cb7-34"><a href="#cb7-34" tabindex="-1"></a><span class="co">#&gt; Method: rubin</span></span>
+<span id="cb7-35"><a href="#cb7-35" tabindex="-1"></a><span class="co">#&gt; Rubin df method: barnard-rubin</span></span>
+<span id="cb7-36"><a href="#cb7-36" tabindex="-1"></a><span class="co">#&gt; Confidence Level: 0.95</span></span>
+<span id="cb7-37"><a href="#cb7-37" tabindex="-1"></a><span class="co">#&gt; Alternative: two.sided</span></span>
+<span id="cb7-38"><a href="#cb7-38" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb7-39"><a href="#cb7-39" tabindex="-1"></a><span class="co">#&gt; Results (transformed to the odds ratio scale; original-scale results are in `$pars`):</span></span>
+<span id="cb7-40"><a href="#cb7-40" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb7-41"><a href="#cb7-41" tabindex="-1"></a><span class="co">#&gt;   ======================================================================================================================================</span></span>
+<span id="cb7-42"><a href="#cb7-42" tabindex="-1"></a><span class="co">#&gt;          parameter         est    se     lci    uci   pval   estimate_type  group  group_level_1  group_level_2  contrast_label  visit  </span></span>
+<span id="cb7-43"><a href="#cb7-43" tabindex="-1"></a><span class="co">#&gt;   --------------------------------------------------------------------------------------------------------------------------------------</span></span>
+<span id="cb7-44"><a href="#cb7-44" tabindex="-1"></a><span class="co">#&gt;    log_odds_ratio_Week 8  1.559  0.656  0.683  3.558  0.292    contrast     group     Active         Placebo          &lt;NA&gt;       Week 8 </span></span>
+<span id="cb7-45"><a href="#cb7-45" tabindex="-1"></a><span class="co">#&gt;   --------------------------------------------------------------------------------------------------------------------------------------</span></span></code></pre></div>
 <p>We see that the result is relatively close to the analysis that
 ignored off-treatment status. Note that many different off-treatment
 models are possible, and the choice of model can influence the imputed

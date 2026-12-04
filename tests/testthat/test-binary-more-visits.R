@@ -29,12 +29,15 @@ test_that("binary sampler diagnostics are available with 12 follow-up visits and
         method = method_bayes(
             same_cov = TRUE,
             prior_beta_sd = 2,
+            lkj_eta = 4,
             n_samples = chains * draws_per_chain,
             control = control_bayes(
                 warmup = 1000,
                 chains = chains,
                 cores = chains,
-                thin = 1,
+                thin = 2,
+                # Start with distinct correlation matrices near the identity.
+                init_r = 0.1,
                 seed = 12091
             )
         ),

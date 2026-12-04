@@ -333,9 +333,14 @@ indicator can also enter the design as a visit-level predictor.</p>
 </div>
 <div id="priors" class="section level3" number="2.2">
 <h3><span class="header-section-number">2.2</span> Priors</h3>
-<p>Each unstructured correlation matrix <span class="math inline">\(\Omega_a\)</span> by default has an independent LKJ(1) prior.
-<code>same_cov = TRUE</code> shares one such matrix across arms. An omitted
-<code>prior_beta_sd</code> uses a flat coefficient prior and requires a full-rank design
+<p>Each unstructured correlation matrix <span class="math inline">\(\Omega_a\)</span> has an independent LKJ prior
+with density proportional to <span class="math inline">\(\det(\Omega_a)^{\eta - 1}\)</span>. Set the shape <span class="math inline">\(\eta &gt; 0\)</span>
+with <code>method_bayes(lkj_eta = ...)</code>. The default uses <span class="math inline">\(\eta = 1\)</span>, which is
+uniform over correlation matrices. Values above 1 concentrate the prior
+toward the identity matrix. With <code>same_cov = TRUE</code>, the arms share one
+matrix. Separate matrices use the same <span class="math inline">\(\eta\)</span>. Both settings of <code>prior_cov</code>
+use LKJ for binary outcomes.</p>
+<p>An omitted <code>prior_beta_sd</code> uses a flat coefficient prior and requires a full-rank design
 with neither complete nor quasi-complete separation among fitted observations.
 A positive <code>prior_beta_sd</code> specifies the standard deviation of independent,
 mean-zero normal priors. Each visit requires at least one observed

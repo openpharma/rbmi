@@ -25,13 +25,19 @@
 #'   design with neither complete nor quasi-complete separation. Continuous
 #'   and count outcomes don't use `prior_beta_sd` and therefore it should not
 #'   be specified by the user. Binary models
-#'   require `covariance = "us"` and use an LKJ(1) correlation prior for both
+#'   require `covariance = "us"` and use an LKJ correlation prior for both
 #'   settings of `prior_cov`.
 #' @param prior_cov a character string that specifies the prior used for the covariance model
 #' parameters. Must be one of `"default"` (default) or `"lkj"` (for the unstructured covariance
 #' model). Count outcomes require the default `prior_cov = "default"` because
 #' it is not used.
 #' See the Statistical Specifications vignette for details.
+#' @param lkj_eta Positive finite shape parameter for the LKJ correlation prior.
+#'   The default `NULL` uses 1 wherever the model uses LKJ. At 1, the prior is
+#'   uniform over correlation matrices. Values above 1 concentrate the prior
+#'   toward zero correlations. Applies to binary outcomes and to continuous
+#'   outcomes with `covariance = "us"` and `prior_cov = "lkj"`. With separate
+#'   matrices by arm, each matrix uses the same shape parameter.
 #'
 #' @param control a list which specifies further lower level details of the computations.
 #' Currently only used by `method_bayes()`, please see [control_bayes()] for details and
@@ -153,7 +159,8 @@ method_bayes <- function(
     control = control_bayes(),
     burn_in = NULL,
     burn_between = NULL,
-    prior_beta_sd = NULL
+    prior_beta_sd = NULL,
+    lkj_eta = NULL
 ) {
     assertthat::assert_that(
         is.null(burn_in) && is.null(burn_between),
@@ -189,6 +196,16 @@ method_bayes <- function(
             msg = "`prior_beta_sd` must be a positive finite number."
         )
         x$prior_beta_sd <- prior_beta_sd
+    }
+    if (!is.null(lkj_eta)) {
+        assert_that(
+            is.numeric(lkj_eta) &&
+                length(lkj_eta) == 1L &&
+                is.finite(lkj_eta) &&
+                lkj_eta > 0,
+            msg = "`lkj_eta` must be a positive finite number."
+        )
+        x$lkj_eta <- lkj_eta
     }
     return(as_class(x, c("method", "bayes")))
 }

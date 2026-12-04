@@ -321,6 +321,16 @@ validate_method_choices <- function(method, outcome) {
         outcome == "binary" || is.null(method$prior_beta_sd),
         msg = "`prior_beta_sd` applies to binary outcomes only."
     )
+    assert_that(
+        is.null(method$lkj_eta) ||
+            (identical(method$covariance, "us") &&
+                (outcome == "binary" ||
+                    (outcome == "continuous" && identical(method$prior_cov, "lkj")))),
+        msg = paste(
+            '`lkj_eta` requires `covariance = "us"` for binary outcomes or',
+            '`covariance = "us"` and `prior_cov = "lkj"` for continuous outcomes.'
+        )
+    )
 
     if (outcome == "count") {
         assert_that(

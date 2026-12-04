@@ -765,6 +765,19 @@ test_that("prepare_prior_params gives one row of correlations per group with two
     }
 })
 
+test_that("continuous Stan data carries the LKJ shape for shared and separate matrices", {
+    sigma <- list(diag(2), 2 * diag(2))
+    for (same_cov in c(TRUE, FALSE)) {
+        for (eta in list(NULL, 4)) {
+            stan <- prepare_prior_params(list(), "us", "lkj", list(sigma = sigma), same_cov, eta)
+            expect_identical(stan$lkj_eta, if (is.null(eta)) 1 else eta)
+            expect_identical(stan$Sigma_par, if (same_cov) sigma[1L] else sigma)
+        }
+    }
+    stan <- prepare_prior_params(list(), "us", "default", list(sigma = sigma), TRUE)
+    expect_false("lkj_eta" %in% names(stan))
+})
+
 test_that("prepare_prior_params works for AR1", {
     skip_if_not(is_extended_test())
 

@@ -16,7 +16,8 @@ method_bayes(
   control = control_bayes(),
   burn_in = NULL,
   burn_between = NULL,
-  prior_beta_sd = NULL
+  prior_beta_sd = NULL,
+  lkj_eta = NULL
 )
 
 method_approxbayes(
@@ -83,8 +84,15 @@ The default \code{NULL} selects flat priors and requires a full-rank fitted
 design with neither complete nor quasi-complete separation. Continuous
 and count outcomes don't use \code{prior_beta_sd} and therefore it should not
 be specified by the user. Binary models
-require \code{covariance = "us"} and use an LKJ(1) correlation prior for both
+require \code{covariance = "us"} and use an LKJ correlation prior for both
 settings of \code{prior_cov}.}
+
+\item{lkj_eta}{Positive finite shape parameter for the LKJ correlation prior.
+The default \code{NULL} uses 1 wherever the model uses LKJ. At 1, the prior is
+uniform over correlation matrices. Values above 1 concentrate the prior
+toward zero correlations. Applies to binary outcomes and to continuous
+outcomes with \code{covariance = "us"} and \code{prior_cov = "lkj"}. With separate
+matrices by arm, each matrix uses the same shape parameter.}
 
 \item{threshold}{a numeric between 0 and 1, specifies the proportion of bootstrap
 datasets that can fail to produce valid samples before an error is thrown.

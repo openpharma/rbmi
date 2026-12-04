@@ -46,6 +46,7 @@ adjust_dimensions <- function(same_cov, param_list) {
 #' @param mmrm_initial A list containing the initial MMRM fit results, which includes
 #'   the relevant frequentist estimates.
 #' @param same_cov A logical indicating whether to use the same covariance structure for all groups.
+#' @param lkj_eta A positive shape parameter for the LKJ prior, if specified.
 #' @return Modified `stan_data` with prior parameters added.
 #'
 #' @keywords internal
@@ -54,10 +55,14 @@ prepare_prior_params <- function(
     covariance,
     prior_cov,
     mmrm_initial,
-    same_cov
+    same_cov,
+    lkj_eta = NULL
 ) {
     if (covariance == "us") {
         stan_data$Sigma_par <- adjust_dimensions(same_cov, mmrm_initial$sigma)
+        if (prior_cov == "lkj") {
+            stan_data$lkj_eta <- if (is.null(lkj_eta)) 1 else lkj_eta
+        }
     } else if (covariance %in% c("ar1", "cs")) {
         stan_data$sd_par <- adjust_dimensions(same_cov, mmrm_initial$sd)
         stan_data$rho_par <- adjust_dimensions(same_cov, mmrm_initial$rho)
@@ -287,7 +292,8 @@ fit_mcmc <- function(
             covariance = method$covariance,
             prior_cov = method$prior_cov,
             mmrm_initial = mmrm_initial,
-            same_cov = method$same_cov
+            same_cov = method$same_cov,
+            lkj_eta = method$lkj_eta
         )
 
         control <- complete_control_bayes(

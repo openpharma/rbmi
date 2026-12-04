@@ -2663,6 +2663,43 @@ with values greater than 1. Use the known correlations to assess estimation
 error and check how the prior affects sampler diagnostics and pooled treatment
 effect estimates.
 
+Implementation update. Both Stan models receive the shape from `method_bayes()`.
+The tests cover default and explicit shapes with shared and arm-specific
+correlations, plus invalid values and unsupported models. The package help and
+both statistical specification vignettes describe the prior. The binary
+vignette also describes how to diagnose difficult fits and tune the sampler.
+[Binary vignette](../vignettes/binary.Rmd#troubleshoot-convergence-with-many-visits-or-high-missingness)
+
+The [12-visit fixture](../tests/testthat/test-binary-more-visits.R) simulates 100
+subjects per arm with correlations of $0.5^{|j-k|}$ and dropout rising from 5%
+to 90%. With the original initialization, both `lkj_eta = 1` and `lkj_eta = 10`
+hit maximum treedepth on all 4,000 retained transitions. Three chains in each
+fit had constant log-posterior values. With `init_r = 0.1`, four chains, 1,000
+warmup iterations per chain, `thin = 1`, and 4,000 retained draws, the results
+were as follows. The RMSE uses posterior mean estimates over all 66 visit pairs.
+
+| LKJ shape | Divergences | Maximum rank-normalized R-hat | Correlation RMSE | Mean estimated adjacent-visit correlation |
+|---:|---:|---:|---:|---:|
+| 1 | 873 | 1.3426 | 0.187 | 0.352 |
+| 2 | 3 | 1.0024 | 0.173 | 0.345 |
+| 4 | 0 | 1.0031 | 0.164 | 0.318 |
+| 10 | 0 | 1.0026 | 0.155 | 0.263 |
+
+Larger shape values reduced error across all visit pairs in this simulation
+and pulled adjacent-visit correlations further below their true value of 0.5.
+The fixture uses `lkj_eta = 4`, `init_r = 0.1`, and `thin = 2`. At the same
+retained draw count, thinning raised bulk ESS from 1,438 to 2,453 for the
+visit 1 control mean and from 1,447 to 2,325 for the visit 1 treatment contrast.
+The updated fixture ran without warnings, divergences, or treedepth hits.
+
+For the visit 12 treatment contrast, select 500 of the 4,000 retained draws
+using seed 12092 and reuse the same draw indices across fits. Use seed 12093
+for MAR imputation, then fit the visit 12 logistic model and pool by Rubin's
+rules. The pooled intervention versus control odds ratios were 2.70 (95% CI
+0.46 to 16.05) at `lkj_eta = 2`, 2.62 (0.42 to 16.22) at `lkj_eta = 4`, and
+2.62 (0.43 to 15.84) at `lkj_eta = 10`. The intervals were wide at 90%
+missingness. The fit at `lkj_eta = 2` still had three divergences.
+
 ### Remaining questions
 
 - Which structured correlation models are worth supporting as alternatives
