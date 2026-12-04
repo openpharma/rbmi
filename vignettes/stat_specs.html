@@ -534,7 +534,13 @@ We choose <span class="math inline">\(S\)</span> equal to the estimated covarian
 </div>
 <div id="lkj-and-scaled-inverse-chi-squared-priors-for-unstructured-covariance-matrix" class="section level4" number="3.3.3.2">
 <h4><span class="header-section-number">3.3.3.2</span> LKJ and scaled inverse chi-squared priors for unstructured covariance matrix</h4>
-<p>Alternatively, the user can specify to use an LKJ prior for the unstructured correlation matrix, combined with independent scaled inverse chi-squared priors for the variances. The LKJ prior has density proportional to 1, i.e. it is a uniform prior on the space of correlation matrices.</p>
+<p>Use <code>method_bayes(covariance = &quot;us&quot;, prior_cov = &quot;lkj&quot;)</code> to combine an LKJ
+prior for the unstructured correlation matrix with independent scaled inverse
+chi-squared priors for the variances. The LKJ density is proportional to
+<span class="math inline">\(\det(\Omega)^{\eta - 1}\)</span> for correlation matrix <span class="math inline">\(\Omega\)</span> and shape <span class="math inline">\(\eta &gt; 0\)</span>.
+The default uses <span class="math inline">\(\eta = 1\)</span>, which is uniform over correlation matrices.
+Set <code>lkj_eta</code> above 1 to concentrate the prior toward the identity matrix.
+Separate matrices by arm use the same <span class="math inline">\(\eta\)</span> and have independent priors.</p>
 <p>For a single variance <span class="math inline">\(y\)</span>, we use a scaled inverse chi-square prior with density given by:</p>
 <p><span class="math display">\[
 \text{ScaledInvChiSquare}(y \vert \nu,\sigma) =

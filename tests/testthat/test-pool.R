@@ -96,7 +96,12 @@ test_that("Rubin pooling uses pooled t inference for count and continuous outcom
     })
 
     for (df_method in c("barnard-rubin", "rubin")) {
-        rubin <- rubin_rules(estimates, standard_errors, Inf, method = df_method)
+        rubin <- rubin_rules(
+            estimates,
+            standard_errors,
+            Inf,
+            method = df_method
+        )
         expect_true(is.finite(rubin$df))
         expected_se <- sqrt(rubin$var_t)
         expected <- list(
@@ -121,7 +126,10 @@ test_that("Rubin pooling uses pooled t inference for count and continuous outcom
 
 
 test_that("Rubin pooling has the normal limit when pooled df is infinite", {
-    analysis_results <- rep(list(list(trt = list(est = 0.5, se = 0.2, df = Inf))), 4)
+    analysis_results <- rep(
+        list(list(trt = list(est = 0.5, se = 0.2, df = Inf))),
+        4
+    )
     expected <- list(
         est = 0.5,
         ci = 0.5 + c(-1, 1) * qnorm(0.975) * 0.2,
@@ -159,10 +167,11 @@ test_that("Rubin pooling retains t inference for finite complete-data df", {
         est = rubin$est_point,
         ci = rubin$est_point + c(-1, 1) * qt(0.975, rubin$df) * expected_se,
         se = expected_se,
-        pvalue = 2 * pt(
-            -abs(rubin$est_point / expected_se),
-            df = rubin$df
-        )
+        pvalue = 2 *
+            pt(
+                -abs(rubin$est_point / expected_se),
+                df = rubin$df
+            )
     )
 
     observed <- pool_internal(
@@ -211,12 +220,22 @@ test_that("pool retains and reports transformed parameters separately", {
         as.data.frame(transformed)$est,
         exp(as.data.frame(original)$est)
     )
-    expect_output(print(transformed), "transformed to the exp(x) scale", fixed = TRUE)
+    expect_output(
+        print(transformed),
+        "transformed to the exp(x) scale",
+        fixed = TRUE
+    )
     transformed$transform$scale <- "rate"
     expect_output(print(transformed), "transformed to the rate scale")
-    expect_output(print(transformed, scale = "transformed"), "transformed to the rate scale")
+    expect_output(
+        print(transformed, scale = "transformed"),
+        "transformed to the rate scale"
+    )
     original_print <- capture.output(print(transformed, scale = "original"))
-    expect_false(any(grepl("transformed to|transformation applied", original_print)))
+    expect_false(any(grepl(
+        "transformed to|transformation applied",
+        original_print
+    )))
     expect_error(
         as.data.frame(original, scale = "transformed"),
         "Transformed results are unavailable"
@@ -229,31 +248,34 @@ test_that("pool retains and reports transformed parameters separately", {
 
 
 for (count_alternative in c("two.sided", "greater", "less")) {
-    test_that(paste("pool supports count models with alternative", count_alternative), {
-        # Match the log-scale results and reporting transformation supplied by
-        # neg_bin_regression(), without requiring MCMC draws or imputation.
-        analysis <- as_analysis(
-            results = list(
-                list(rate_ratio = list(est = log(2), se = 0.20, df = Inf)),
-                list(rate_ratio = list(est = log(3), se = 0.25, df = Inf))
-            ),
-            method = method_bayes(n_samples = 2),
-            outcome_type = "count",
-            transform = attr(neg_bin_regression, "transform")
-        )
-        untransformed <- analysis
-        untransformed$transform <- NULL
-        original <- pool(untransformed, alternative = count_alternative)
-        pooled <- pool(analysis, alternative = count_alternative)
-        expected <- original$pars$rate_ratio
-        observed <- pooled$transformed_pars$rate_ratio
+    test_that(
+        paste("pool supports count models with alternative", count_alternative),
+        {
+            # Match the log-scale results and reporting transformation supplied by
+            # neg_bin_regression(), without requiring MCMC draws or imputation.
+            analysis <- as_analysis(
+                results = list(
+                    list(rate_ratio = list(est = log(2), se = 0.20, df = Inf)),
+                    list(rate_ratio = list(est = log(3), se = 0.25, df = Inf))
+                ),
+                method = method_bayes(n_samples = 2),
+                outcome_type = "count",
+                transform = attr(neg_bin_regression, "transform")
+            )
+            untransformed <- analysis
+            untransformed$transform <- NULL
+            original <- pool(untransformed, alternative = count_alternative)
+            pooled <- pool(analysis, alternative = count_alternative)
+            expected <- original$pars$rate_ratio
+            observed <- pooled$transformed_pars$rate_ratio
 
-        expect_equal(pooled$pars, original$pars)
-        expect_equal(observed$est, exp(expected$est))
-        expect_equal(observed$ci, exp(expected$ci))
-        expect_equal(observed$se, exp(expected$est) * expected$se)
-        expect_equal(observed$pvalue, expected$pvalue)
-    })
+            expect_equal(pooled$pars, original$pars)
+            expect_equal(observed$est, exp(expected$est))
+            expect_equal(observed$ci, exp(expected$ci))
+            expect_equal(observed$se, exp(expected$est) * expected$se)
+            expect_equal(observed$pvalue, expected$pvalue)
+        }
+    )
 }
 
 
@@ -640,18 +662,30 @@ test_that("mcse preserves the pooled Rubin degrees-of-freedom method", {
     for (df_method in c("barnard-rubin", "rubin")) {
         pooled <- pool(analysis, rubin_df_method = df_method)
         expect_identical(pooled$rubin_df_method, df_method)
-        expect_output(print(pooled), paste("Rubin df method:", df_method), fixed = TRUE)
-        expect_output(print(pooled), "Number of Results Combined: 5", fixed = TRUE)
+        expect_output(
+            print(pooled),
+            paste("Rubin df method:", df_method),
+            fixed = TRUE
+        )
+        expect_output(
+            print(pooled),
+            "Number of Results Combined: 5",
+            fixed = TRUE
+        )
 
         leave_one_out <- lapply(seq_len(5), function(i) {
             reduced <- analysis
             reduced$results <- structure(
-                analysis$results[-i], class = class(analysis$results)
+                analysis$results[-i],
+                class = class(analysis$results)
             )
             reduced$method$n_samples <- 4L
             pool(reduced, rubin_df_method = df_method)$pars
         })
-        expect_equal(mcse(pooled, analysis)$pars, mcse_combine_all_pars(leave_one_out))
+        expect_equal(
+            mcse(pooled, analysis)$pars,
+            mcse_combine_all_pars(leave_one_out)
+        )
     }
 
     pooled <- pool(analysis)
@@ -1277,13 +1311,23 @@ test_that("mcse honours the pooled reporting transformation", {
     ))
 
     expect_equal(observed$transformed_pars, expected)
-    expect_equal(as.data.frame(observed), as_data_frame_internal(observed, expected))
+    expect_equal(
+        as.data.frame(observed),
+        as_data_frame_internal(observed, expected)
+    )
     expect_equal(
         as.data.frame(observed, scale = "original"),
         as_data_frame_internal(observed)
     )
-    expect_output(print(observed), "transformed to the exp(x) scale", fixed = TRUE)
+    expect_output(
+        print(observed),
+        "transformed to the exp(x) scale",
+        fixed = TRUE
+    )
     observed$transform$scale <- "rate"
     expect_output(print(observed), "transformed to the rate scale")
-    expect_false(any(grepl("transformed to", capture.output(print(observed, scale = "original")))))
+    expect_false(any(grepl(
+        "transformed to",
+        capture.output(print(observed, scale = "original"))
+    )))
 })

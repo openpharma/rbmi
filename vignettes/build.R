@@ -33,6 +33,18 @@ rmarkdown::render(
 )
 
 rmarkdown::render(
+    input = "./vignettes/binary.Rmd",
+    output_dir = "./vignettes/",
+    output_file = "binary.html"
+)
+
+rmarkdown::render(
+    input = "./vignettes/stat_specs_binary.Rmd",
+    output_dir = "./vignettes/",
+    output_file = "stat_specs_binary.html"
+)
+
+rmarkdown::render(
     input = "./vignettes/advanced.Rmd",
     output_dir = "./vignettes/",
     output_file = "advanced.html"

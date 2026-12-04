@@ -25,6 +25,10 @@
 #' Further details about the model are available in the statistical specifications for count
 #' outcomes vignette.
 #'
+#' For binary outcomes, a Bayesian multivariate probit model is fitted to
+#' scheduled 0/1 responses. The model uses unstructured latent correlations,
+#' common or separate across treatment groups.
+#'
 #' @name draws
 #' @param data A `data.frame` containing the data to be used in the model. See details.
 #' @param data_ice A `data.frame` that specifies the information related
@@ -76,7 +80,7 @@
 #'
 #' The argument `data` contains the longitudinal data. It must have at least the following variables:
 #' - `subjid`: a factor vector containing the subject ids.
-#' - `visit`: for continuous outcomes, a factor vector containing the visit the outcome was observed on.
+#' - `visit`: for continuous and binary outcomes, a factor vector containing the visit the outcome was observed on.
 #' - `period`: for count outcomes, a factor vector containing the period, with no missing
 #'   values or unused levels. Its levels determine period order. Its contrasts and ordered
 #'   status are retained.
@@ -85,7 +89,7 @@
 #' - `outcome`: a numeric vector containing the outcome variable. It might contain missing values.
 #' Additional baseline or time-varying covariates must be included in `data`.
 #'
-#' For continuous outcomes, `data` must have one row per visit per subject. This means that incomplete
+#' For continuous and binary outcomes, `data` must have one row per visit per subject. This means that incomplete
 #' outcome data must be set as `NA` instead of having the related row missing. Missing values
 #' in the covariates are not allowed.
 #' If `data` is incomplete
@@ -105,7 +109,7 @@
 #' computation) then you are advised
 #' to manually cast your character covariates to factor in advance of running [draws()].
 #'
-#' For continuous outcomes, `data_ice` contains information about the occurrence
+#' For continuous and binary outcomes, `data_ice` contains information about the occurrence
 #' of ICEs. It is a `data.frame` with 3 columns:
 #' - **Subject ID**: a character vector containing the ids of the subjects that experienced
 #'   the ICE. This column must be named as specified in `vars$subjid`.
@@ -141,7 +145,7 @@
 #' (performed with the function ([impute()]). To summarize, **at this stage only pre-ICE data
 #' and post-ICE data that is after ICEs for which MAR imputation is specified are used**.
 #'
-#' For continuous outcomes, if the `data_ice` argument is omitted, or if a subject doesn't have a record within `data_ice`, then it is
+#' For continuous and binary outcomes, if the `data_ice` argument is omitted, or if a subject doesn't have a record within `data_ice`, then it is
 #' assumed that all of the relevant subject's data is pre-ICE and as such all missing
 #' visits will be imputed under the MAR assumption and all observed data will be used to fit the base imputation model.
 #' Please note that the ICE visit cannot be updated via the `update_strategy` argument
@@ -158,7 +162,7 @@
 #' - `outcome`: name of the column in `data` which contains the outcome variable.
 #' - `covariates`: vector of characters which contains the covariates to be included
 #'   in the model (including interactions which are specified as `"covariateName1*covariateName2"`).
-#'   For continuous outcomes the default is `outcome ~ 1 + visit + group`.
+#'   For continuous and binary outcomes the default is `outcome ~ 1 + visit + group`.
 #'   Please note that the `group*visit` interaction is **not** included in the model by default.
 #'   (Add `group*visit` to include it.)
 #'   For count outcomes, you can include the period factor in `covariates` to fit period
@@ -170,9 +174,10 @@
 #' - `period`: for count outcomes, name of the column in `data` which contains the period variable.
 #' - `duration`: for count outcomes, name of the column in `data` which contains the duration variable.
 #'
-#' The `outcome` argument allows to select either the continuous outcome or the count outcome.
-#' It must agree with `vars`: use `"continuous"` (the default) with `vars$visit`,
-#' or `"count"` with `vars$period` and `vars$duration`.
+#' Use `outcome = "continuous"` (the default) or `"binary"` with `vars$visit`,
+#' and `outcome = "count"` with `vars$period` and `vars$duration`.
+#' For binary outcomes, each scheduled visit requires at least one observed response for fitting across
+#' the two arms.
 #' Please see the corresponding statistical specification vignettes for details on the methods.
 #'
 #' In our experience, Bayesian MI (`method = method_bayes()`) with a relatively low number of
@@ -275,7 +280,7 @@ draws <- function(
     data_ice = NULL,
     vars,
     method,
-    outcome = c("continuous", "count"),
+    outcome = c("continuous", "count", "binary"),
     ncores = 1,
     quiet = FALSE
 ) {
@@ -298,7 +303,7 @@ validate_draws_outcome <- function(vars, outcome) {
         )
     } else {
         assert_that(
-            outcome == "continuous",
+            outcome %in% c("continuous", "binary"),
             msg = paste0(
                 '`outcome = "',
                 outcome,
@@ -310,6 +315,36 @@ validate_draws_outcome <- function(vars, outcome) {
     invisible(TRUE)
 }
 
+# Validate method choices for the specified outcome.
+validate_method_choices <- function(method, outcome) {
+    assert_that(
+        outcome == "binary" || is.null(method$prior_beta_sd),
+        msg = "`prior_beta_sd` applies to binary outcomes only."
+    )
+    assert_that(
+        is.null(method$lkj_eta) ||
+            (identical(method$covariance, "us") &&
+                (outcome == "binary" ||
+                    (outcome == "continuous" && identical(method$prior_cov, "lkj")))),
+        msg = paste(
+            '`lkj_eta` requires `covariance = "us"` for binary outcomes or',
+            '`covariance = "us"` and `prior_cov = "lkj"` for continuous outcomes.'
+        )
+    )
+
+    if (outcome == "count") {
+        assert_that(
+            identical(method$covariance, "us"),
+            msg = "Leave `covariance` at its default for count outcomes, it is not used."
+        )
+        assert_that(
+            identical(method$prior_cov, "default"),
+            msg = "Leave `prior_cov` at its default for count outcomes, it is not used."
+        )
+    }
+
+    invisible(TRUE)
+}
 
 #' @rdname draws
 #' @export
@@ -318,7 +353,7 @@ draws.approxbayes <- function(
     data_ice = NULL,
     vars,
     method,
-    outcome = c("continuous", "count"),
+    outcome = c("continuous", "count", "binary"),
     ncores = 1,
     quiet = FALSE
 ) {
@@ -352,7 +387,7 @@ draws.condmean <- function(
     data_ice = NULL,
     vars,
     method,
-    outcome = c("continuous", "count"),
+    outcome = c("continuous", "count", "binary"),
     ncores = 1,
     quiet = FALSE
 ) {
@@ -402,7 +437,7 @@ draws.bmlmi <- function(
     data_ice = NULL,
     vars,
     method,
-    outcome = c("continuous", "count"),
+    outcome = c("continuous", "count", "binary"),
     ncores = 1,
     quiet = FALSE
 ) {
@@ -655,6 +690,41 @@ extract_data_mnar_as_na <- function(longdata) {
 }
 
 
+#' Construct the scheduled design for Bayesian fitting
+#'
+#' @param longdata Scheduled longitudinal data object with assigned ICE strategies.
+#' @param outcome Endpoint type used by the sampler.
+#' @return List containing masked fitting data, the model matrix and, for binary
+#'   outcomes, the predictor specification and fitted-row mask for imputation.
+#' @keywords internal
+prepare_mcmc_design <- function(longdata, outcome) {
+    vars <- longdata$vars
+    if (outcome == "binary") {
+        longdata$formula <- binary_model_formula(longdata)
+    }
+    dat <- extract_data_mnar_as_na(longdata)
+    predictors <- stats::delete.response(stats::terms(
+        longdata$formula,
+        data = dat
+    ))
+    frame <- stats::model.frame(predictors, dat, na.action = stats::na.fail)
+    design <- stats::model.matrix(predictors, frame)
+
+    binary_design <- NULL
+    if (outcome == "binary") {
+        binary_design <- list(
+            terms = stats::terms(frame),
+            contrasts = attr(design, "contrasts"),
+            xlevels = stats::.getXlevels(stats::terms(frame), frame),
+            columns = colnames(design),
+            fit_mask = !is.na(dat[[vars$outcome]])
+        )
+    }
+
+    list(data = dat, design = design, binary_design = binary_design)
+}
+
+
 #' @rdname draws
 #' @export
 draws.bayes <- function(
@@ -662,43 +732,32 @@ draws.bayes <- function(
     data_ice = NULL,
     vars,
     method,
-    outcome = c("continuous", "count"),
+    outcome = c("continuous", "count", "binary"),
     ncores = 1,
     quiet = FALSE
 ) {
     outcome <- match.arg(outcome)
     validate_draws_outcome(vars, outcome)
+    validate_method_choices(method, outcome)
     longdata <- longDataConstructor$new(data, vars)
     longdata$set_strategies(data_ice)
 
-    data2 <- extract_data_mnar_as_na(longdata)
-
-    # compute design matrix
-    model_df <- as_model_df(
-        dat = data2,
-        frm = longdata$formula
-    )
-
-    # scale input data
-    scaler <- scalerConstructor$new(model_df)
-    model_df_scaled <- scaler$scale(model_df)
-
+    model <- prepare_mcmc_design(longdata, outcome)
+    dat <- model$data
     fit <- fit_mcmc(
         outcome_type = outcome,
-        designmat = model_df_scaled[, -1, drop = FALSE],
-        outcome = model_df_scaled[, 1, drop = TRUE],
-        outcome_unscaled = model_df[, 1, drop = TRUE],
-        group = data2[[vars$group]],
-        visit = data2[[vars$visit]],
-        duration = data2[[vars$duration]],
-        subjid = data2[[vars$subjid]],
+        designmat = model$design,
+        outcome = dat[[vars$outcome]],
+        group = dat[[vars$group]],
+        subjid = dat[[vars$subjid]],
+        visit = dat[[vars$visit]],
+        duration = dat[[vars$duration]],
+        term_names = colnames(model$design),
         method = method,
-        scaler = scaler,
-        quiet = quiet,
-        term_names = model_term_names(data2, longdata$formula)
+        quiet = quiet
     )
 
-    samples <- if (outcome == "continuous") {
+    samples <- if (outcome %in% c("continuous", "binary")) {
         mapply(
             sample_single,
             beta = fit$samples$beta,
@@ -716,18 +775,18 @@ draws.bayes <- function(
         )
     }
 
-    result <- as_draws(
+    as_draws(
         method = method,
         samples = sample_list(samples),
         data = longdata,
         fit = fit$fit,
         initialisation = fit$initialisation,
         formula = longdata$formula,
-        n_failures = 0
+        n_failures = 0,
+        outcome = outcome,
+        binary_design = model$binary_design,
+        diagnostics = fit$diagnostics
     )
-
-    class(result) <- c(paste0("draws_", outcome), class(result))
-    result
 }
 
 
@@ -751,6 +810,13 @@ print.draws_count <- function(x, ...) {
         exclude_method = c("covariance", "prior_cov"),
         offset = x$data$vars$duration
     )
+}
+
+
+#' @describeIn print.draws Print draws from the binary probit model.
+#' @export
+print.draws_binary <- function(x, ...) {
+    print_draws(x, endpoint_type = "Binary", exclude_method = "prior_cov")
 }
 
 
@@ -857,6 +923,10 @@ print_draws <- function(
 #' @param initialisation Resolved Bayesian initialisation policy or custom Stan
 #'   initial values. Defaults to `NULL` when unavailable or not applicable.
 #'
+#' @param outcome Optional outcome type used to assign the draws subclass.
+#' @param binary_design Binary model design information used for imputation.
+#' @param diagnostics Per-chain sampler diagnostics for a binary fit.
+#'
 #' @return
 #' A `draws` object which is a named list containing the following:
 #' - `data`: R6 `longdata` object containing all relevant input data information.
@@ -884,7 +954,10 @@ as_draws <- function(
     formula,
     n_failures = NULL,
     fit = NULL,
-    initialisation = NULL
+    initialisation = NULL,
+    outcome = NULL,
+    binary_design = NULL,
+    diagnostics = NULL
 ) {
     x <- list(
         data = data,
@@ -905,6 +978,14 @@ as_draws <- function(
     )
 
     class(x) <- c("draws", next_class, "list")
+    if (!is.null(outcome)) {
+        class(x) <- c(paste0("draws_", outcome), class(x))
+    }
+    if (identical(outcome, "binary")) {
+        x$binary_design <- binary_design
+        x$diagnostics <- diagnostics
+        validate(x)
+    }
     return(x)
 }
 

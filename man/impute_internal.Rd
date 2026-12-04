@@ -27,7 +27,7 @@ information.}
 
 \item{strategies}{A named list defining the imputation strategies to be used.
 The names of the list should mirror the values specified in the \code{strategy}
-column of \code{data_ice} or \code{update_strategy}. For continuous outcomes the
+column of \code{data_ice} or \code{update_strategy}. For continuous and binary outcomes the
 default is \code{\link[=getStrategies]{getStrategies()}}. For count outcomes, use
 \code{\link[=get_count_strategies]{get_count_strategies()}} to define controlled rate transformations in
 addition to the built-in MAR, JR and CR strategies.}
