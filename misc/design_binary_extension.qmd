@@ -2559,6 +2559,76 @@ the full Cro workflow. It compares the fitted posterior and pooled Week 8
 odds ratios with RStan and discusses the work needed for an optional binary
 backend. [Cro CIR sampler comparison](research_binary_extension.qmd#sec-cro-pm-cir)
 
+### 9. Add `simulate_binary_data()` {#sec-binary-simulation}
+
+Use [the continuous simulator](../R/simulate_data.R) to generate the latent
+Gaussian trajectories for a two-arm trial. The public interface should mirror
+`simulate_data()` so the same `set_simul_pars()` objects and strategy definitions
+can be used for both outcomes.
+
+```r
+simulate_binary_data(pars_c, pars_t, post_ice1_traj, strategies = getStrategies())
+```
+
+Each arm supplies a sample size, latent mean vector `mu`, and covariance matrix
+`sigma`, including baseline at visit `0`. Allow unequal arm sizes and
+arm-specific correlations. Require matching visit counts, at least one follow-up,
+finite means, and symmetric positive-definite covariances. Convert each arm's
+`sigma` with `stats::cov2cor()` in a local copy of its `simul_pars` object. Use
+the resulting correlation matrices throughout the simulation, including when
+constructing post-ICE trajectories. Pass `mu` through as supplied on the
+unit-variance probit scale in @sec-binary-probit. The no-ICE response
+probabilities are `pnorm(mu)`, so set `mu = qnorm(p)` to target probabilities
+`p` strictly between zero and one. For a randomized trial, use the same
+baseline mean in both arms.
+
+Call `simulate_data()` once with the normalized parameters and the supplied
+strategy list. Transform `outcome_bl`, `outcome_noICE`, and `outcome` with
+`as.integer(z > 0)`. This gives
+integer `0` and `1` values and preserves `NA_integer_` in the observed outcome.
+Return the same long data frame with scheduled visits, factor levels, and ICE
+and dropout indicators. `outcome_bl` repeats the subject's observed binary
+baseline, `outcome_noICE` gives the complete binary trajectory in the absence of
+ICEs, and `outcome` reflects the simulated ICEs and missingness. This follows the
+[count simulator's](../R/simulate_count_data.R) convention of giving callers a
+complete trajectory alongside the observed outcome, with the no-ICE interpretation
+of the continuous simulator's `outcome_noICE` column.
+
+Apply the selected post-ICE1 strategy on the latent scale in the intervention
+arm, including custom strategies. The ICE1 hazard also operates on that scale.
+`prob_ice1` is the hazard at the arm's baseline latent mean, and
+`or_outcome_ice1` is the odds ratio per one-standard-deviation increase in the
+current latent value on the unit-variance scale.
+Use `or_outcome_ice1 = 1` for an outcome-independent ICE1 hazard. Inherit the
+continuous rules for ICE2, post-ICE1 dropout and intermittent missingness. For a
+trial with baseline and a single follow-up, handle the single eligible visit in
+the shared `simulate_ice()` helper by computing its linear predictor directly.
+The existing `model.matrix()` call fails when the eligible visit factor has
+only one level.
+
+Add fast tests modeled on the [continuous simulation tests](../tests/testthat/test-simulate_data.R)
+and the [count full-usage tests](../tests/testthat/test-counts-fullusage.R).
+Under the same seed, compare the binary result with a continuous run that uses
+the same correlation matrices and whose three outcome columns were thresholded.
+Check that covariance matrices with different marginal variances and the same
+correlations give the same result under a fixed seed. Cover unequal arm sizes,
+a custom strategy with observed post-ICE1 outcomes, post-ICE1 dropout, ICE2, and intermittent
+missingness. Check the baseline invariant, the factor levels and integer outcome
+types, and the single-follow-up case. Add input validation checks and a seeded
+no-ICE simulation that compares empirical arm-by-visit response proportions
+with the probit probabilities using Monte Carlo tolerances. Run the continuous
+and count simulation tests alongside the binary tests.
+
+Export and document the simulator with a seeded example using `set_simul_pars()`
+and CIR, following the [retrieved dropout example](../vignettes/retrieved_dropout.Rmd).
+Use it in the [binary vignette's simulated trial](../vignettes/binary.Rmd), with
+both observed and missing post-ICE1 responses. Show how to build `data_ice`
+from each subject's first visit with `ind_ice1 == 1`, even when the outcome is
+observed there. Map the returned `id` column with `set_vars(subjid = "id")`
+and show how to use visit `0` as a baseline covariate by excluding its row
+from the modeled responses and including `outcome_bl` in `covariates`.
+Regenerate the help page and the vignette's prebuilt HTML and add a NEWS entry.
+
 ### Remaining questions
 
 - Which structured correlation models are worth supporting as alternatives
