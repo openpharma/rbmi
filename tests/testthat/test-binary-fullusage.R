@@ -21,9 +21,9 @@ test_that("binary draws, imputation and pooling use retrieved outcomes and treat
     ice <- data.frame(subjid = "2", visit = "early", strategy = "MAR")
     method <- method_bayes(
         prior_beta_sd = 2,
-        n_samples = 1000,
+        n_samples = 2000,
         control = control_bayes(
-            warmup = 500,
+            warmup = 1000,
             chains = 2,
             thin = 6,
             seed = 732,
