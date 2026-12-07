@@ -582,15 +582,15 @@ will automatically use Rubin’s rules.
 `#>      trt_4    -0.092  0.683  -1.439  1.256   0.893     contrast     THERAPY     PLACEBO         DRUG            <NA>         4   `\
 `#>    lsm_ref_4  -1.616  0.486  -2.576  -0.656  0.001        lsm       THERAPY      DRUG           <NA>            <NA>         4   `\
 `#>    lsm_alt_4  -1.708  0.475  -2.645  -0.77   <0.001       lsm       THERAPY     PLACEBO         <NA>            <NA>         4   `\
-`#>      trt_5    1.333   0.923  -0.488  3.155    0.15     contrast     THERAPY     PLACEBO         DRUG            <NA>         5   `\
-`#>    lsm_ref_5  -4.152  0.659  -5.453  -2.85   <0.001       lsm       THERAPY      DRUG           <NA>            <NA>         5   `\
-`#>    lsm_alt_5  -2.818  0.645  -4.093  -1.544  <0.001       lsm       THERAPY     PLACEBO         <NA>            <NA>         5   `\
-`#>      trt_6    1.947   0.995  -0.017  3.912   0.052     contrast     THERAPY     PLACEBO         DRUG            <NA>         6   `\
-`#>    lsm_ref_6  -6.093  0.713  -7.502  -4.684  <0.001       lsm       THERAPY      DRUG           <NA>            <NA>         6   `\
-`#>    lsm_alt_6  -4.146  0.698  -5.524  -2.767  <0.001       lsm       THERAPY     PLACEBO         <NA>            <NA>         6   `\
-`#>      trt_7    2.172   1.106  -0.013  4.357   0.051     contrast     THERAPY     PLACEBO         DRUG            <NA>         7   `\
-`#>    lsm_ref_7  -6.993  0.806  -8.586   -5.4   <0.001       lsm       THERAPY      DRUG           <NA>            <NA>         7   `\
-`#>    lsm_alt_7  -4.821  0.782  -6.367  -3.275  <0.001       lsm       THERAPY     PLACEBO         <NA>            <NA>         7   `\
+`#>      trt_5    1.339   0.922  -0.482   3.16   0.148     contrast     THERAPY     PLACEBO         DRUG            <NA>         5   `\
+`#>    lsm_ref_5  -4.152  0.657  -5.448  -2.855  <0.001       lsm       THERAPY      DRUG           <NA>            <NA>         5   `\
+`#>    lsm_alt_5  -2.812  0.643  -4.083  -1.542  <0.001       lsm       THERAPY     PLACEBO         <NA>            <NA>         5   `\
+`#>      trt_6    1.956   0.998  -0.015  3.926   0.052     contrast     THERAPY     PLACEBO         DRUG            <NA>         6   `\
+`#>    lsm_ref_6  -6.085  0.717  -7.501  -4.668  <0.001       lsm       THERAPY      DRUG           <NA>            <NA>         6   `\
+`#>    lsm_alt_6  -4.129  0.703  -5.518  -2.74   <0.001       lsm       THERAPY     PLACEBO         <NA>            <NA>         6   `\
+`#>      trt_7    2.165   1.118  -0.045  4.374   0.055     contrast     THERAPY     PLACEBO         DRUG            <NA>         7   `\
+`#>    lsm_ref_7  -6.96   0.817  -8.576  -5.343  <0.001       lsm       THERAPY      DRUG           <NA>            <NA>         7   `\
+`#>    lsm_alt_7  -4.795  0.784  -6.343  -3.246  <0.001       lsm       THERAPY     PLACEBO         <NA>            <NA>         7   `\
 `#>   -------------------------------------------------------------------------------------------------------------------------------`
 
 The table of values shown in the print message for `poolObj` can also be
@@ -603,15 +603,15 @@ extracted using the
 `#> 1      trt_4 -0.09180645 0.6826279 -1.43949684  1.2558839 8.931772e-01`\
 `#> 2  lsm_ref_4 -1.61581996 0.4862316 -2.57577141 -0.6558685 1.093708e-03`\
 `#> 3  lsm_alt_4 -1.70762640 0.4749573 -2.64531931 -0.7699335 4.262148e-04`\
-`#> 4      trt_5  1.33349290 0.9225313 -0.48846066  3.1554465 1.502876e-01`\
-`#> 5  lsm_ref_5 -4.15182791 0.6590224 -5.45342775 -2.8502281 2.811868e-09`\
-`#> 6  lsm_alt_5 -2.81833501 0.6452755 -4.09283546 -1.5438346 2.266555e-05`\
-`#> 7      trt_6  1.94747857 0.9946826 -0.01744727  3.9124044 5.204359e-02`\
-`#> 8  lsm_ref_6 -6.09299344 0.7132515 -7.50214205 -4.6838448 1.268495e-14`\
-`#> 9  lsm_alt_6 -4.14551488 0.6979303 -5.52443836 -2.7665914 1.878479e-08`\
-`#> 10     trt_7  2.17198906 1.1056405 -0.01276947  4.3567476 5.133677e-02`\
-`#> 11 lsm_ref_7 -6.99267236 0.8057827 -8.58563890 -5.3997058 8.816773e-15`\
-`#> 12 lsm_alt_7 -4.82068331 0.7821654 -6.36675944 -3.2746072 6.844051e-09`\
+`#> 4      trt_5  1.33909035 0.9219695 -0.48175457  3.1599353 1.483485e-01`\
+`#> 5  lsm_ref_5 -4.15154557 0.6566058 -5.44830654 -2.8547846 2.467941e-09`\
+`#> 6  lsm_alt_5 -2.81245522 0.6432040 -4.08280864 -1.5421018 2.214534e-05`\
+`#> 7      trt_6  1.95564654 0.9975827 -0.01505062  3.9263437 5.175347e-02`\
+`#> 8  lsm_ref_6 -6.08461098 0.7169279 -7.50111300 -4.6681090 1.828260e-14`\
+`#> 9  lsm_alt_6 -4.12896444 0.7029001 -5.51784716 -2.7400817 2.647125e-08`\
+`#> 10     trt_7  2.16490761 1.1180425 -0.04464725  4.3744625 5.474930e-02`\
+`#> 11 lsm_ref_7 -6.95955907 0.8173702 -8.57577298 -5.3433452 2.562758e-14`\
+`#> 12 lsm_alt_7 -4.79465146 0.7835397 -6.34336106 -3.2459419 8.422170e-09`\
 `#>    estimate_type   group group_level_1 group_level_2 contrast_label visit`\
 `#> 1       contrast THERAPY       PLACEBO          DRUG           <NA>     4`\
 `#> 2            lsm THERAPY          DRUG          <NA>           <NA>     4`\
@@ -626,9 +626,9 @@ extracted using the
 `#> 11           lsm THERAPY          DRUG          <NA>           <NA>     7`\
 `#> 12           lsm THERAPY       PLACEBO          <NA>           <NA>     7`
 
-These outputs gives an estimated difference of 2.172 (95% CI -0.013 to
-4.357) between the two groups at the last visit with an associated
-p-value of 0.051.
+These outputs gives an estimated difference of 2.165 (95% CI -0.045 to
+4.374) between the two groups at the last visit with an associated
+p-value of 0.055.
 
 ## 7 Code
 
