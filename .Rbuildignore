@@ -29,3 +29,4 @@
 ^rv$
 ^rv.lock$
 ^rproject.toml$
+^justfile$
