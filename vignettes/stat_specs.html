@@ -13,7 +13,7 @@
 <meta name="author" content="Alessandro Noci, Craig Gower-Page, and Marcel Wolbers" />
 
 
-<title>rbmi: Statistical Specifications</title>
+<title>rbmi: Statistical Specifications for Continuous Outcomes</title>
 
 
 <style type="text/css">
@@ -245,7 +245,7 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 
 
 
-<h1 class="title toc-ignore">rbmi: Statistical Specifications</h1>
+<h1 class="title toc-ignore">rbmi: Statistical Specifications for Continuous Outcomes</h1>
 <h4 class="author">Alessandro Noci, Craig Gower-Page, and Marcel Wolbers</h4>
 
 
@@ -322,8 +322,8 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 
 <div id="scope-of-this-document" class="section level1" number="1">
 <h1><span class="header-section-number">1</span> Scope of this document</h1>
-<p>This document describes the statistical methods implemented in the <code>rbmi</code> R package for standard and reference-based multiple imputation of continuous longitudinal outcomes.
-The package implements three classes of multiple imputation (MI) approaches:</p>
+<p>This document describes the statistical methods implemented in the <code>rbmi</code> R package for standard and reference-based multiple imputation of continuous longitudinal outcomes. Please see the <a href="stat_specs_counts.html">separate vignette</a> for details on the implemented statistical methods for count outcomes.</p>
+<p>The package implements three classes of multiple imputation (MI) approaches:</p>
 <ol style="list-style-type: decimal">
 <li><p>Conventional MI methods based on Bayesian (or approximate Bayesian) posterior draws of model parameters combined with Rubin’s rules to make inferences as described in <span class="citation">Carpenter et al. (<a href="#ref-CarpenterEtAl2013">2013</a>)</span> and <span class="citation">Cro et al. (<a href="#ref-CroEtAlTutorial2020">2020</a>)</span>.</p></li>
 <li><p>Conditional mean imputation methods combined with re-sampling techniques as described in <span class="citation">Wolbers et al. (<a href="#ref-Wolbers2021">2022</a>)</span>.</p></li>
@@ -518,7 +518,7 @@ where <span class="math inline">\(\beta\)</span> is the vector of regression coe
 <div id="sec:imputationModelBayes" class="section level3" number="3.3.3">
 <h3><span class="header-section-number">3.3.3</span> Bayesian model fitting</h3>
 <p>The Bayesian imputation model is fitted with the R package <code>rstan</code> (<span class="citation">Stan Development Team (<a href="#ref-Rstan">2020</a>)</span>). <code>rstan</code> is the R interface of Stan. Stan is a powerful and flexible statistical software developed by a dedicated team and implements Bayesian inference with state-of-the-art MCMC sampling procedures. The multivariate normal model with missing data specified in section <a href="#sec:imputationModelSpecs">3.3.1</a> can be considered a generalization of the models described in the Stan user’s guide (see <span class="citation">Stan Development Team (<a href="#ref-Rstan">2020, sec. 3.5</a>)</span>).</p>
-<p>As in the “five macros”, the MCMC algorithm is initialized at the parameters from a frequentist REML fit (see section <a href="#sec:imputationModelREML">3.3.2</a>). As described below, we are using only weakly informative priors for the parameters. Therefore, the Markov chain is essentially starting from the targeted stationary posterior distribution and only a minimal amount of burn-in of the chain is required.</p>
+<p>As in the “five macros”, the MCMC algorithm is by default initialized at the parameters from a frequentist REML fit (see section <a href="#sec:imputationModelREML">3.3.2</a>). As described below, we are using only weakly informative priors for the parameters. Therefore, the Markov chain starts close to the bulk of the posterior distribution and only a short burn-in of the chain is required.</p>
 <p>We now describe the available combinations of covariance models and prior specifications.</p>
 <div id="inverse-wishart-prior-for-unstructured-covariance-matrix" class="section level4" number="3.3.3.1">
 <h4><span class="header-section-number">3.3.3.1</span> Inverse Wishart prior for unstructured covariance matrix</h4>
@@ -568,7 +568,7 @@ For the variance parameter(s), we use again scaled inverse chi-square priors as 
 <h4><span class="header-section-number">3.3.3.7</span> Further options</h4>
 <p>The initial values and other expert options for the MCMC sampling can be defined via the <code>control</code> argument to <code>method_bayes</code>, which is simplified with the corresponding <code>control_bayes()</code> function call.
 With the default initial values, i.e. when using <code>init = &quot;mmrm&quot;</code> in the <code>control</code> list, then for obtaining reproducible results an external <code>set.seed()</code> call is required before running <code>draws()</code>. In particular, please note that it is not sufficient to just set the <code>seed</code> option in the <code>control</code> list.
-If more than one chain is being run, the chains are currently initialized at <code>&quot;random&quot;</code> values as per <code>rstan</code> default. Note that for consistency with <code>rstan</code>, the burn-in can be customized via the <code>warmup</code> argument, and the burn-between can be customized via the <code>thin</code> argument.
+If more than one chain is being run, the chains are by default initialized at <code>&quot;random&quot;</code> values as per <code>rstan</code> default. With <code>init = &quot;mmrm&quot;</code>, all chains start at the REML estimates, and a warning is given because convergence diagnostics such as R-hat then become less reliable. Note that for consistency with <code>rstan</code>, the burn-in can be customized via the <code>warmup</code> argument, and the burn-between can be customized via the <code>thin</code> argument.
 Independent of the number of chains used, the total number of returned samples is always <code>n_samples</code>. In the case that more than one chain is used, these samples are distributed across the multiple chains appropriately.</p>
 </div>
 </div>
