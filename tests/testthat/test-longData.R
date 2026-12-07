@@ -1090,12 +1090,18 @@ test_that("get_data() uses na.rm and mnar.rm correctly", {
 
     expect_equal(
         ld$get_data(na.rm = TRUE),
-        dat %>% dplyr::filter(!is.na(out)) %>% arrange(pt, vis) %>% as.data.frame()
+        dat %>%
+            dplyr::filter(!is.na(out)) %>%
+            arrange(pt, vis) %>%
+            as.data.frame()
     )
 
     expect_equal(
         ld$get_data(na.rm = TRUE, mnar.rm = TRUE),
-        dat %>% dplyr::filter(!is.na(out)) %>% arrange(pt, vis) %>% as.data.frame()
+        dat %>%
+            dplyr::filter(!is.na(out)) %>%
+            arrange(pt, vis) %>%
+            as.data.frame()
     )
 
     expect_equal(

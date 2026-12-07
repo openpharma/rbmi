@@ -538,8 +538,12 @@ simulate_ice <- function(
     dat <- dat[no_lastvisit, ]
     dat$visits <- factor(dat$visits, levels = unique(dat$visits))
 
-    mod <- model.matrix(~ 0 + visits + x, dat)
-    lp <- mod %*% model_coef
+    if (n_visits == 2L) {
+        lp <- model_coef[1L] + model_coef[2L] * dat$x
+    } else {
+        mod <- model.matrix(~ 0 + visits + x, dat)
+        lp <- mod %*% model_coef
+    }
     probs_ice <- binomial(link = "logit")$linkinv(lp)
     ind_ice <- rbinom(n = length(probs_ice), size = 1, prob = probs_ice)
     ind_ice <- unlist(

@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Statistical specifications for binary outcomes</title>
+
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+
+
+
+<style type="text/css">
+
+div.csl-bib-body { }
+div.csl-entry {
+clear: both;
+}
+.hanging div.csl-entry {
+margin-left:2em;
+text-indent:-2em;
+}
+div.csl-left-margin {
+min-width:2em;
+float:left;
+}
+div.csl-right-inline {
+margin-left:2em;
+padding-left:1em;
+}
+div.csl-indent {
+margin-left: 2em;
+}
+</style>
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Statistical specifications for binary outcomes</h1>
+
+
+<div id="TOC">
+<ul>
+<li><a href="#scope-of-this-document" id="toc-scope-of-this-document"><span class="toc-section-number">1</span> Scope of this document</a></li>
+<li><a href="#statistical-methodology" id="toc-statistical-methodology"><span class="toc-section-number">2</span> Statistical methodology</a>
+<ul>
+<li><a href="#notation-and-model" id="toc-notation-and-model"><span class="toc-section-number">2.1</span> Notation and model</a></li>
+<li><a href="#priors" id="toc-priors"><span class="toc-section-number">2.2</span> Priors</a></li>
+<li><a href="#fitting-after-intercurrent-events" id="toc-fitting-after-intercurrent-events"><span class="toc-section-number">2.3</span> Fitting after intercurrent events</a></li>
+<li><a href="#controlled-imputation-strategies" id="toc-controlled-imputation-strategies"><span class="toc-section-number">2.4</span> Controlled imputation strategies</a></li>
+<li><a href="#conditioning-on-observed-responses" id="toc-conditioning-on-observed-responses"><span class="toc-section-number">2.5</span> Conditioning on observed responses</a></li>
+<li><a href="#off-treatment-modelling" id="toc-off-treatment-modelling"><span class="toc-section-number">2.6</span> Off-treatment modelling</a></li>
+<li><a href="#analysis" id="toc-analysis"><span class="toc-section-number">2.7</span> Analysis</a></li>
+<li><a href="#pooling" id="toc-pooling"><span class="toc-section-number">2.8</span> Pooling</a></li>
+</ul></li>
+<li><a href="#appendix-evaluating-the-likelihood-and-sampling-missing-responses" id="toc-appendix-evaluating-the-likelihood-and-sampling-missing-responses"><span class="toc-section-number">3</span> Appendix: Evaluating the likelihood and sampling missing responses</a>
+<ul>
+<li><a href="#observed-data-likelihood" id="toc-observed-data-likelihood"><span class="toc-section-number">3.1</span> Observed-data likelihood</a></li>
+<li><a href="#conditioning-on-a-later-observed-sign" id="toc-conditioning-on-a-later-observed-sign"><span class="toc-section-number">3.2</span> Conditioning on a later observed sign</a></li>
+</ul></li>
+<li><a href="#references" id="toc-references">References</a></li>
+</ul>
+</div>
+
+<div id="scope-of-this-document" class="section level2" number="1">
+<h2><span class="header-section-number">1</span> Scope of this document</h2>
+<p>This vignette specifies how <code>rbmi</code> fits a Bayesian multivariate probit model,
+imputes missing binary responses under alternative assumptions about treatment
+discontinuation or other intercurrent events (ICEs), and estimates visit-specific
+treatment contrasts. It covers trials with two or more randomized arms and one
+or more scheduled visits. For a worked example, see the
+<a href="binary.html">binary workflow vignette</a>. Separate specifications cover
+<a href="stat_specs.html">continuous outcomes</a> and <a href="stat_specs_counts.html">count outcomes</a>.</p>
+</div>
+<div id="statistical-methodology" class="section level2" number="2">
+<h2><span class="header-section-number">2</span> Statistical methodology</h2>
+<div id="notation-and-model" class="section level3" number="2.1">
+<h3><span class="header-section-number">2.1</span> Notation and model</h3>
+<p>Let <span class="math inline">\(i\)</span> index subjects, <span class="math inline">\(a_i\)</span> denote the randomized treatment arm of subject
+<span class="math inline">\(i\)</span>, and <span class="math inline">\(j=1,\ldots,D\)</span> index the <span class="math inline">\(D\)</span> scheduled visits in chronological order.
+At visit <span class="math inline">\(j\)</span>, the binary outcome <span class="math inline">\(Y_{ij}\)</span> equals one for a response and zero
+for a nonresponse. If the visit outcome is missing, its value is unknown.
+Following <span class="citation">Cro et al. (<a href="#ref-Cro2025">2025</a>)</span>, the model introduces an unobserved continuous variable
+<span class="math inline">\(Z_{ij}\)</span> at each visit. We use the convention that <span class="math inline">\(Y_{ij}=1\)</span> when
+<span class="math inline">\(Z_{ij}&gt;0\)</span> and <span class="math inline">\(Y_{ij}=0\)</span> otherwise.</p>
+<p>The model for the vector <span class="math inline">\(Z_i=(Z_{i1},\ldots,Z_{iD})^\top\)</span> has two components:</p>
+<ol style="list-style-type: decimal">
+<li><strong>Mean at each visit.</strong> Let <span class="math inline">\(p\)</span> be the number of regression coefficients,
+<span class="math inline">\(\beta\)</span> their <span class="math inline">\(p\)</span>-component column vector, and <span class="math inline">\(x_{ij}\)</span> the corresponding
+column vector of predictor values for subject <span class="math inline">\(i\)</span> at visit <span class="math inline">\(j\)</span>.
+The latent mean at that visit is <span class="math inline">\(\mu_{ij}=x_{ij}^\top\beta\)</span>, where
+<span class="math inline">\(\top\)</span> denotes transpose. Stacking the rows <span class="math inline">\(x_{ij}^\top\)</span> in visit order
+gives the <span class="math inline">\(D\times p\)</span> design matrix <span class="math inline">\(X_i\)</span>. The vector of latent means
+across visits is therefore <span class="math inline">\(X_i\beta\)</span>.</li>
+<li><strong>Dependence between visits.</strong> For each arm <span class="math inline">\(a\)</span>, let <span class="math inline">\(\Omega_a\)</span> be the
+<span class="math inline">\(D\times D\)</span> residual correlation matrix of the latent variables. Entry
+<span class="math inline">\((j,k)\)</span> is the correlation between the latent responses at visits <span class="math inline">\(j\)</span>
+and <span class="math inline">\(k\)</span> for a subject in that arm, conditional on the predictors.
+Binary outcomes reveal only the sign of each latent variable, so the
+model fixes each latent residual variance at one to identify its scale.
+Consequently <span class="math inline">\(\Omega_a\)</span> also equals the latent residual <em>covariance</em> matrix.</li>
+</ol>
+<p>Write <span class="math inline">\(\Omega\)</span> for the collection of arm correlation matrices and <span class="math inline">\(N_D\)</span> for
+the <span class="math inline">\(D\)</span>-dimensional normal distribution, with its mean vector as the first
+argument and covariance matrix as the second. Conditional on the model
+parameters and predictors, subjects are independent and</p>
+<p><span class="math display">\[
+Z_i \mid X_i, a_i, \beta, \Omega \sim N_D(X_i\beta,\Omega_{a_i}).
+\]</span></p>
+<p>Let <span class="math inline">\(\Phi\)</span> denote the standard normal cumulative distribution function.
+Since <span class="math inline">\(Z_{ij}\)</span> has mean <span class="math inline">\(\mu_{ij}\)</span> and variance one, the probability of a
+response at visit <span class="math inline">\(j\)</span>, before conditioning on outcomes at other visits, is</p>
+<p><span class="math display">\[
+\mathbb{P}(Y_{ij}=1\mid x_{ij},a_i,\beta,\Omega)
+=\mathbb{P}(Z_{ij}&gt;0\mid x_{ij},a_i,\beta,\Omega)
+=\Phi(\mu_{ij}).
+\]</span></p>
+<p>The default design, that defines the contents of <span class="math inline">\(x_{ij}\)</span>,
+includes an intercept and additive arm and visit effects.
+With a single visit it includes the intercept and arm effect. Terms in
+<code>set_vars(covariates = ...)</code> extend the design. For example, include
+<code>group * visit</code> (using the corresponding column names) to allow the arm
+effect on the latent mean to vary by visit. A recorded off-treatment
+indicator can also enter the design as a visit-level predictor.</p>
+</div>
+<div id="priors" class="section level3" number="2.2">
+<h3><span class="header-section-number">2.2</span> Priors</h3>
+<p>Each unstructured correlation matrix <span class="math inline">\(\Omega_a\)</span> has an independent LKJ prior
+with density proportional to <span class="math inline">\(\det(\Omega_a)^{\eta - 1}\)</span>. Set the shape <span class="math inline">\(\eta &gt; 0\)</span>
+with <code>method_bayes(lkj_eta = ...)</code>. The default uses <span class="math inline">\(\eta = 1\)</span>, which is
+uniform over correlation matrices. Values above 1 concentrate the prior
+toward the identity matrix. With <code>same_cov = TRUE</code>, the arms share one
+matrix. Separate matrices use the same <span class="math inline">\(\eta\)</span>. Both settings of <code>prior_cov</code>
+use LKJ for binary outcomes.</p>
+<p>An omitted <code>prior_beta_sd</code> uses a flat coefficient prior and requires a full-rank design
+with neither complete nor quasi-complete separation among fitted observations.
+A positive <code>prior_beta_sd</code> specifies the standard deviation of independent,
+mean-zero normal priors. Each visit requires at least one observed
+response for fitting across the arms after applying the ICE strategies.
+The choice of scale and contrast coding matters for the
+normal prior. If an observation pattern carries no likelihood information
+about a parameter, inference for that parameter depends on its prior.</p>
+</div>
+<div id="fitting-after-intercurrent-events" class="section level3" number="2.3">
+<h3><span class="header-section-number">2.3</span> Fitting after intercurrent events</h3>
+<p>The ICE visit is the first <strong>affected</strong> scheduled visit. For MAR, all
+observed responses contribute to the likelihood. For a reference-based
+strategy or LMCF, only observed responses before the ICE contribute.
+Let <span class="math inline">\(O_i\)</span> be the indices included in the fit. Subject <span class="math inline">\(i\)</span> contributes</p>
+<p><span class="math display">\[
+\mathbb{P}\!\left((2Y_{ij}-1)Z_{ij}&gt;0 \text{ for each } j\in O_i
+\mid \beta,\Omega\right).
+\]</span></p>
+<p>The fit uses only the marginal normal distribution at visits in <span class="math inline">\(O_i\)</span>.
+A subject with no fitted outcomes contributes no likelihood term. The appendix
+gives the details for the numerical evaluation of this probability.</p>
+</div>
+<div id="controlled-imputation-strategies" class="section level3" number="2.4">
+<h3><span class="header-section-number">2.4</span> Controlled imputation strategies</h3>
+<p>The continuous-outcome specifications for <a href="stat_specs.html#sec:imputatioMNAR">missing at random
+(MAR)</a> and <a href="stat_specs.html#sec:imputationRefBased">controlled imputation
+strategies</a> apply directly to the
+latent vector <span class="math inline">\(Z_i\)</span>. For each posterior draw, we use the predicted latent means
+and fitted correlation matrices for the randomized and mapped reference arms
+as the inputs to those formulas. We evaluate both means using the subject’s
+recorded covariates. In particular, copy increments in reference (CIR) copies
+changes in the reference arm’s <em>latent mean</em>, and last mean carried forward
+(LMCF) carries forward the fitted latent mean at the last scheduled pre-ICE
+visit, even if that response is missing.</p>
+<p>The fitted arm covariance matrices have unit diagonals. Under jump to reference (JR)
+and CIR, the hybrid covariance can give an affected visit a latent variance
+<span class="math inline">\(v\)</span> different from one. Imputation uses this variance as constructed. For
+a latent mean <span class="math inline">\(m\)</span> at that visit, the response probability before conditioning
+on other outcomes is <span class="math inline">\(\Phi(m/\sqrt{v})\)</span>. For copy reference (CR),
+we use the full reference-arm covariance, as in the continuous specification.
+Sections 3.2.1 and 3.3 of <span class="citation">Cro et al. (<a href="#ref-Cro2025">2025</a>)</span> specify a hybrid covariance for CR.
+However, their supplementary latent-normal imputation code uses the full
+reference-arm covariance for CR. So <code>rbmi</code> is consistent with the actually
+used code there.</p>
+<p>If the ICE affects no scheduled visit, we use the randomized-arm distribution.
+If it affects the first visit, under JR, CR, and CIR we use the reference distribution
+throughout. LMCF requires at least one scheduled pre-ICE visit.</p>
+</div>
+<div id="conditioning-on-observed-responses" class="section level3" number="2.5">
+<h3><span class="header-section-number">2.5</span> Conditioning on observed responses</h3>
+<p>For each subject with missing outcomes, we sample the whole latent vector
+under the selected distribution, subject to the sign constraints for
+<strong>every</strong> originally observed outcome. The constraints include retrieved
+responses collected after the ICE. The truncated normal draw allows such
+responses to inform imputation, even when they were masked during the initial draw step
+model fitting.
+We impute the binary outcomes as the thresholded missing components, constructed
+from the drawn latent vector values.
+Each completed dataset uses one paired posterior draw of the coefficients
+and correlations for all subjects. A subject with all outcomes missing we draw
+from the unrestricted distribution. Observed outcomes are retained
+in every completed dataset.</p>
+</div>
+<div id="off-treatment-modelling" class="section level3" number="2.6">
+<h3><span class="header-section-number">2.6</span> Off-treatment modelling</h3>
+<p>MAR with a visit-level treatment status covariate uses the subject’s
+recorded status at both observed and missing visits. This models
+off-treatment means explicitly and still conditions on observed responses.
+Treatment status and the strategy must be chosen for the target estimand.
+See <span class="citation">Rehal et al. (<a href="#ref-Rehal2026">2026</a>)</span> for a detailed discussion of off-treatment models for binary outcomes.</p>
+</div>
+<div id="analysis" class="section level3" number="2.7">
+<h3><span class="header-section-number">2.7</span> Analysis</h3>
+<p>For each completed dataset, <code>binary_logistic()</code> fits a logistic model separately at
+each selected visit, adjusting for the covariates in the <code>vars</code> object passed
+to <code>analyse()</code>. Both fitting methods follow the <code>ancova()</code> convention of
+allowing covariate interactions while excluding terms involving visit and
+interactions with treatment. The odds ratio compares arms at the same
+covariate values. By default it compares each arm with
+the first arm factor level. Named contrasts can be specified through
+<code>set_vars(group_contrasts = ...)</code>. For fitted arm log odds <span class="math inline">\(\hat\alpha\)</span> at common covariate values, estimated
+covariance <span class="math inline">\(C\)</span>, and contrast weights <span class="math inline">\(w\)</span>, the estimate is <span class="math inline">\(w^\top\hat\alpha\)</span>
+with standard error <span class="math inline">\(\sqrt{w^\top C w}\)</span>. The fitted logistic model supplies this
+large-sample standard error for each completed dataset.</p>
+<p>Maximum likelihood requires responses and nonresponses in every arm.
+With separation, <code>method = &quot;firth&quot;</code> uses mean bias reduction in <code>brglm2</code>.
+When no adjustment covariates are specified, an arm with <span class="math inline">\(s\)</span> responses and <span class="math inline">\(f\)</span> nonresponses
+has estimated log odds <span class="math inline">\(\log\{(s+1/2)/(f+1/2)\}\)</span> under Firth regression.</p>
+</div>
+<div id="pooling" class="section level3" number="2.8">
+<h3><span class="header-section-number">2.8</span> Pooling</h3>
+<p>For each visit and contrast, <code>pool()</code> combines the estimates on the log odds
+scale using Rubin’s rules. With <span class="math inline">\(m\)</span> imputations, the pooled estimate is their
+mean and its total variance is <span class="math inline">\(\bar U+(1+1/m)B\)</span>, where <span class="math inline">\(\bar U\)</span> is the mean
+squared standard error and <span class="math inline">\(B\)</span> is the sample variance of the estimates.
+As in the count analysis, the binary analysis function supplies infinite complete-data
+degrees of freedom for the normal approximation within each imputation.
+When estimates vary across imputations, Rubin’s rules use a pooled <span class="math inline">\(t\)</span>
+interval with finite degrees of freedom. With zero between-imputation
+variance, the pooled interval uses the normal critical value.
+Exponentiating the pooled log odds ratio and its confidence limits gives the
+odds ratio and its interval.</p>
+</div>
+</div>
+<div id="appendix-evaluating-the-likelihood-and-sampling-missing-responses" class="section level2" number="3">
+<h2><span class="header-section-number">3</span> Appendix: Evaluating the likelihood and sampling missing responses</h2>
+<div id="observed-data-likelihood" class="section level3" number="3.1">
+<h3><span class="header-section-number">3.1</span> Observed-data likelihood</h3>
+<p>The Stan code groups subjects by fitted visit pattern and covariance group. Within a
+group, let <span class="math inline">\(L\)</span> be the Cholesky factor of the correlation submatrix of <span class="math inline">\(\Omega_a\)</span> for the
+<span class="math inline">\(K\)</span> fitted visits. In visit order, write <span class="math inline">\(Z=\mu+Le\)</span>, where the innovations
+<span class="math inline">\(e_j\)</span> are independent standard normals before conditioning. Given earlier
+innovations, the conditional mean is <span class="math inline">\(c_j=\mu_j+\sum_{k&lt;j}L_{jk}e_k\)</span>.
+For observed sign <span class="math inline">\(s_j=2Y_j-1\)</span>, the conditional sign probability is</p>
+<p><span class="math display">\[
+p_j=\Phi(s_j c_j/L_{jj}).
+\]</span></p>
+<p>Applying the normal rectangle transformation of <span class="citation">Genz (<a href="#ref-Genz1992">1992</a>)</span> with zero as the
+threshold at each fitted visit expresses the joint sign probability as the
+integral of <span class="math inline">\(\prod_{j=1}^K p_j\)</span> over <span class="math inline">\(K-1\)</span> independent uniform coordinates.
+For <span class="math inline">\(j&lt;K\)</span>, the recursion sets <span class="math inline">\(e_j=-s_j\Phi^{-1}(u_j p_j)\)</span> and uses that
+innovation to compute the next conditional mean. <span class="citation">Goodrich (<a href="#ref-Goodrich2016">2016</a>)</span> implemented
+this sequential quantile parameterization for multivariate probit in Stan.
+<span class="citation">Cerullo et al. (<a href="#ref-Cerullo2022">2022</a>)</span> (Section 3.5 and Supplementary Material 5) extended it to
+dichotomous and ordinal tests. In <code>rbmi</code>, the Stan model represents <span class="math inline">\(u_j\)</span> as
+<span class="math inline">\(\Phi(v_j)\)</span> with a standard normal auxiliary variable <span class="math inline">\(v_j\)</span> (in order to
+avoid using a variable with boundary restrictions), evaluates the
+probabilities on the log scale, and adds <span class="math inline">\(\sum_j\log p_j\)</span> to the target.
+The last visit contributes its sign probability directly. For one visit this
+reduces to the ordinary probit likelihood with no auxiliary variables.</p>
+</div>
+<div id="conditioning-on-a-later-observed-sign" class="section level3" number="3.2">
+<h3><span class="header-section-number">3.2</span> Conditioning on a later observed sign</h3>
+<p>The likelihood recursion weights each latent history by the probability of
+the signs that follow it. At imputation, <span class="citation">Cro et al. (<a href="#ref-Cro2025">2025</a>)</span> (Section 3.3, Step 5)
+draw latent values in a single forward pass. Each draw conditions on earlier
+latent values and, for an observed visit, is truncated to the observed sign.
+Earlier draws stay fixed, so a later observed sign cannot update them.
+This matters even for an earlier observed visit, because its sign still leaves
+its latent value uncertain.</p>
+<p>To illustrate the effect on a missing outcome, suppose visit 1 is missing, visit 2 is
+a response, and their latent variables have zero means, unit variances and
+correlation <span class="math inline">\(\rho\)</span>. The density of <span class="math inline">\(Z_1=z\)</span> given the later response is
+proportional to</p>
+<p><span class="math display">\[
+\phi(z)\,\Phi\!\left(\frac{\rho z}{\sqrt{1-\rho^2}}\right),
+\]</span></p>
+<p>where <span class="math inline">\(\phi\)</span> is the standard normal density. With positive correlation,
+the later response raises the probability of a response at visit 1 above
+one half. Drawing visit 1 from its marginal distribution and then truncating
+visit 2 would leave that probability at one half. To condition on all signs
+simultaneously, <code>rbmi</code> uses <code>TruncatedNormal::rtmvnorm()</code> with lower bound
+zero for responses, upper bound zero for nonresponses, and unrestricted
+bounds for missing outcomes.</p>
+</div>
+</div>
+<div id="references" class="section level2 unnumbered">
+<h2>References</h2>
+<div id="refs" class="references csl-bib-body hanging-indent">
+<div id="ref-Cerullo2022" class="csl-entry">
+Cerullo, Enzo, Hayley E. Jones, Olivia Carter, Terry J. Quinn, Nicola J. Cooper, and Alex J. Sutton. 2022. <span>“Meta-Analysis of Dichotomous and Ordinal Tests with an Imperfect Gold Standard.”</span> <em>Research Synthesis Methods</em> 13 (5): 595–611. <a href="https://doi.org/10.1002/jrsm.1567">https://doi.org/10.1002/jrsm.1567</a>.
+</div>
+<div id="ref-Cro2025" class="csl-entry">
+Cro, Suzie, Matteo Quartagno, Ian R White, and James R Carpenter. 2025. <span>“Reference-Based Multiple Imputation for Longitudinal Binary Data.”</span> <em>Statistics in Medicine</em> 44 (3-4). <a href="https://doi.org/10.1002/sim.10301">https://doi.org/10.1002/sim.10301</a>.
+</div>
+<div id="ref-Genz1992" class="csl-entry">
+Genz, Alan. 1992. <span>“Numerical Computation of Multivariate Normal Probabilities.”</span> <em>Journal of Computational and Graphical Statistics</em> 1 (2): 141–49. <a href="https://doi.org/10.1080/10618600.1992.10477010">https://doi.org/10.1080/10618600.1992.10477010</a>.
+</div>
+<div id="ref-Goodrich2016" class="csl-entry">
+Goodrich, Ben. 2016. <em>A Better Parameterization of the Multivariate Probit Model</em>. Stan example models, GitHub. <a href="https://github.com/stan-dev/example-models/commit/d6f0282d64382b627dfddca6b7f9a551bda3f537">https://github.com/stan-dev/example-models/commit/d6f0282d64382b627dfddca6b7f9a551bda3f537</a>.
+</div>
+<div id="ref-Rehal2026" class="csl-entry">
+Rehal, Sunita, Nicky Best, Sarah Watts, and Thomas Drury. 2026. <span>“Using Off-Treatment Sequential Multiple Imputation for Binary Outcomes to Address Intercurrent Events Handled by a Treatment Policy Strategy.”</span> <em>Pharmaceutical Statistics</em> 25 (2). <a href="https://doi.org/10.1002/pst.70070">https://doi.org/10.1002/pst.70070</a>.
+</div>
+</div>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

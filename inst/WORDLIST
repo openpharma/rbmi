@@ -73,6 +73,7 @@ blockwise
 bmatrix
 cdot
 com
+det
 doi
 dotsc
 estimand
@@ -80,9 +81,12 @@ estimands
 etc
 frac
 geq
+iD
 ij
 ik
 infty
+jj
+jk
 ldots
 leq
 lsmean
@@ -97,6 +101,8 @@ modeling
 nonfinite
 nonpositive
 nonresponse
+nonresponses
+nonzero
 obs
 precompilation
 pst

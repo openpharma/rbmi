@@ -15,7 +15,9 @@ method_bayes(
   prior_cov = c("default", "lkj"),
   control = control_bayes(),
   burn_in = NULL,
-  burn_between = NULL
+  burn_between = NULL,
+  prior_beta_sd = NULL,
+  lkj_eta = NULL
 )
 
 method_approxbayes(
@@ -47,7 +49,8 @@ method_bmlmi(
 \arguments{
 \item{covariance}{a character string that specifies the structure of the covariance
 matrix to be used in the imputation model. Must be one of \code{"us"} (default), \code{"ad"},
-\code{"adh"}, \code{"ar1"}, \code{"ar1h"}, \code{"cs"}, \code{"csh"}, \code{"toep"}, or \code{"toeph"}). See details.}
+\code{"adh"}, \code{"ar1"}, \code{"ar1h"}, \code{"cs"}, \code{"csh"}, \code{"toep"}, or \code{"toeph"}.
+Count outcomes require the default \code{covariance = "us"} because it is not used. See details.}
 
 \item{same_cov}{a logical controlling whether within-subject dependence
 parameters are shared between treatment groups. For continuous outcomes, if
@@ -63,7 +66,9 @@ must be set to \code{NULL}. See details.}
 
 \item{prior_cov}{a character string that specifies the prior used for the covariance model
 parameters. Must be one of \code{"default"} (default) or \code{"lkj"} (for the unstructured covariance
-model). See the Statistical Specifications vignette for details.}
+model). Count outcomes require the default \code{prior_cov = "default"} because
+it is not used.
+See the Statistical Specifications vignette for details.}
 
 \item{control}{a list which specifies further lower level details of the computations.
 Currently only used by \code{method_bayes()}, please see \code{\link[=control_bayes]{control_bayes()}} for details and
@@ -72,6 +77,22 @@ default settings.}
 \item{burn_in}{deprecated. Please use the \code{warmup} argument in \code{\link[=control_bayes]{control_bayes()}} instead.}
 
 \item{burn_between}{deprecated. Please use the \code{thin} argument in \code{\link[=control_bayes]{control_bayes()}} instead.}
+
+\item{prior_beta_sd}{For binary outcomes, the positive standard deviation
+of independent mean-zero normal priors on the probit coefficients.
+The default \code{NULL} selects flat priors and requires a full-rank fitted
+design with neither complete nor quasi-complete separation. Continuous
+and count outcomes don't use \code{prior_beta_sd} and therefore it should not
+be specified by the user. Binary models
+require \code{covariance = "us"} and use an LKJ correlation prior for both
+settings of \code{prior_cov}.}
+
+\item{lkj_eta}{Positive finite shape parameter for the LKJ correlation prior.
+The default \code{NULL} uses 1 wherever the model uses LKJ. At 1, the prior is
+uniform over correlation matrices. Values above 1 concentrate the prior
+toward zero correlations. Applies to binary outcomes and to continuous
+outcomes with \code{covariance = "us"} and \code{prior_cov = "lkj"}. With separate
+matrices by arm, each matrix uses the same shape parameter.}
 
 \item{threshold}{a numeric between 0 and 1, specifies the proportion of bootstrap
 datasets that can fail to produce valid samples before an error is thrown.

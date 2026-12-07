@@ -326,9 +326,8 @@ of post-ICE observations.
 \if{html}{\out{<a id="method-longdata-check_has_data_at_each_visit"></a>}}
 \if{latex}{\out{\hypertarget{method-longdata-check_has_data_at_each_visit}{}}}
 \subsection{\code{longdata$check_has_data_at_each_visit()}}{
-  Ensures that all visits have at least 1 observed "MAR" observation. Throws
-an error if this criteria is not met. This is to ensure that the initial
-MMRM can be resolved.
+  Ensures that all visits have at least one observed "MAR" observation
+for fitting the imputation model.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{longdata$check_has_data_at_each_visit()}

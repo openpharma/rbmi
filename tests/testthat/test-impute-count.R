@@ -500,7 +500,10 @@ test_that("controlled count strategy inputs are validated", {
     )
     expect_identical(count_strategy(fixed_rate = 0.1)$fixed_rate_scale, "rate")
     expect_identical(
-        count_strategy(fixed_rate = 0.1, fixed_rate_scale = "lambda")$fixed_rate_scale,
+        count_strategy(
+            fixed_rate = 0.1,
+            fixed_rate_scale = "lambda"
+        )$fixed_rate_scale,
         "lambda"
     )
     expect_error(
@@ -637,7 +640,9 @@ test_that("additive count deltas are rejected at all entry points", {
         "Additive delta adjustments are not supported for count outcomes.*",
         "count_strategy"
     )
-    fun <- function(data) list(total = list(est = sum(data$outcome), se = 1, df = Inf))
+    fun <- function(data) {
+        list(total = list(est = sum(data$outcome), se = 1, df = Inf))
+    }
     for (phi in c(0.1, 0.5)) {
         draws <- make_count_draws(strategy = "MAR", phi = phi)
         obj <- impute(draws)
@@ -648,12 +653,26 @@ test_that("additive count deltas are rejected at all entry points", {
         }
         # Reject even empty, zero-valued or malformed plans before processing them.
         plan <- data.frame(id = "active", period = "3", delta = 1)
-        for (delta in list(plan, transform(plan, delta = 0), plan[FALSE, ], data.frame())) {
+        for (delta in list(
+            plan,
+            transform(plan, delta = 0),
+            plan[FALSE, ],
+            data.frame()
+        )) {
             expect_error(analyse(obj, fun, delta = delta), error)
-            expect_error(analyse(obj, fun, delta = delta, .validate = FALSE), error)
+            expect_error(
+                analyse(obj, fun, delta = delta, .validate = FALSE),
+                error
+            )
             expect_error(extract_imputed_dfs(obj, delta = delta), error)
-            expect_error(extract_imputed_dfs(obj, index = integer(), delta = delta), error)
-            expect_error(extract_imputed_df(obj$imputations[[1]], obj$data, delta), error)
+            expect_error(
+                extract_imputed_dfs(obj, index = integer(), delta = delta),
+                error
+            )
+            expect_error(
+                extract_imputed_df(obj$imputations[[1]], obj$data, delta),
+                error
+            )
         }
         expect_no_error(analyse(obj, fun, delta = NULL))
         expect_no_error(extract_imputed_dfs(obj, delta = NULL))

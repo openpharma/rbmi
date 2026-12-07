@@ -693,18 +693,19 @@ resolve_contrast_weights <- function(x, orig_levels) {
 #' Means are calculated on the raw covariate scale before applying formula
 #' transformations, using all non-missing values in the supplied visit data.
 #'
-#' @param model A fitted `lm` model containing the internal `rbmiGroup` factor.
+#' @param model A fitted linear or generalized linear model containing the treatment group factor.
 #' @param data The raw model data used to fit `model`, including the untransformed
 #'   predictor columns required to evaluate transformed terms.
 #' @param outcome Character, the outcome variable name.
-#' @return A numeric model matrix with one row per `rbmiGroup` level.
+#' @param group Name of the treatment group column.
+#' @return A numeric model matrix with one row per treatment group level.
 #' @keywords internal
-ancova_contrast_design <- function(model, data, outcome) {
-    group_levels <- model$xlevels[["rbmiGroup"]]
+ancova_contrast_design <- function(model, data, outcome, group = "rbmiGroup") {
+    group_levels <- model$xlevels[[group]]
     assert_that(
         !is.null(group_levels),
         length(group_levels) >= 2,
-        msg = "`model` must contain an `rbmiGroup` factor with at least two levels"
+        msg = "`model` must contain a group factor with at least two levels"
     )
 
     reference_data <- data[
@@ -713,7 +714,7 @@ ancova_contrast_design <- function(model, data, outcome) {
         drop = FALSE
     ]
     rownames(reference_data) <- NULL
-    for (var in setdiff(names(reference_data), "rbmiGroup")) {
+    for (var in setdiff(names(reference_data), group)) {
         if (var %in% names(model$xlevels)) {
             reference_data[[var]] <- factor(
                 model$xlevels[[var]][[1]],
@@ -726,7 +727,7 @@ ancova_contrast_design <- function(model, data, outcome) {
             reference_data[[var]] <- mean(data[[var]], na.rm = TRUE)
         }
     }
-    reference_data[["rbmiGroup"]] <- factor(
+    reference_data[[group]] <- factor(
         group_levels,
         levels = group_levels
     )
