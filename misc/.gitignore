@@ -2,3 +2,6 @@
 *.html
 .quarto/
 *.pdf
+
+/.quarto/
+**/*.quarto_ipynb
