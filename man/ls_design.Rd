@@ -7,18 +7,21 @@
 \alias{ls_design_proportional}
 \title{Calculate design vector for the lsmeans}
 \usage{
-ls_design_equal(data, frm, fix)
+ls_design_equal(model, data, fix)
 
 ls_design_counterfactual(data, frm, fix)
 
-ls_design_proportional(data, frm, fix)
+ls_design_proportional(model, data, fix)
 }
 \arguments{
-\item{data}{A data.frame}
+\item{model}{A model created by \code{lm}.}
 
-\item{frm}{Formula used to fit the original model}
+\item{data}{A data.frame. For \code{ls_design_equal} and \code{ls_design_proportional}
+this must contain the raw model variables, see \code{ls_model_data()}.}
 
 \item{fix}{A named list of variables with fixed values}
+
+\item{frm}{Formula used to fit the original model}
 }
 \description{
 Calculates the design vector as required to generate the lsmean
@@ -26,5 +29,10 @@ and standard error. \code{ls_design_equal} calculates it by
 applying an equal weight per covariate combination whilst
 \code{ls_design_proportional} applies weighting proportional
 to the frequency in which the covariate combination occurred
-in the actual dataset.
+in the actual dataset. \code{ls_design_counterfactual} averages the
+design matrix of the observed data after fixing the requested variables.
+}
+\details{
+For \code{ls_design_equal} and \code{ls_design_proportional} the reference grid is
+constructed from the raw model variables; see \code{ls_grid_values()}.
 }

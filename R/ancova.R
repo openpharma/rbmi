@@ -403,7 +403,7 @@ ancova_single <- function(
 
     # Least square means for every group level
     lsm <- lapply(intcode, function(code) {
-        args <- list(model = mod, .weights = weights)
+        args <- list(model = mod, .weights = weights, .data = data2)
         args[["rbmiGroup"]] <- code
         do.call(lsmeans, args)
     })

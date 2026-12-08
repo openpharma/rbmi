@@ -111,3 +111,126 @@ test_that("control: factor() of logical and character covariates (contrast)", {
     dat <- make_tc_data()
     expect_trt_matches_lm(dat, c("factor(flag)", "factor(country)"), y ~ factor(flag) + factor(country) + grp)
 })
+
+
+# LSmeans with transformed covariates.
+#
+# Previously `ls_design_equal()` and `ls_design_proportional()` built their grid
+# from `model$model`, whose columns are the transformed terms (e.g. `log(age)`,
+# `factor(region)`), and then re-evaluated the formula on that grid. The raw
+# variables (`age`, `region`) were no longer present, so `weights = "equal"` and
+# `weights = "proportional_em"` failed.
+#
+# The expected values come from emmeans, which `lsmeans()` documents equivalence
+# with: numeric covariates are set to the mean of the raw variable before being
+# transformed (e.g. `log(mean(age))`), and numeric variables wrapped in
+# `factor()` are treated as factors.
+
+expect_lsm_matches_emmeans <- function(dat, covariates, weights) {
+    res <- ancova(
+        dat,
+        set_vars(outcome = "y", group = "grp", visit = "visit", covariates = covariates),
+        weights = weights
+    )
+    mod <- lm(
+        as.formula(paste("y ~", paste(c(covariates, "grp"), collapse = " + "))),
+        data = dat
+    )
+    em <- as.data.frame(
+        switch(
+            weights,
+            counterfactual = emmeans::emmeans(mod, "grp", counterfactual = "grp"),
+            equal = emmeans::emmeans(mod, "grp", weights = "equal"),
+            proportional_em = emmeans::emmeans(mod, "grp", weights = "proportional")
+        )
+    )
+    expect_equal(res$lsm_ref_v1$est, em$emmean[1])
+    expect_equal(res$lsm_alt_v1$est, em$emmean[2])
+    expect_equal(res$lsm_ref_v1$se, em$SE[1])
+    expect_equal(res$lsm_alt_v1$se, em$SE[2])
+    invisible(res)
+}
+
+lsm_covariate_cases <- list(
+    "log(age)" = "log(age)",
+    "I(age^2)" = "I(age^2)",
+    "poly(age, 2)" = "poly(age, 2)",
+    "scale(age)" = "scale(age)",
+    "factor(region)" = "factor(region)",
+    "age + factor(region)" = c("age", "factor(region)"),
+    "interaction(region, sex)" = "interaction(region, sex)",
+    "log(age) + factor(region) + sex" = c("log(age)", "factor(region)", "sex")
+)
+
+for (case in names(lsm_covariate_cases)) {
+    for (weights in c("counterfactual", "equal", "proportional_em")) {
+        local({
+            covariates <- lsm_covariate_cases[[case]]
+            w <- weights
+            test_that(sprintf("lsmeans: %s with weights = '%s' matches emmeans", case, w), {
+                dat <- make_tc_data()
+                expect_lsm_matches_emmeans(dat, covariates, w)
+            })
+        })
+    }
+}
+
+test_that("lsmeans control: untransformed covariates match emmeans for all weights", {
+    dat <- make_tc_data()
+    for (w in c("counterfactual", "equal", "proportional_em")) {
+        expect_lsm_matches_emmeans(dat, c("age", "sex"), w)
+    }
+})
+
+
+# Ambiguous / rank-deficient uses of the same raw variable.
+
+test_that("lsmeans: numeric variable used as both continuous and categorical errors for grid weights", {
+    dat <- make_tc_data()
+    for (covariates in list(
+        c("age", "cut(age, c(-Inf, 50, Inf))"),
+        c("age", "factor(age > 50)")
+    )) {
+        vars <- set_vars(outcome = "y", group = "grp", visit = "visit", covariates = covariates)
+        for (w in c("equal", "proportional_em")) {
+            expect_error(
+                ancova(dat, vars, weights = w),
+                regexp = "`age` is used both as a continuous and a categorical"
+            )
+        }
+        res <- ancova(dat, vars, weights = "counterfactual")
+        mod <- lm(
+            as.formula(paste("y ~", paste(c(covariates, "grp"), collapse = " + "))),
+            data = dat
+        )
+        expect_equal(res$trt_v1$est, unname(coef(mod)["grpB"]))
+        expect_true(is.finite(res$lsm_ref_v1$est))
+    }
+})
+
+test_that("lsmeans: logical derived via I() is evaluated at the mean like emmeans", {
+    dat <- make_tc_data()
+    for (w in c("counterfactual", "equal", "proportional_em")) {
+        expect_lsm_matches_emmeans(dat, c("age", "I(age > 50)"), w)
+    }
+})
+
+test_that("lsmeans: rank-deficient model (region + factor(region)) errors instead of returning NA", {
+    dat <- make_tc_data()
+    vars <- set_vars(
+        outcome = "y",
+        group = "grp",
+        visit = "visit",
+        covariates = c("region", "factor(region)")
+    )
+    expect_error(
+        ancova(dat, vars, weights = "counterfactual"),
+        regexp = "rank-deficient"
+    )
+    for (w in c("equal", "proportional_em")) {
+        expect_error(
+            ancova(dat, vars, weights = w),
+            regexp = "`region` is used both as a continuous and a categorical"
+        )
+    }
+})
