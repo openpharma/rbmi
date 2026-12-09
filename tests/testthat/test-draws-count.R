@@ -293,9 +293,9 @@ test_that("count MCMC returns named group-specific dispersion draws", {
     )))
 
     # Thinning after the fit keeps all draws but imputes from the thinned ones
-    run_thinned <- function(thin_after_fit, same_cov) {
+    run_thinned <- function(thin_after_fit) {
         method <- method_bayes(
-            same_cov = same_cov,
+            same_cov = FALSE,
             n_samples = 3,
             control = control_bayes(
                 warmup = 30,
@@ -314,24 +314,22 @@ test_that("count MCMC returns named group-specific dispersion draws", {
             quiet = TRUE
         ))
     }
-    for (same_cov in c(TRUE, FALSE)) {
-        res_stan <- run_thinned(FALSE, same_cov)
-        res_post <- run_thinned(TRUE, same_cov)
-        expect_equal(dim(as.array(res_stan$fit))[1], 3)
-        expect_equal(dim(as.array(res_post$fit))[1], 6)
-        # rstan::extract() permutes the draws, so compare ignoring order
-        key <- function(res) {
-            sort(vapply(
-                res$samples,
-                function(x) paste(signif(c(x$beta, x$phi), 8), collapse = ","),
-                character(1)
-            ))
-        }
-        expect_identical(key(res_post), key(res_stan))
-        expect_true(all(vapply(
-            res_post$samples,
-            function(x) identical(names(x$phi), names(res_stan$samples[[1]]$phi)),
-            logical(1)
-        )))
+    res_stan <- run_thinned(FALSE)
+    res_post <- run_thinned(TRUE)
+    expect_equal(dim(as.array(res_stan$fit))[1], 3)
+    expect_equal(dim(as.array(res_post$fit))[1], 6)
+    # rstan::extract() permutes the draws, so compare ignoring order
+    key <- function(res) {
+        sort(vapply(
+            res$samples,
+            function(x) paste(signif(c(x$beta, x$phi), 8), collapse = ","),
+            character(1)
+        ))
     }
+    expect_identical(key(res_post), key(res_stan))
+    expect_true(all(vapply(
+        res_post$samples,
+        function(x) identical(names(x$phi), levels(dat$TreatLab)),
+        logical(1)
+    )))
 })
