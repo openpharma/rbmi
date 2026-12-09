@@ -1708,7 +1708,7 @@ test_that("count Stan data names the model terms without positive-count support"
 })
 
 
-test_that("thin_after_fit retains all draws but imputes from the Stan-thinned draws", {
+test_that("thin_stanfit returns the draws Stan retains with the same thinning", {
     set.seed(4911)
     sigma <- as_vcov(c(3, 5, 7), c(0.1, 0.4, 0.7))
     dat <- get_mcmc_sim_dat(
@@ -1718,9 +1718,9 @@ test_that("thin_after_fit retains all draws but imputes from the Stan-thinned dr
     )
     mat <- model.matrix(data = dat, ~ 1 + sex + age + group + visit)
 
-    run_fit <- function(thin_after_fit, chains) {
+    run_fit <- function(thin_after_fit, n_samples, chains) {
         method <- method_bayes(
-            n_samples = 10,
+            n_samples = n_samples,
             control = control_bayes(
                 warmup = 100,
                 thin = 3,
@@ -1740,44 +1740,73 @@ test_that("thin_after_fit retains all draws but imputes from the Stan-thinned dr
             quiet = TRUE
         ))
     }
+    beta_keys <- function(beta) {
+        sort(vapply(beta, function(b) paste(signif(b, 8), collapse = ","), ""))
+    }
 
     for (chains in c(1, 2)) {
-        fit_stan <- run_fit(FALSE, chains)
-        fit_post <- run_fit(TRUE, chains)
+        fit_stan <- run_fit(FALSE, 10, chains)
+        fit_post <- run_fit(TRUE, 10, chains)
 
         n_per_chain <- 10 / chains
         expect_equal(dim(as.array(fit_stan$fit))[1], n_per_chain)
         expect_equal(dim(as.array(fit_post$fit))[1], 3 * n_per_chain)
 
-        # Post-thinning recovers exactly the draws Stan itself retains
+        thinned <- thin_stanfit(fit_post$fit, 3)
         expect_equal(
-            unname(thinned_draws_array(fit_post$fit, c("beta", "Sigma"), 3)),
+            unname(as.array(thinned, pars = c("beta", "Sigma"))),
             unname(as.array(fit_stan$fit, pars = c("beta", "Sigma")))
         )
-
-        # The same draws are used for imputation (order may differ across chains)
-        key <- function(samples) {
-            sort(vapply(samples$beta, function(b) paste(signif(b, 8), collapse = ","), ""))
-        }
-        expect_identical(key(fit_post$samples), key(fit_stan$samples))
-        expect_length(fit_post$samples$sigma, 10)
-
+        # The thinned object behaves like one sampled with `thin = 3`
+        expect_equal(get_ESS(thinned), get_ESS(fit_stan$fit))
+        pars_thinned <- rstan::extract(thinned, c("beta", "Sigma"))
+        pars_stan <- rstan::extract(fit_stan$fit, c("beta", "Sigma"))
+        expect_equal(dim(pars_thinned$Sigma), dim(pars_stan$Sigma))
         test_extract_draws(
-            extract_draws(fit_post$fit, 10, thin = 3),
+            extract_draws(thinned, 10),
             same_cov = TRUE,
             n_groups = 2,
             n_visits = 3
         )
 
-        # ESS is assessed on the thinned draws
-        ess <- get_ESS(fit_post$fit, thin = 3)
-        expect_setequal(names(ess), names(get_ESS(fit_stan$fit)))
-        expect_true(all(ess > 0))
+        # The same draws are used for imputation (order is permuted)
+        expect_identical(
+            beta_keys(fit_post$samples$beta),
+            beta_keys(fit_stan$samples$beta)
+        )
+        expect_length(fit_post$samples$sigma, 10)
     }
 
-    # extract_pars() returns the same structure as rstan::extract()
-    pars_thinned <- extract_pars(fit_post$fit, c("beta", "Sigma"), thin = 3)
-    pars_rstan <- rstan::extract(fit_stan$fit, c("beta", "Sigma"))
-    expect_equal(dim(pars_thinned$beta), dim(pars_rstan$beta))
-    expect_equal(dim(pars_thinned$Sigma), dim(pars_rstan$Sigma))
+    expect_identical(thin_stanfit(fit_post$fit, 1), fit_post$fit)
+
+    # n_samples not a multiple of chains: Stan runs 3 thinned draws per chain,
+    # and one surplus draw of the last chain is discarded at random
+    fit_stan <- run_fit(FALSE, 5, 2)
+    fit_post <- run_fit(TRUE, 5, 2)
+    expect_length(fit_post$samples$beta, 5)
+    stan_beta <- rstan::extract(fit_stan$fit, "beta", permuted = FALSE)
+    all_stan <- beta_keys(lapply(seq_len(6), function(i) {
+        stan_beta[(i - 1) %% 3 + 1, (i - 1) %/% 3 + 1, ]
+    }))
+    chain1_stan <- beta_keys(lapply(1:3, function(i) stan_beta[i, 1, ]))
+    post_beta <- rstan::extract(thin_stanfit(fit_post$fit, 3), "beta", permuted = FALSE)
+    expect_identical(
+        beta_keys(lapply(seq_len(6), function(i) {
+            post_beta[(i - 1) %% 3 + 1, (i - 1) %/% 3 + 1, ]
+        })),
+        all_stan
+    )
+    used_beta <- split_dim(
+        rstan::extract(thin_stanfit(fit_post$fit, 3), "beta")$beta,
+        1
+    )
+    used <- beta_keys(used_beta[1:5])
+    expect_true(all(chain1_stan %in% used))
+    expect_true(all(used %in% all_stan))
+
+    # The R random number generator state is not altered
+    set.seed(1)
+    before <- .Random.seed
+    thin_stanfit(fit_post$fit, 3)
+    expect_identical(.Random.seed, before)
 })

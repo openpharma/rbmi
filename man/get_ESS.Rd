@@ -4,13 +4,10 @@
 \alias{get_ESS}
 \title{Extract the Effective Sample Size (ESS) from a \code{stanfit} object}
 \usage{
-get_ESS(stan_fit, thin = 1)
+get_ESS(stan_fit)
 }
 \arguments{
 \item{stan_fit}{A \code{stanfit} object.}
-
-\item{thin}{Positive integer. If larger than 1, the ESS is computed on the
-draws thinned with \code{\link[=thinned_draws_array]{thinned_draws_array()}}, i.e. the draws used for imputation.}
 }
 \value{
 A named vector containing the ESS for each parameter of the model.

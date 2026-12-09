@@ -71,12 +71,14 @@ as specified in \code{\link[=method_bayes]{method_bayes()}}.
 here, instead use the \code{quiet} argument directly in \code{\link[=draws]{draws()}}.
 \item With \code{thin_after_fit = TRUE} the sampler runs the same number of iterations, but the
 \code{stanfit} object returned in the \code{fit} element of \code{\link[=draws]{draws()}} contains all
-\code{thin * n_samples / chains} post-warmup draws per chain, e.g. for posterior inference
-or convergence diagnostics on the full chains. Only every \code{thin}-th draw of each chain
-(starting with the first) is used for the imputation, i.e. the same draws that Stan would
-have retained with \code{thin_after_fit = FALSE}. The effective sample size check is
-performed on these thinned draws. Note that the \code{stanfit} object can be up to
-\code{thin} times larger in memory.
+\code{thin * ceiling(n_samples / chains)} post-warmup draws per chain, e.g. for posterior
+inference or convergence diagnostics on the full chains. The imputation uses every
+\code{thin}-th draw of each chain (starting with the first), i.e. the draws that Stan would
+have retained with \code{thin_after_fit = FALSE}. If \code{n_samples} is not a multiple of
+\code{chains}, the surplus draws of the last chain are discarded at random in both cases,
+so the imputation draws can then differ slightly between the two settings. The
+effective sample size check is performed on the draws used for imputation. Note that
+the \code{stanfit} object can be up to \code{thin} times larger in memory.
 }
 }
 \note{

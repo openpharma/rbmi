@@ -373,11 +373,12 @@ fit_mcmc <- function(
     }
 
     fit <- stan_fit$results
-    post_thin <- attr(control, "post_thin")
-    check_mcmc(fit, method$n_samples, thin = post_thin)
+    # Draws used for imputation; identical to `fit` unless thinning after the fit.
+    fit_imp <- thin_stanfit(fit, attr(control, "post_thin"))
+    check_mcmc(fit, method$n_samples, ess_fit = fit_imp)
 
     if (outcome_type == "continuous") {
-        draws <- extract_draws(fit, method$n_samples, thin = post_thin)
+        draws <- extract_draws(fit_imp, method$n_samples)
 
         # set names of covariance matrices
         draws$sigma <- lapply(
@@ -400,7 +401,7 @@ fit_mcmc <- function(
             lapply(covs, scaler$unscale_sigma)
         })
     } else {
-        draws <- extract_draws_count(fit, method$n_samples, thin = post_thin)
+        draws <- extract_draws_count(fit_imp, method$n_samples)
 
         if (!method$same_cov) {
             group_levels <- levels(group)
@@ -508,9 +509,6 @@ split_dim <- function(a, n) {
 #'
 #' @param n_samples Number of MCMC draws.
 #'
-#' @param thin Positive integer. Thinning to apply to the draws of each chain of
-#'   `stan_fit` before extraction. See [extract_pars()].
-#'
 #' @return
 #' A named list of length 2 containing:
 #' - `beta`: a list of length equal to `n_samples` containing
@@ -520,10 +518,10 @@ split_dim <- function(a, n) {
 #'   of the list is a list with length equal to 1 if `same_cov = TRUE` or equal to the
 #'   number of groups if `same_cov = FALSE`.
 #'
-extract_draws <- function(stan_fit, n_samples, thin = 1) {
+extract_draws <- function(stan_fit, n_samples) {
     assertthat::assert_that(assertthat::is.number(n_samples))
 
-    pars <- extract_pars(stan_fit, pars = c("beta", "Sigma"), thin = thin)
+    pars <- rstan::extract(stan_fit, pars = c("beta", "Sigma"))
     names(pars) <- c("beta", "sigma")
 
     ##################### from array to list
@@ -545,89 +543,74 @@ extract_draws <- function(stan_fit, n_samples, thin = 1) {
 }
 
 
-#' Thinned post-warmup draws as an iterations x chains x parameters array
-#'
-#' @param stan_fit A `stanfit` object.
-#' @param pars Character vector of parameter names.
-#' @param thin Positive integer. Every `thin`-th draw of each chain, starting
-#'   with the first, is retained. This matches the draws Stan itself retains
-#'   when sampling with the same `thin` and number of iterations.
-#'
-#' @return A 3-dimensional array as returned by `as.array()` for a `stanfit`.
-#'
-#' @keywords internal
-thinned_draws_array <- function(stan_fit, pars, thin) {
-    assertthat::assert_that(assertthat::is.count(thin))
-    arr <- as.array(stan_fit, pars = pars)
-    keep <- seq(1, dim(arr)[1], by = thin)
-    arr[keep, , , drop = FALSE]
-}
-
-
-#' Extract (optionally thinned) draws from a `stanfit` object
+#' Thin the draws of a `stanfit` object
 #'
 #' @description
-#' With `thin = 1` this is `rstan::extract(stan_fit, pars = pars)`.
-#' Otherwise the draws of each chain are thinned with [thinned_draws_array()]
-#' and returned in the same structure as `rstan::extract()`, i.e. a named
-#' list with one array per parameter whose first dimension indexes the draws.
-#' The thinned draws are ordered by chain and then by iteration.
+#' Returns a copy of `stan_fit` keeping only every `thin`-th post-warmup draw
+#' of each chain, starting with the first. These are the draws Stan itself
+#' retains when sampling with the same number of iterations and `thin`.
+#' The thinned object can then be used with `rstan::extract()` and
+#' `rstan::summary()` exactly as one sampled with `thin`.
+#'
+#' @details
+#' As in `rstan::sampling()`, a new random permutation of the retained draws is
+#' generated for each chain and used by `rstan::extract(permuted = TRUE)`. It is
+#' generated with the R random number generator without altering its state.
 #'
 #' @param stan_fit A `stanfit` object.
-#' @param pars Character vector of parameter names.
-#' @param thin Positive integer, the thinning to apply.
+#' @param thin Positive integer, the thinning to apply. If `1`, `stan_fit` is
+#'   returned unchanged.
+#'
+#' @return A `stanfit` object.
 #'
 #' @keywords internal
-extract_pars <- function(stan_fit, pars, thin = 1) {
+thin_stanfit <- function(stan_fit, thin) {
     assertthat::assert_that(assertthat::is.count(thin))
     if (thin == 1) {
-        return(rstan::extract(stan_fit, pars = pars))
+        return(stan_fit)
     }
-    arr <- thinned_draws_array(stan_fit, pars = pars, thin = thin)
-    n_draws <- dim(arr)[1] * dim(arr)[2]
-    # Stack the chains: rows ordered by chain, then iteration.
-    flat <- matrix(
-        arr,
-        nrow = n_draws,
-        dimnames = list(NULL, dimnames(arr)[[3]])
-    )
-    res <- lapply(pars, function(par) {
-        par_dims <- stan_fit@par_dims[[par]]
-        # Flattened names are in column-major order, as required by array().
-        idx <- which(
-            dimnames(arr)[[3]] == par |
-                startsWith(dimnames(arr)[[3]], paste0(par, "["))
-        )
-        vals <- flat[, idx, drop = FALSE]
-        if (length(par_dims) == 0) {
-            return(as.vector(vals))
+    sim <- stan_fit@sim
+    n_kept <- integer(sim$chains)
+    for (ic in seq_len(sim$chains)) {
+        n_warmup <- sim$warmup2[ic]
+        keep_post <- seq(1, sim$n_save[ic] - n_warmup, by = thin)
+        keep <- c(seq_len(n_warmup), n_warmup + keep_post)
+        samples <- sim$samples[[ic]]
+        sampler_params <- attr(samples, "sampler_params")
+        # `[]<-` keeps the attributes of the per-chain samples list.
+        samples[] <- lapply(samples, `[`, keep)
+        if (!is.null(sampler_params)) {
+            sampler_params[] <- lapply(sampler_params, `[`, keep)
+            attr(samples, "sampler_params") <- sampler_params
         }
-        array(vals, dim = c(n_draws, par_dims))
-    })
-    setNames(res, pars)
+        sim$samples[[ic]] <- samples
+        sim$n_save[ic] <- length(keep)
+        n_kept[ic] <- length(keep_post)
+    }
+    sim$thin <- sim$thin * thin
+    sim$permutation <- withr::with_preserve_seed(
+        lapply(n_kept, sample.int)
+    )
+    stan_fit@sim <- sim
+    stan_fit
 }
 
 
 #' Extract the Effective Sample Size (ESS) from a `stanfit` object
 #'
 #' @param stan_fit A `stanfit` object.
-#' @param thin Positive integer. If larger than 1, the ESS is computed on the
-#'   draws thinned with [thinned_draws_array()], i.e. the draws used for imputation.
 #'
 #' @return
 #' A named vector containing the ESS for each parameter of the model.
 #'
-get_ESS <- function(stan_fit, thin = 1) {
+get_ESS <- function(stan_fit) {
     # `sampling()` retains only the parameters requested in `pars`.  These are
     # stored in `sim$pars_oi`, whereas `model_pars` contains every parameter
     # declared in the Stan program (including parameters that were not saved).
-    pars <- setdiff(stan_fit@sim$pars_oi, "lp__")
-    if (thin == 1) {
-        return(rstan::summary(stan_fit, pars = pars)$summary[, "n_eff"])
-    }
-    arr <- thinned_draws_array(stan_fit, pars = pars, thin = thin)
-    mon <- rstan::monitor(arr, warmup = 0, print = FALSE)
-    setNames(mon[, "n_eff"], rownames(mon))
+    return(rstan::summary(
+        stan_fit,
+        pars = setdiff(stan_fit@sim$pars_oi, "lp__")
+    )$summary[, "n_eff"])
 }
 
 
@@ -649,8 +632,8 @@ get_ESS <- function(stan_fit, thin = 1) {
 #'
 #' @inherit check_mcmc return
 #'
-check_ESS <- function(stan_fit, n_draws, threshold_lowESS = 0.4, thin = 1) {
-    ESS <- get_ESS(stan_fit, thin = thin)
+check_ESS <- function(stan_fit, n_draws, threshold_lowESS = 0.4) {
+    ESS <- get_ESS(stan_fit)
 
     n_low_ESS <- sum((ESS / n_draws) < threshold_lowESS)
 
@@ -707,8 +690,8 @@ check_hmc_diagn <- function(stan_fit) {
 #' @param n_draws Number of MCMC draws.
 #' @param threshold_lowESS A number in `[0,1]` indicating the minimum acceptable
 #' value of the relative ESS. See details.
-#' @param thin Positive integer. Thinning still to be applied to the draws in
-#'   `stan_fit`; the ESS is assessed on the thinned draws. See [get_ESS()].
+#' @param ess_fit A `stanfit` object containing the draws used for imputation,
+#'   on which the ESS is assessed. See [thin_stanfit()].
 #'
 #' @details
 #' Performs checks of the quality of the MCMC. See [check_ESS()] and [check_hmc_diagn()]
@@ -717,12 +700,16 @@ check_hmc_diagn <- function(stan_fit) {
 #' @returns
 #' A warning message in case of detected problems.
 #'
-check_mcmc <- function(stan_fit, n_draws, threshold_lowESS = 0.4, thin = 1) {
+check_mcmc <- function(
+    stan_fit,
+    n_draws,
+    threshold_lowESS = 0.4,
+    ess_fit = stan_fit
+) {
     check_ESS(
-        stan_fit = stan_fit,
+        stan_fit = ess_fit,
         n_draws = n_draws,
-        threshold_lowESS = threshold_lowESS,
-        thin = thin
+        threshold_lowESS = threshold_lowESS
     )
 
     check_hmc_diagn(stan_fit)

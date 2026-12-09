@@ -54,12 +54,14 @@
 #' here, instead use the `quiet` argument directly in [draws()].
 #' - With `thin_after_fit = TRUE` the sampler runs the same number of iterations, but the
 #' `stanfit` object returned in the `fit` element of [draws()] contains all
-#' `thin * n_samples / chains` post-warmup draws per chain, e.g. for posterior inference
-#' or convergence diagnostics on the full chains. Only every `thin`-th draw of each chain
-#' (starting with the first) is used for the imputation, i.e. the same draws that Stan would
-#' have retained with `thin_after_fit = FALSE`. The effective sample size check is
-#' performed on these thinned draws. Note that the `stanfit` object can be up to
-#' `thin` times larger in memory.
+#' `thin * ceiling(n_samples / chains)` post-warmup draws per chain, e.g. for posterior
+#' inference or convergence diagnostics on the full chains. The imputation uses every
+#' `thin`-th draw of each chain (starting with the first), i.e. the draws that Stan would
+#' have retained with `thin_after_fit = FALSE`. If `n_samples` is not a multiple of
+#' `chains`, the surplus draws of the last chain are discarded at random in both cases,
+#' so the imputation draws can then differ slightly between the two settings. The
+#' effective sample size check is performed on the draws used for imputation. Note that
+#' the `stanfit` object can be up to `thin` times larger in memory.
 #'
 #' @note For full reproducibility of the imputation results, it is required to use a `set.seed()` call
 #' before defining the `control` list, and calling the `draws()` function. It is not sufficient to
@@ -93,8 +95,10 @@ control_bayes <- function(
     thin_after_fit = FALSE,
     ...
 ) {
-    assertthat::assert_that(assertthat::is.flag(thin_after_fit))
-    assertthat::assert_that(!is.na(thin_after_fit))
+    assertthat::assert_that(
+        assertthat::is.flag(thin_after_fit),
+        !is.na(thin_after_fit)
+    )
     additional_pars <- names(list(...))
 
     if (any(c("n_samples", "iter") %in% additional_pars)) {
@@ -261,7 +265,7 @@ complete_control_bayes_common <- function(
     n_samples_per_chain <- ceiling(n_samples / control$chains)
     control$iter <- control$warmup + control$thin * n_samples_per_chain
     # `thin_after_fit` is an rbmi option, not an rstan::sampling() argument.
-    # If requested, let Stan keep every draw and thin afterwards (see extract_pars()).
+    # If requested, let Stan keep every draw and thin afterwards (see thin_stanfit()).
     thin_after_fit <- isTRUE(control$thin_after_fit)
     control$thin_after_fit <- NULL
     post_thin <- 1

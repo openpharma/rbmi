@@ -4,15 +4,12 @@
 \alias{extract_draws}
 \title{Extract draws from a \code{stanfit} object}
 \usage{
-extract_draws(stan_fit, n_samples, thin = 1)
+extract_draws(stan_fit, n_samples)
 }
 \arguments{
 \item{stan_fit}{A \code{stanfit} object.}
 
 \item{n_samples}{Number of MCMC draws.}
-
-\item{thin}{Positive integer. Thinning to apply to the draws of each chain of
-\code{stan_fit} before extraction. See \code{\link[=extract_pars]{extract_pars()}}.}
 }
 \value{
 A named list of length 2 containing:
