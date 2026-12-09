@@ -34,7 +34,9 @@ Random (MAR) are defined.
 The user can define their own strategy functions (or overwrite the
 pre-defined ones) by specifying a named input to the function i.e.
 `NEW = function(...) ...`. Only exception is MAR which cannot be
-overwritten.
+overwritten (an error is thrown if attempted) as other parts of rbmi
+rely on its behaviour, for example observed post-ICE data for subjects
+with a MAR strategy is used to fit the imputation model.
 
 All user defined functions must take 3 inputs: `pars_group`, `pars_ref`
 and `index_mar`. `pars_group` and `pars_ref` are both lists with

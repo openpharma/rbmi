@@ -113,6 +113,12 @@
   parameters reached Stan in the wrong shape. This is fixed now.
   ([\#613](https://github.com/openpharma/rbmi/issues/613))
 
+- `getStrategies(MAR = ...)` now gives an error. Previously the supplied
+  function was silently ignored and the built-in MAR strategy was used
+  instead. To use your own strategy, give it a different name,
+  e.g. `getStrategies(MYMAR = ...)`.
+  ([\#620](https://github.com/openpharma/rbmi/issues/620))
+
 ### Miscellaneous
 
 - Fixed minor reproducibility issue with vignettes
