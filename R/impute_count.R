@@ -228,9 +228,20 @@ resolve_count_strategies <- function(strategies, reference) {
 
     resolved <- lapply(required, function(strategy_name) {
         strategy <- strategies[[strategy_name]]
-        # Retain compatibility with getStrategies() for the three count
-        # strategies that were supported before controlled count strategies.
-        if (is.function(strategy) && strategy_name %in% c("MAR", "JR", "CR")) {
+        # Only the built-in getStrategies() functions map to count strategies.
+        if (is.function(strategy)) {
+            assert_that(
+                strategy_name %in% c("MAR", "JR", "CR"),
+                identical(strategy, getStrategies()[[strategy_name]]),
+                msg = sprintf(
+                    paste(
+                        "Count outcomes cannot use the strategy function `%s`;",
+                        "define count strategies with `count_strategy()` and",
+                        "`get_count_strategies()` instead"
+                    ),
+                    strategy_name
+                )
+            )
             strategy <- count_strategy(strategy_name)
         }
         validate_count_strategy(strategy)
