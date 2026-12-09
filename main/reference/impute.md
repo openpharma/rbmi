@@ -83,7 +83,9 @@ impute(
   For count outcomes, use
   [`get_count_strategies()`](https://openpharma.github.io/rbmi/reference/count_strategy.md)
   to define controlled rate transformations in addition to the built-in
-  MAR, JR and CR strategies.
+  MAR, JR and CR strategies. Of the functions returned by
+  [`getStrategies()`](https://openpharma.github.io/rbmi/reference/getStrategies.md),
+  count outcomes accept only the built-in MAR, JR and CR.
 
 ## Value
 

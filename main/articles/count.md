@@ -500,8 +500,8 @@ The corresponding SAS results are labelled
 `#> 1         0.7663       0.6150       0.9548      0.0177`\
 `#> 2         0.8382       0.6792       1.0344      0.1000`
 
-Runtime: draw 60.79 seconds, impute 17.33 seconds, analyse 65.22
-seconds, and pool 0.11 seconds.
+Runtime: draw 63.27 seconds, impute 17.20 seconds, analyse 58.91
+seconds, and pool 0.10 seconds.
 
 ## 7 Additional modeling options
 
@@ -685,7 +685,7 @@ The corresponding SAS results are labelled
 `#> 1         0.7668       0.6164       0.9539      0.0172`\
 `#> 2         0.8362       0.6786       1.0305      0.0933`
 
-Runtime: draw 65.58 seconds, impute 18.41 seconds, analyse 66.37
+Runtime: draw 67.86 seconds, impute 18.29 seconds, analyse 62.33
 seconds, and pool 0.10 seconds.
 
 ### 7.2 Treatment interaction terms on all model covariates
@@ -845,7 +845,7 @@ The corresponding SAS results are labelled
 `#> 1         0.7656       0.6138       0.9549      0.0178`\
 `#> 2         0.8351       0.6761       1.0315      0.0945`
 
-Runtime: draw 67.04 seconds, impute 72.90 seconds, analyse 257.25
+Runtime: draw 75.59 seconds, impute 76.31 seconds, analyse 252.49
 seconds, and pool 0.39 seconds.
 
 ### 7.3 More complex model which also splits time by season
@@ -1125,8 +1125,8 @@ The corresponding SAS results are labelled
 `#> 1         0.7642       0.6131       0.9525      0.0167`\
 `#> 2         0.8345       0.6756       1.0306      0.0929`
 
-Runtime: draw 68.95 seconds, impute 35.92 seconds, analyse 68.86
-seconds, and pool 0.11 seconds.
+Runtime: draw 72.96 seconds, impute 33.52 seconds, analyse 65.16
+seconds, and pool 0.09 seconds.
 
 ### 7.4 Fixed rate model for the active arms
 
@@ -1259,8 +1259,8 @@ The treatment-policy analysis and pooling steps are unchanged.
 `#> 1         0.7850       0.6291       0.9794      0.0320`\
 `#> 2         0.8531       0.6906       1.0538      0.1405`
 
-Runtime: draw 60.79 seconds (reusing the original draws), impute 18.37
-seconds, analyse 64.99 seconds, and pool 0.10 seconds.
+Runtime: draw 63.27 seconds (reusing the original draws), impute 18.61
+seconds, analyse 61.23 seconds, and pool 0.09 seconds.
 
 ### 7.5 Off-treatment estimate is doubled for the active arms
 
@@ -1342,5 +1342,5 @@ trajectory and dispersion parameter before the multiplier is applied.
 `#> 1         0.7931       0.6344       0.9915      0.0419`\
 `#> 2         0.8606       0.6957       1.0647      0.1667`
 
-Runtime: draw 60.79 seconds (reusing the original draws), impute 18.69
-seconds, analyse 66.33 seconds, and pool 0.12 seconds.
+Runtime: draw 63.27 seconds (reusing the original draws), impute 16.75
+seconds, analyse 65.57 seconds, and pool 0.09 seconds.
