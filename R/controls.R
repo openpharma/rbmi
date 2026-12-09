@@ -258,7 +258,7 @@ complete_control_bayes_common <- function(
     }
     assertthat::assert_that(
         assertthat::is.number(control$warmup),
-        assertthat::is.number(control$thin),
+        assertthat::is.count(control$thin),
         assertthat::is.number(control$chains),
         assertthat::is.number(n_samples)
     )

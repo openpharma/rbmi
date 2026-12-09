@@ -260,6 +260,18 @@ test_that("complete_control_bayes_common moves thinning after the fit if request
     result <- complete_control_bayes_common(control, n_samples = 10, quiet = TRUE)
     expect_equal(result$thin, 5)
     expect_equal(attr(result, "post_thin"), 1)
+
+    # Invalid thinning is rejected before sampling
+    for (thin in list(2.5, 0, -1, NA_real_)) {
+        expect_error(
+            complete_control_bayes_common(
+                control_bayes(thin = thin, thin_after_fit = TRUE),
+                n_samples = 10,
+                quiet = TRUE
+            ),
+            "thin"
+        )
+    }
 })
 
 test_that("complete_control_bayes works as expected", {
