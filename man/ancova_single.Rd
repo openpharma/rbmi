@@ -101,6 +101,17 @@ In comparison to \code{emmeans} this approach is equivalent to:
 Note that this is not to be confused with \code{weights = "proportional"} which is an alias
 for \code{weights = "counterfactual"}.
 }
+
+\subsection{Variables used as both continuous and categorical}{
+
+For \code{weights = "equal"} and \code{weights = "proportional_em"}, a numeric variable that
+enters the model both directly and via a categorical transformation (e.g.
+\code{age + cut(age, ...)}) does not have a well-defined reference value, so an error is
+thrown. Note that this differs from \code{emmeans}, which instead treats every unique
+observed value of such a variable as a separate level. In this case either create
+the derived variable in the data before fitting the model or use
+\code{weights = "counterfactual"}.
+}
 }
 
 \examples{

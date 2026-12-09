@@ -50,6 +50,16 @@
 #' Note that this is not to be confused with `weights = "proportional"` which is an alias
 #' for `weights = "counterfactual"`.
 #'
+#' ### Variables used as both continuous and categorical
+#'
+#' For `weights = "equal"` and `weights = "proportional_em"`, a numeric variable that
+#' enters the model both directly and via a categorical transformation (e.g.
+#' `age + cut(age, ...)`) does not have a well-defined reference value, so an error is
+#' thrown. Note that this differs from `emmeans`, which instead treats every unique
+#' observed value of such a variable as a separate level. In this case either create
+#' the derived variable in the data before fitting the model or use
+#' `weights = "counterfactual"`.
+#'
 #' @section Fixing:
 #'
 #' Regardless of the weighting scheme any named arguments passed via `...` will
