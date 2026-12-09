@@ -4,12 +4,15 @@
 \alias{extract_draws_count}
 \title{Extract draws from a Stan fit object for count outcome}
 \usage{
-extract_draws_count(stan_fit, n_samples)
+extract_draws_count(stan_fit, n_samples, thin = 1)
 }
 \arguments{
 \item{stan_fit}{An \code{rstan::stanfit} object produced by the count model.}
 
 \item{n_samples}{Number of posterior draws to retain.}
+
+\item{thin}{Positive integer. Thinning to apply to the draws of each chain
+before extraction. See \code{\link[=extract_pars]{extract_pars()}}.}
 }
 \value{
 A named list with \code{beta} and \code{phi} components. Each component is a

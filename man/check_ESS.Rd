@@ -4,7 +4,7 @@
 \alias{check_ESS}
 \title{Diagnostics of the MCMC based on ESS}
 \usage{
-check_ESS(stan_fit, n_draws, threshold_lowESS = 0.4)
+check_ESS(stan_fit, n_draws, threshold_lowESS = 0.4, thin = 1)
 }
 \arguments{
 \item{stan_fit}{A \code{stanfit} object.}
@@ -13,6 +13,9 @@ check_ESS(stan_fit, n_draws, threshold_lowESS = 0.4)
 
 \item{threshold_lowESS}{A number in \verb{[0,1]} indicating the minimum acceptable
 value of the relative ESS. See details.}
+
+\item{thin}{Positive integer. Thinning still to be applied to the draws in
+\code{stan_fit}; the ESS is assessed on the thinned draws. See \code{\link[=get_ESS]{get_ESS()}}.}
 }
 \value{
 A warning message in case of detected problems.

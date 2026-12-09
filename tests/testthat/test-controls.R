@@ -9,7 +9,8 @@ test_that("control_bayes", {
             thin = 50,
             chains = 1,
             init = "auto",
-            seed = 1756553742
+            seed = 1756553742,
+            thin_after_fit = FALSE
         )
     )
     set.seed(123)
@@ -22,6 +23,7 @@ test_that("control_bayes", {
             chains = 1,
             init = "auto",
             seed = 1756553742,
+            thin_after_fit = FALSE,
             verbose = TRUE
         )
     )
@@ -216,6 +218,48 @@ test_that("complete_control_bayes_common works as expected", {
     expect_equal(result$iter, result$warmup + result$thin * 1000)
     expect_equal(result$refresh, ceiling(result$iter / 10))
     expect_identical(result$init, "random")
+})
+
+test_that("control_bayes validates thin_after_fit", {
+    expect_error(control_bayes(thin_after_fit = NA))
+    expect_error(control_bayes(thin_after_fit = "yes"))
+    expect_true(control_bayes(thin_after_fit = TRUE)$thin_after_fit)
+})
+
+test_that("complete_control_bayes_common moves thinning after the fit if requested", {
+    result <- complete_control_bayes_common(
+        control = control_bayes(
+            warmup = 100,
+            thin = 5,
+            chains = 2,
+            init = "random",
+            thin_after_fit = TRUE
+        ),
+        n_samples = 11,
+        quiet = TRUE
+    )
+    # Same number of iterations, but Stan keeps every draw
+    expect_equal(result$iter, 100 + 5 * 6)
+    expect_equal(result$thin, 1)
+    expect_equal(attr(result, "post_thin"), 5)
+    expect_false("thin_after_fit" %in% names(result))
+
+    result <- complete_control_bayes_common(
+        control = control_bayes(warmup = 100, thin = 5, chains = 2, init = "random"),
+        n_samples = 11,
+        quiet = TRUE
+    )
+    expect_equal(result$iter, 100 + 5 * 6)
+    expect_equal(result$thin, 5)
+    expect_equal(attr(result, "post_thin"), 1)
+    expect_false("thin_after_fit" %in% names(result))
+
+    # Control lists created without thin_after_fit are still supported
+    control <- control_bayes(thin = 5)
+    control$thin_after_fit <- NULL
+    result <- complete_control_bayes_common(control, n_samples = 10, quiet = TRUE)
+    expect_equal(result$thin, 5)
+    expect_equal(attr(result, "post_thin"), 1)
 })
 
 test_that("complete_control_bayes works as expected", {

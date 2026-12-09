@@ -11,6 +11,7 @@ control_bayes(
   chains = 1,
   init = "auto",
   seed = sample.int(.Machine$integer.max, 1),
+  thin_after_fit = FALSE,
   ...
 )
 }
@@ -25,11 +26,16 @@ control_bayes(
 
 \item{seed}{a numeric, the seed used to initialise the MCMC sampler.}
 
+\item{thin_after_fit}{a logical. If \code{FALSE} (default) thinning is performed by Stan
+so that the retained \code{stanfit} object only contains the thinned draws. If \code{TRUE},
+Stan retains every post-warmup draw and the thinning is applied afterwards, when
+extracting the draws used for imputation. See the details.}
+
 \item{...}{additional arguments to be passed to \code{\link[rstan:sampling]{rstan::sampling()}}.}
 }
 \value{
 A named list of control parameters (\code{warmup}, \code{thin}, \code{chains}, \code{init},
-\code{seed} and any additional arguments passed via \code{...}) that control the MCMC
+\code{seed}, \code{thin_after_fit} and any additional arguments passed via \code{...}) that control the MCMC
 sampler used by \code{\link[=method_bayes]{method_bayes()}}.
 }
 \description{
@@ -63,6 +69,14 @@ as specified in \code{\link[=method_bayes]{method_bayes()}}.
 \code{n_samples} or \code{iter}. Instead, the number of samples must only be provided directly via the
 \code{n_samples} argument of \code{\link[=method_bayes]{method_bayes()}}. Similarly, the \code{refresh} argument is also not allowed
 here, instead use the \code{quiet} argument directly in \code{\link[=draws]{draws()}}.
+\item With \code{thin_after_fit = TRUE} the sampler runs the same number of iterations, but the
+\code{stanfit} object returned in the \code{fit} element of \code{\link[=draws]{draws()}} contains all
+\code{thin * n_samples / chains} post-warmup draws per chain, e.g. for posterior inference
+or convergence diagnostics on the full chains. Only every \code{thin}-th draw of each chain
+(starting with the first) is used for the imputation, i.e. the same draws that Stan would
+have retained with \code{thin_after_fit = FALSE}. The effective sample size check is
+performed on these thinned draws. Note that the \code{stanfit} object can be up to
+\code{thin} times larger in memory.
 }
 }
 \note{

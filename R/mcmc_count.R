@@ -226,15 +226,17 @@ get_stan_model_count <- function() {
 #'
 #' @param stan_fit An `rstan::stanfit` object produced by the count model.
 #' @param n_samples Number of posterior draws to retain.
+#' @param thin Positive integer. Thinning to apply to the draws of each chain
+#'   before extraction. See [extract_pars()].
 #'
 #' @return A named list with `beta` and `phi` components. Each component is a
 #'   list with one element per retained posterior draw.
 #'
 #' @keywords internal
-extract_draws_count <- function(stan_fit, n_samples) {
+extract_draws_count <- function(stan_fit, n_samples, thin = 1) {
     assertthat::assert_that(assertthat::is.number(n_samples))
 
-    pars <- rstan::extract(stan_fit, pars = c("beta", "phi"))
+    pars <- extract_pars(stan_fit, pars = c("beta", "phi"), thin = thin)
     names(pars) <- c("beta", "phi")
 
     pars$beta <- split_dim(pars$beta, 1)

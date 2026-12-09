@@ -12,6 +12,11 @@
 #'
 #' @param chains a numeric, the number of chains to run in parallel.
 #'
+#' @param thin_after_fit a logical. If `FALSE` (default) thinning is performed by Stan
+#' so that the retained `stanfit` object only contains the thinned draws. If `TRUE`,
+#' Stan retains every post-warmup draw and the thinning is applied afterwards, when
+#' extracting the draws used for imputation. See the details.
+#'
 #' @param init Initialisation policy or Stan initial values; see the details.
 #'
 #' @param seed a numeric, the seed used to initialise the MCMC sampler.
@@ -47,6 +52,14 @@
 #' `n_samples` or `iter`. Instead, the number of samples must only be provided directly via the
 #' `n_samples` argument of [method_bayes()]. Similarly, the `refresh` argument is also not allowed
 #' here, instead use the `quiet` argument directly in [draws()].
+#' - With `thin_after_fit = TRUE` the sampler runs the same number of iterations, but the
+#' `stanfit` object returned in the `fit` element of [draws()] contains all
+#' `thin * n_samples / chains` post-warmup draws per chain, e.g. for posterior inference
+#' or convergence diagnostics on the full chains. Only every `thin`-th draw of each chain
+#' (starting with the first) is used for the imputation, i.e. the same draws that Stan would
+#' have retained with `thin_after_fit = FALSE`. The effective sample size check is
+#' performed on these thinned draws. Note that the `stanfit` object can be up to
+#' `thin` times larger in memory.
 #'
 #' @note For full reproducibility of the imputation results, it is required to use a `set.seed()` call
 #' before defining the `control` list, and calling the `draws()` function. It is not sufficient to
@@ -54,7 +67,7 @@
 #'
 #' @return
 #' A named list of control parameters (`warmup`, `thin`, `chains`, `init`,
-#' `seed` and any additional arguments passed via `...`) that control the MCMC
+#' `seed`, `thin_after_fit` and any additional arguments passed via `...`) that control the MCMC
 #' sampler used by [method_bayes()].
 #'
 #' @examples
@@ -77,8 +90,11 @@ control_bayes <- function(
     chains = 1,
     init = "auto",
     seed = sample.int(.Machine$integer.max, 1),
+    thin_after_fit = FALSE,
     ...
 ) {
+    assertthat::assert_that(assertthat::is.flag(thin_after_fit))
+    assertthat::assert_that(!is.na(thin_after_fit))
     additional_pars <- names(list(...))
 
     if (any(c("n_samples", "iter") %in% additional_pars)) {
@@ -110,6 +126,7 @@ control_bayes <- function(
         chains = chains,
         init = init,
         seed = seed,
+        thin_after_fit = thin_after_fit,
         ...
     )
 }
@@ -243,6 +260,15 @@ complete_control_bayes_common <- function(
     )
     n_samples_per_chain <- ceiling(n_samples / control$chains)
     control$iter <- control$warmup + control$thin * n_samples_per_chain
+    # `thin_after_fit` is an rbmi option, not an rstan::sampling() argument.
+    # If requested, let Stan keep every draw and thin afterwards (see extract_pars()).
+    thin_after_fit <- isTRUE(control$thin_after_fit)
+    control$thin_after_fit <- NULL
+    post_thin <- 1
+    if (thin_after_fit) {
+        post_thin <- control$thin
+        control$thin <- 1
+    }
     if ("refresh" %in% control_pars) {
         stop(
             "`method$control$refresh` must not be specified directly, please use `quiet`"
@@ -274,6 +300,8 @@ complete_control_bayes_common <- function(
     }
     # Keep the policy before model-specific code expands MMRM starting values.
     attr(control, "initialisation") <- control$init
+    # Thinning still to be applied to the Stan draws (1 = none).
+    attr(control, "post_thin") <- post_thin
     control
 }
 

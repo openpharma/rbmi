@@ -1706,3 +1706,78 @@ test_that("count Stan data names the model terms without positive-count support"
         "not identified by cells with positive counts.*`groupB:period2`"
     )
 })
+
+
+test_that("thin_after_fit retains all draws but imputes from the Stan-thinned draws", {
+    set.seed(4911)
+    sigma <- as_vcov(c(3, 5, 7), c(0.1, 0.4, 0.7))
+    dat <- get_mcmc_sim_dat(
+        60,
+        list("int" = 10, "age" = 3, "sex" = 6, "trtslope" = 7),
+        sigma
+    )
+    mat <- model.matrix(data = dat, ~ 1 + sex + age + group + visit)
+
+    run_fit <- function(thin_after_fit, chains) {
+        method <- method_bayes(
+            n_samples = 10,
+            control = control_bayes(
+                warmup = 100,
+                thin = 3,
+                chains = chains,
+                init = "random",
+                seed = 873,
+                thin_after_fit = thin_after_fit
+            )
+        )
+        suppressWarnings(fit_mcmc(
+            designmat = mat,
+            outcome = dat$outcome,
+            group = dat$group,
+            subjid = dat$id,
+            visit = dat$visit,
+            method = method,
+            quiet = TRUE
+        ))
+    }
+
+    for (chains in c(1, 2)) {
+        fit_stan <- run_fit(FALSE, chains)
+        fit_post <- run_fit(TRUE, chains)
+
+        n_per_chain <- 10 / chains
+        expect_equal(dim(as.array(fit_stan$fit))[1], n_per_chain)
+        expect_equal(dim(as.array(fit_post$fit))[1], 3 * n_per_chain)
+
+        # Post-thinning recovers exactly the draws Stan itself retains
+        expect_equal(
+            unname(thinned_draws_array(fit_post$fit, c("beta", "Sigma"), 3)),
+            unname(as.array(fit_stan$fit, pars = c("beta", "Sigma")))
+        )
+
+        # The same draws are used for imputation (order may differ across chains)
+        key <- function(samples) {
+            sort(vapply(samples$beta, function(b) paste(signif(b, 8), collapse = ","), ""))
+        }
+        expect_identical(key(fit_post$samples), key(fit_stan$samples))
+        expect_length(fit_post$samples$sigma, 10)
+
+        test_extract_draws(
+            extract_draws(fit_post$fit, 10, thin = 3),
+            same_cov = TRUE,
+            n_groups = 2,
+            n_visits = 3
+        )
+
+        # ESS is assessed on the thinned draws
+        ess <- get_ESS(fit_post$fit, thin = 3)
+        expect_setequal(names(ess), names(get_ESS(fit_stan$fit)))
+        expect_true(all(ess > 0))
+    }
+
+    # extract_pars() returns the same structure as rstan::extract()
+    pars_thinned <- extract_pars(fit_post$fit, c("beta", "Sigma"), thin = 3)
+    pars_rstan <- rstan::extract(fit_stan$fit, c("beta", "Sigma"))
+    expect_equal(dim(pars_thinned$beta), dim(pars_rstan$beta))
+    expect_equal(dim(pars_thinned$Sigma), dim(pars_rstan$Sigma))
+})
