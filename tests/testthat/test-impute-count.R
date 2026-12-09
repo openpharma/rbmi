@@ -577,6 +577,45 @@ test_that("count imputation validates references and supported strategies", {
 })
 
 
+test_that("count imputation rejects strategy functions other than the built-ins", {
+    references <- c("Control" = "Control", "Active" = "Control")
+    custom <- function(pars_group, pars_ref, index_mar) pars_group
+
+    expect_s3_class(
+        impute(
+            make_count_draws("JR"),
+            references,
+            strategies = getStrategies()
+        ),
+        "imputation_count"
+    )
+    expect_error(
+        impute(
+            make_count_draws("JR"),
+            references,
+            strategies = getStrategies(JR = custom)
+        ),
+        "strategy function `JR`.*count_strategy"
+    )
+    expect_error(
+        impute(
+            make_count_draws("CIR"),
+            references,
+            strategies = getStrategies()
+        ),
+        "strategy function `CIR`.*count_strategy"
+    )
+    expect_error(
+        impute(
+            make_count_draws("MYS"),
+            references,
+            strategies = getStrategies(MYS = custom)
+        ),
+        "strategy function `MYS`.*count_strategy"
+    )
+})
+
+
 test_that("non-MAR count strategies retain all observed draw-model cells", {
     draws <- make_count_draws("CR")
     actual <- extract_data_mnar_as_na(draws$data)
