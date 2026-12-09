@@ -137,7 +137,12 @@ lsmeans <- function(
     design <- design_fun(model, grid_data, fix)
 
     beta <- coef(model)
-    required <- abs(design) > sqrt(.Machine$double.eps)
+    # Only coefficients with a non-zero design entry contribute to the lsmeans, so
+    # aliased (NA) coefficients are only a problem if their entry is non-zero.
+    # Entries that do not contribute (e.g. dummies of non-fixed levels) are exactly
+    # zero, so test against zero rather than a tolerance: any tolerance would
+    # silently drop covariates measured on a small scale (e.g. a mean of 1e-10).
+    required <- design != 0
     assert_that(
         !anyNA(beta[required]),
         msg = sprintf(

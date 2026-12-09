@@ -462,3 +462,28 @@ test_that("lsmeans errors for rank-deficient models", {
         )
     }
 })
+
+
+test_that("lsmeans are invariant to the scale of a covariate", {
+    set.seed(5)
+    n <- 200
+    dat <- data.frame(
+        grp = factor(sample(c("A", "B"), n, replace = TRUE)),
+        insulin = rnorm(n, 60, 15)
+    )
+    dat$out <- 1 + (dat$grp == "B") + 0.02 * dat$insulin + rnorm(n)
+    # Same covariate expressed in a much smaller unit (e.g. pmol/L -> mol/L)
+    dat$insulin_si <- dat$insulin * 1e-12
+
+    mod <- lm(out ~ insulin + grp, data = dat)
+    mod_si <- lm(out ~ insulin_si + grp, data = dat)
+
+    for (w in c("counterfactual", "equal", "proportional_em")) {
+        for (lvl in c("A", "B")) {
+            expect_equal(
+                lsmeans(mod_si, grp = lvl, .weights = w),
+                lsmeans(mod, grp = lvl, .weights = w)
+            )
+        }
+    }
+})
