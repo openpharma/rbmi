@@ -61,7 +61,7 @@ repeated samples. This property gives the interval its nominal coverage and
 calibrates the p-values. Asymmetric confidence distributions are supported (compare
 the example below).
 A sampling distribution describes the statistic at a fixed parameter value.
-Centering it at the observed estimate can give incorrect coverage and p-values,
+Centring it at the observed estimate can give incorrect coverage and p-values,
 as the shifted exponential example below shows.
 
 The p-value for \code{"greater"} is \code{pfun(null, lower.tail = TRUE)} and for \code{"less"}

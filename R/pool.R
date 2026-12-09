@@ -942,7 +942,7 @@ pool_bootstrap_normal <- function(est, conf.level, alternative) {
 #' calibrates the p-values. Asymmetric confidence distributions are supported (compare
 #' the example below).
 #' A sampling distribution describes the statistic at a fixed parameter value.
-#' Centering it at the observed estimate can give incorrect coverage and p-values,
+#' Centring it at the observed estimate can give incorrect coverage and p-values,
 #' as the shifted exponential example below shows.
 #'
 #' The p-value for `"greater"` is `pfun(null, lower.tail = TRUE)` and for `"less"`
