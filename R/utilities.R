@@ -962,6 +962,10 @@ render_stan_model <- function(file, data = list()) {
 }
 
 
+# In-session store of compiled Stan models, see `compile_stan_model()`
+stan_model_memory <- new.env(parent = emptyenv())
+
+
 #' Compile a Stan model
 #'
 #' Compiles rendered Stan code, optionally using the rbmi model cache. Cached
@@ -1023,11 +1027,19 @@ compile_stan_model <- function(model_string, model_name) {
         if (!file.exists(file_path)) {
             writeLines(model_string, file_path)
         }
-        model <- rstan::stan_model(
-            file = file_path,
-            model_name = model_name,
-            auto_write = TRUE
-        )
+        # Re-use models already compiled/loaded in this session. If rstan
+        # re-reads the cached `.rds` while an earlier copy of the model is
+        # still alive in memory then its DSO file still exists and rstan
+        # recompiles ("recompiling to avoid crashing R session").
+        model <- stan_model_memory[[file_path]]
+        if (is.null(model)) {
+            model <- rstan::stan_model(
+                file = file_path,
+                model_name = model_name,
+                auto_write = TRUE
+            )
+            stan_model_memory[[file_path]] <- model
+        }
     } else {
         model <- rstan::stan_model(
             model_code = model_string,
