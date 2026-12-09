@@ -9,8 +9,11 @@ parametric_ci(point, se, alpha, alternative, qfun, pfun, null = 0, ...)
 \arguments{
 \item{point}{The point estimate.}
 
-\item{se}{The standard error of the point estimate, returned unchanged for
-reporting. It is not used to rescale the quantiles or CDF arguments.}
+\item{se}{The standard error of the point estimate. It is only copied into
+the returned list, so that the pooled results report it alongside the
+estimate, CI and p-value. It does not enter the CI or p-value calculation:
+the scale of the confidence distribution must be passed separately through
+\code{...} (e.g. as \code{sd} for \code{\link[stats:qnorm]{stats::qnorm()}} or \code{scale} for \code{\link[=qstudent]{qstudent()}}).}
 
 \item{alpha}{The type 1 error rate, should be a value between 0 and 1.}
 
@@ -43,6 +46,13 @@ Calculates confidence intervals and p-values from a continuous parametric
 confidence distribution on the parameter scale.
 }
 \details{
+\code{qfun} and \code{pfun} must describe the distribution of the parameter given the
+data (a confidence distribution), not the distribution of the estimator given
+the parameter (a sampling distribution). For symmetric location-scale cases,
+such as a normal or t distribution centred at \code{point} with scale \code{se}, these
+are the same, so \code{qnorm()}/\code{pnorm()} or \code{\link[=qstudent]{qstudent()}}/\code{\link[=pstudent]{pstudent()}} can be used
+directly. They differ for asymmetric distributions; see the example below.
+
 The supplied functions must describe the same continuous confidence
 distribution, with location, scale and any other parameters supplied through
 \code{...} or captured in their environments. For an exact confidence distribution,

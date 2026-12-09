@@ -901,8 +901,11 @@ pool_bootstrap_normal <- function(est, conf.level, alternative) {
 #'
 #' @param point The point estimate.
 #'
-#' @param se The standard error of the point estimate, returned unchanged for
-#' reporting. It is not used to rescale the quantiles or CDF arguments.
+#' @param se The standard error of the point estimate. It is only copied into
+#' the returned list, so that the pooled results report it alongside the
+#' estimate, CI and p-value. It does not enter the CI or p-value calculation:
+#' the scale of the confidence distribution must be passed separately through
+#' `...` (e.g. as `sd` for [stats::qnorm()] or `scale` for [qstudent()]).
 #'
 #' @param alpha The type 1 error rate, should be a value between 0 and 1.
 #'
@@ -924,6 +927,13 @@ pool_bootstrap_normal <- function(est, conf.level, alternative) {
 #' ordinary probabilities; do not supply `lower.tail` or `log.p` through `...`.
 #'
 #' @details
+#' `qfun` and `pfun` must describe the distribution of the parameter given the
+#' data (a confidence distribution), not the distribution of the estimator given
+#' the parameter (a sampling distribution). For symmetric location-scale cases,
+#' such as a normal or t distribution centred at `point` with scale `se`, these
+#' are the same, so `qnorm()`/`pnorm()` or [qstudent()]/[pstudent()] can be used
+#' directly. They differ for asymmetric distributions; see the example below.
+#'
 #' The supplied functions must describe the same continuous confidence
 #' distribution, with location, scale and any other parameters supplied through
 #' `...` or captured in their environments. For an exact confidence distribution,
