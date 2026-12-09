@@ -367,11 +367,10 @@ ls_design_proportional <- function(model, data, fix) {
     if (length(categorical) == 0) {
         return(colMeans(grid_design$design))
     }
-    key <- function(df) {
-        do.call(paste, c(lapply(df[categorical], as.character), sep = "\r"))
-    }
-    counts <- table(key(data))
-    wgts <- as.vector(counts[key(grid_design$grid)])
-    wgts[is.na(wgts)] <- 0
+    counts <- table(data[categorical])
+    grid_cells <- as.matrix(
+        data.frame(lapply(grid_design$grid[categorical], as.character))
+    )
+    wgts <- as.vector(counts[grid_cells])
     colSums(grid_design$design * (wgts / sum(wgts)))
 }
