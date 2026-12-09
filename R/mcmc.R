@@ -588,9 +588,9 @@ thin_stanfit <- function(stan_fit, thin) {
         n_kept[ic] <- length(keep_post)
     }
     sim$thin <- sim$thin * thin
-    sim$permutation <- withr::with_preserve_seed(
-        lapply(n_kept, sample.int)
-    )
+    restore_seed <- preserve_seed()
+    on.exit(restore_seed())
+    sim$permutation <- lapply(n_kept, sample.int)
     stan_fit@sim <- sim
     stan_fit
 }

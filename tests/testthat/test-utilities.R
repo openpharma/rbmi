@@ -478,3 +478,21 @@ test_that("frm_find_and_replace works as expected", {
     environment(expected) <- globalenv()
     expect_equal(actual, expected)
 })
+
+
+test_that("preserve_seed restores the random number generator state", {
+    set.seed(101)
+    before <- .Random.seed
+    restore_seed <- preserve_seed()
+    runif(3)
+    restore_seed()
+    expect_identical(.Random.seed, before)
+
+    # A seed created when none existed is removed again
+    rm(".Random.seed", envir = globalenv())
+    restore_seed <- preserve_seed()
+    runif(1)
+    restore_seed()
+    expect_false(exists(".Random.seed", envir = globalenv(), inherits = FALSE))
+    set.seed(101)
+})
