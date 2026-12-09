@@ -69,9 +69,8 @@
 #' Specifies the weighting strategy to be used when calculating the lsmeans.
 #' See the weighting section for more details.
 #' @param .data Optional data.frame containing the raw (untransformed) variables
-#' used to fit `model`. Required for `"equal"` and `"proportional_em"` weighting
-#' when the model formula contains transformed covariates (e.g. `log(age)` or
-#' `factor(region)`). Defaults to `model$model`.
+#' used to fit `model`. Required when the model formula contains transformed
+#' covariates (e.g. `log(age)` or `factor(region)`). Defaults to `model$model`.
 #'
 #' @references \url{https://CRAN.R-project.org/package=emmeans}
 #' @references \url{https://documentation.sas.com/doc/en/pgmsascdc/9.4_3.3/statug/statug_glm_details41.htm}
@@ -83,7 +82,7 @@
 #' lsmeans(mod, Species = "versicolor")
 #' lsmeans(mod, Species = "versicolor", Petal.Length = 1)
 #' }
-#' @importFrom stats model.matrix terms reformulate
+#' @importFrom stats model.matrix terms
 lsmeans <- function(
     model,
     ...,
@@ -94,7 +93,6 @@ lsmeans <- function(
     fix <- list(...)
 
     model_vars <- attr(terms(as.formula(model)), "term.labels")
-    frm <- reformulate(model_vars)
 
     covars <- union(
         extract_covariates(model_vars),
@@ -118,17 +116,15 @@ lsmeans <- function(
         )
     }
 
-    if (.weights %in% c("counterfactual", "proportional")) {
-        design <- ls_design_counterfactual(char2fct(model$model), frm, fix)
-    } else {
-        grid_data <- ls_model_data(model, .data)
-        design_fun <- switch(
-            .weights,
-            equal = ls_design_equal,
-            proportional_em = ls_design_proportional
-        )
-        design <- design_fun(model, grid_data, fix)
-    }
+    grid_data <- ls_model_data(model, .data)
+    design_fun <- switch(
+        .weights,
+        counterfactual = ls_design_counterfactual,
+        proportional = ls_design_counterfactual,
+        equal = ls_design_equal,
+        proportional_em = ls_design_proportional
+    )
+    design <- design_fun(model, grid_data, fix)
 
     beta <- coef(model)
     required <- abs(design) > sqrt(.Machine$double.eps)
@@ -313,11 +309,11 @@ ls_grid_design <- function(model, values) {
 #' constructed from the raw model variables; see `ls_grid_values()`.
 #'
 #' @param model A model created by `lm`.
-#' @param data A data.frame. For `ls_design_equal` and `ls_design_proportional`
-#'   this must contain the raw model variables, see `ls_model_data()`.
-#' @param frm Formula used to fit the original model
+#' @param data A data.frame containing the raw model variables, see
+#'   `ls_model_data()`.
 #' @param fix A named list of variables with fixed values
 #' @name ls_design
+#' @keywords internal
 ls_design_equal <- function(model, data, fix) {
     assert_that(
         is.data.frame(data),
@@ -332,18 +328,27 @@ ls_design_equal <- function(model, data, fix) {
 
 
 #' @rdname ls_design
-ls_design_counterfactual <- function(data, frm, fix) {
-    data2 <- data
+ls_design_counterfactual <- function(model, data, fix) {
+    assert_that(
+        is.data.frame(data),
+        is.list(fix),
+        all(names(fix) %in% colnames(data)),
+        all(vapply(fix, length, numeric(1)) == 1)
+    )
     for (var in names(fix)) {
-        value <- data[[var]]
-        if (is.numeric(value)) {
-            data2[[var]] <- fix[[var]]
-        } else if (is.factor(value)) {
-            data2[[var]] <- factor(fix[[var]], levels = levels(data[[var]]))
+        if (is.factor(data[[var]])) {
+            data[[var]] <- factor(fix[[var]], levels = levels(data[[var]]))
+        } else {
+            data[[var]] <- fix[[var]]
         }
     }
-    design <- colMeans(model.matrix(frm, data = data2))
-    return(design)
+    design <- stats::model.matrix(
+        stats::delete.response(terms(model)),
+        data = data,
+        xlev = model$xlevels,
+        contrasts.arg = model$contrasts
+    )
+    colMeans(design)
 }
 
 

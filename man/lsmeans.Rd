@@ -24,9 +24,8 @@ Specifies the weighting strategy to be used when calculating the lsmeans.
 See the weighting section for more details.}
 
 \item{.data}{Optional data.frame containing the raw (untransformed) variables
-used to fit \code{model}. Required for \code{"equal"} and \code{"proportional_em"} weighting
-when the model formula contains transformed covariates (e.g. \code{log(age)} or
-\code{factor(region)}). Defaults to \code{model$model}.}
+used to fit \code{model}. Required when the model formula contains transformed
+covariates (e.g. \code{log(age)} or \code{factor(region)}). Defaults to \code{model$model}.}
 }
 \description{
 Estimates the least square means from a linear model. The exact implementation

@@ -306,3 +306,70 @@ test_that("lsmeans correctly handles case when only using 1 categorical (#412)",
     )
     expect_equal(actual, expected)
 })
+
+
+test_that("lsmeans applies fixes to variables used inside transformations", {
+    set.seed(3810)
+    n <- 200
+    dat <- data.frame(
+        age = runif(n, 20, 80),
+        region = sample(1:4, n, replace = TRUE),
+        grp = factor(sample(c("A", "B"), n, replace = TRUE))
+    )
+    dat$out <- 0.5 * log(dat$age) + 0.3 * dat$region + (dat$grp == "B") + rnorm(n)
+
+    counterfactual_mean <- function(mod, ...) {
+        dat2 <- dat
+        fix <- list(...)
+        for (var in names(fix)) {
+            if (is.factor(dat2[[var]])) {
+                dat2[[var]] <- factor(fix[[var]], levels = levels(dat2[[var]]))
+            } else {
+                dat2[[var]] <- fix[[var]]
+            }
+        }
+        mean(predict(mod, newdata = dat2))
+    }
+
+    mod <- lm(out ~ log(age) + factor(region) + grp, data = dat)
+
+    # Counterfactual: fixes of raw variables must flow through the transformation
+    expect_equal(
+        lsmeans(mod, grp = "A", age = 50, .data = dat)$est,
+        counterfactual_mean(mod, grp = "A", age = 50)
+    )
+    expect_equal(
+        lsmeans(mod, grp = "A", region = 3, .data = dat)$est,
+        counterfactual_mean(mod, grp = "A", region = 3)
+    )
+    expect_equal(
+        lsmeans(mod, grp = "A", age = 50, region = 3, .data = dat)$est,
+        counterfactual_mean(mod, grp = "A", age = 50, region = 3)
+    )
+
+    # Without `.data` the raw variables are unavailable so an error must be thrown
+    # rather than silently ignoring the fix
+    expect_error(lsmeans(mod, grp = "A", age = 50), regexp = "`.data`")
+    expect_error(lsmeans(mod, grp = "A", region = 3), regexp = "`.data`")
+    expect_error(lsmeans(mod, grp = "A", age = 50, region = 3), regexp = "`.data`")
+
+    # Treatment variable itself wrapped in a transformation
+    mod2 <- lm(out ~ age + factor(grp), data = dat)
+    expect_equal(
+        lsmeans(mod2, grp = "B", .data = dat)$est,
+        counterfactual_mean(mod2, grp = "B")
+    )
+
+    # Equal / proportional_em: compare against emmeans
+    for (wgt in c("equal", "proportional_em")) {
+        em <- as.data.frame(emmeans::emmeans(
+            mod,
+            "grp",
+            weights = sub("_em$", "", wgt),
+            at = list(age = 50, region = 3)
+        ))
+        actual <- lsmeans(mod, grp = "A", age = 50, region = 3, .weights = wgt, .data = dat)
+        expect_equal(actual$est, em$emmean[em$grp == "A"])
+        expect_equal(actual$se, em$SE[em$grp == "A"])
+    }
+})

@@ -9,19 +9,17 @@
 \usage{
 ls_design_equal(model, data, fix)
 
-ls_design_counterfactual(data, frm, fix)
+ls_design_counterfactual(model, data, fix)
 
 ls_design_proportional(model, data, fix)
 }
 \arguments{
 \item{model}{A model created by \code{lm}.}
 
-\item{data}{A data.frame. For \code{ls_design_equal} and \code{ls_design_proportional}
-this must contain the raw model variables, see \code{ls_model_data()}.}
+\item{data}{A data.frame containing the raw model variables, see
+\code{ls_model_data()}.}
 
 \item{fix}{A named list of variables with fixed values}
-
-\item{frm}{Formula used to fit the original model}
 }
 \description{
 Calculates the design vector as required to generate the lsmean
@@ -36,3 +34,4 @@ design matrix of the observed data after fixing the requested variables.
 For \code{ls_design_equal} and \code{ls_design_proportional} the reference grid is
 constructed from the raw model variables; see \code{ls_grid_values()}.
 }
+\keyword{internal}
