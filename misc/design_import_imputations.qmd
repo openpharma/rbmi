@@ -573,24 +573,48 @@ a format for untrusted input.
 | [DuckDB](https://duckdb.org/docs/stable/clients/r/overview.html) | Preferred single-file container candidate for indexed reads. | Map R types through metadata and verify storage-version compatibility. |
 
 Target DuckDB for the single-file `export(path)` archive if benchmarks confirm
-the fit. Store completed rows in one table keyed by dataset and row position,
-and keep the manifest and R-specific schema/provenance metadata in the same
-database file. `materialise_at(i)` selects and orders one dataset, then
-restores its R column classes. Reject unsupported or lossy conversions rather
-than silently changing data. Use read-only connections for concurrent
-readers; default socket transport keeps workers from needing the database
-file. Keep RDS and Arrow as benchmark alternatives, not implicit fallbacks.
+the fit. For completed-frame encoding, store rows in one table with dataset and
+row positions. Keep the manifest and R-specific schema/provenance metadata in
+the same database file. `materialise_at(i)` selects and orders one dataset,
+then restores its R column classes. Native compact encoding uses separate
+base-row, missingness, fill and map tables. Reject unsupported or lossy
+conversions rather than silently changing data. Use read-only connections for
+concurrent readers; default socket transport keeps workers from needing the
+database file. Keep RDS and Arrow as benchmark alternatives, not implicit
+fallbacks.
 
 Retain RDS shards as the fidelity baseline and Arrow IPC/Feather as the
 interoperability alternative. Benchmark all three for write/read CPU, bytes,
 peak memory, random dataset access and R-type preservation. Keep the manifest
 independent of encoding, and specify native compact payloads separately.
 
-Write to a unique sibling staging path. Close and validate the completed
-container before publishing it; never overwrite an existing archive. On
-failure, report the error and clean only staging data created by this call.
-Preserve caller-owned archives and clean internal temporary files on success
-or error. Keep eager bundle export for small handoffs.
+#### Archive payload encodings
+
+| Encoding | Persist | Use |
+|---|---|---|
+| **Native compact** | Original incomplete rows and missingness once; ordered imputed outcome values and occurrence-to-source row maps by dataset. | Native `impute()` objects. Write directly from `longdata` and `imputation_list_df`; never call `extract_imputed_dfs()` to create the archive. |
+| **Completed frames** | Every full completed frame, its row order and source map, plus the shared schema. | Imported data with additional columns or values that vary beyond the imputed outcome. Never infer that columns are invariant by comparing frames. |
+
+For a fixed grid, omit identity maps; for BMLMI, store a verified
+occurrence-to-source subject map once per block of `D` datasets. Store
+resampled maps per dataset so repeated source subjects remain distinct
+occurrences. Keep zero-fill and identical datasets as separate indexed
+entries, and preserve original-sample-first and jackknife/BMLMI ordering in
+the manifest. Do not store delta-adjusted values.
+
+For fixed-grid native data, with `M` datasets, `N` source rows, `P` columns
+and `K` imputed outcome cells per dataset, the dominant payload is
+approximately `N × P + M × K` cells instead of `M × N × P`, plus maps and
+metadata. This models payload size, not compressed file size or runtime.
+`materialise_at(i)` must reproduce eager extraction; completed-frame encoding
+must preserve all derived and external columns.
+
+Write to a unique sibling staging path. Close/checkpoint DuckDB and verify no
+required sidecar remains before publishing the single file. Never overwrite an
+existing archive. On failure, report the error and clean only staging data
+created by this call. Preserve caller-owned archives and clean internal
+temporary files on success or error. Keep eager bundle export for small
+handoffs.
 
 ```text
 PSEUDOCODE
@@ -658,10 +682,16 @@ can be implemented efficiently in the package:
     to explain metadata availability and direct access through `exported$data`.
 12. Test lazy archive reads, manifest/layout and payload-schema failures,
     staging cleanup and refusal to overwrite an existing destination. Verify
-    that opening the archive and reading dataset `i` do not deserialize other
-    datasets, and compare RDS, Arrow and DuckDB for CPU, bytes, memory,
-    indexed reads and type fidelity. Test checksum failures if checksums are
-    enabled.
+    opening the archive and reading dataset `i` do not deserialize other
+    datasets; test checksums if enabled.
+13. Compare native compact and completed-frame round trips with eager
+    extraction. Cover zero fills, identical datasets, extra columns,
+    resampling, original-sample order and BMLMI maps. Verify native writing
+    never materialises every completed frame and preserves one entry per
+    dataset.
+14. Benchmark RDS, Arrow and DuckDB for both encodings: write/read CPU, bytes,
+    peak memory, random dataset access and R-type fidelity. Include archive
+    creation, reopen and analysis costs separately.
 
 
 ## End-to-end examples
