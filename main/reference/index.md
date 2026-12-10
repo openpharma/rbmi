@@ -295,9 +295,6 @@
 
   Parallelise `lapply`
 
-- [`parametric_ci()`](https://openpharma.github.io/rbmi/reference/parametric_ci.md)
-  : Calculate parametric confidence intervals
-
 - [`pool()`](https://openpharma.github.io/rbmi/reference/pool.md)
   [`as.data.frame(`*`<pool>`*`)`](https://openpharma.github.io/rbmi/reference/pool.md)
   [`print(`*`<pool>`*`)`](https://openpharma.github.io/rbmi/reference/pool.md)

@@ -47,6 +47,17 @@
   retained in the `rbmi_warnings` attribute of each affected result in
   `$results`. This avoids repeated warnings.
 
+- Refactored the internal
+  [`parametric_ci()`](https://openpharma.github.io/rbmi/reference/parametric_ci.md)
+  helper to accept confidence distribution functions on the parameter
+  scale, shared distribution parameters through `...`, and an explicit
+  null value. Added internal location-scale Student t distribution
+  functions. Pooling retains the existing one-sided confidence bound
+  convention; normal pooling with a zero standard error now follows
+  [`qnorm()`](https://rdrr.io/r/stats/Normal.html) and
+  [`pnorm()`](https://rdrr.io/r/stats/Normal.html) directly.
+  ([\#512](https://github.com/openpharma/rbmi/issues/512))
+
 ### Bug Fixes
 
 - Bayesian controls now default to `init = "auto"`, preserving the
