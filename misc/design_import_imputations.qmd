@@ -471,6 +471,30 @@ inside the completed data set; delta templates and provenance remain keyed by
 the source subject. This mirrors the ID scrambling and `idmap` behaviour of
 the existing compact backend.
 
+### Prepare row and delta indices once per analysis
+
+At import, validate dataset keys and retain stable row/occurrence indices.
+At each `analyse()` call, validate the imputation layout and delta keys once,
+then build an internal plan for selected dataset positions. Do not repeat
+frame-wide validation, sorting or key construction inside the per-dataset
+callback loop.
+
+For explicit delta data, require unique `(subjid, visit)` keys and compile a
+lookup keyed by source subject and visit. For a fixed grid, align offsets to
+source rows once. For resampled data, use each dataset's occurrence-to-source
+map to retrieve the offset for every occurrence; repeated draws of one source
+subject each receive the same subject/visit offset. Unmatched keys retain the
+existing zero-offset behavior. Apply the resulting vector only to the outcome,
+without a merge that could reorder or multiply rows. Reject duplicate delta
+keys with a clear error.
+
+Keep archived outcomes unadjusted. Apply offsets to the transient frame given
+to the callback, preserving row order and all other columns. If a derived
+endpoint depends on the adjusted outcome, compute it in the callback after the
+adjustment; do not reuse a pre-adjustment flag. The standalone
+`extract_imputed_dfs(..., delta = ...)` path should prepare one lookup for its
+whole selection as well.
+
 - `analyse(..., delta = explicit_data_frame)` remains available, because the
   caller explicitly identifies the rows and offsets.
 - `delta_template()` should give an informative error unless `original` was
@@ -748,6 +772,10 @@ can be implemented efficiently in the package:
 15. Benchmark RDS, Arrow and DuckDB for both encodings: write/read CPU, bytes,
     peak memory, random dataset access and R-type fidelity. Include archive
     creation, reopen and analysis costs separately.
+16. Compare planned delta application with the current eager merge path on
+    fixed-grid and resampled data. Cover repeated source subjects, unmatched
+    offsets, duplicate delta keys, row-order preservation and an endpoint
+    derived from the adjusted outcome.
 
 
 ## End-to-end examples
