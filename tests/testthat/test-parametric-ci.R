@@ -132,9 +132,11 @@ test_that("normal pooling follows qnorm and pnorm when the SE is zero", {
                     two.sided = 0,
                     greater = p_greater,
                     less = 1 - p_greater
-                )
+                ),
+                df = NA_real_
             )
             bootstrap <- pool_bootstrap_normal(ests, 0.95, alternative)
+            bootstrap$df <- NA_real_
             jackknife <- pool_internal.jackknife(
                 list(est = ests), conf.level = 0.95, alternative = alternative
             )

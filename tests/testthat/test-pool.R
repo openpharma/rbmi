@@ -103,7 +103,8 @@ test_that("Rubin pooling uses pooled t inference for count and continuous outcom
             est = rubin$est_point,
             ci = rubin$est_point + c(-1, 1) * qt(0.975, rubin$df) * expected_se,
             se = expected_se,
-            pvalue = 2 * pt(-abs(rubin$est_point / expected_se), df = rubin$df)
+            pvalue = 2 * pt(-abs(rubin$est_point / expected_se), df = rubin$df),
+            df = rubin$df
         )
 
         for (outcome_type in c("count", "continuous")) {
@@ -126,7 +127,8 @@ test_that("Rubin pooling has the normal limit when pooled df is infinite", {
         est = 0.5,
         ci = 0.5 + c(-1, 1) * qnorm(0.975) * 0.2,
         se = 0.2,
-        pvalue = 2 * pnorm(-abs(0.5 / 0.2))
+        pvalue = 2 * pnorm(-abs(0.5 / 0.2)),
+        df = Inf
     )
 
     for (df_method in c("barnard-rubin", "rubin")) {
@@ -162,7 +164,8 @@ test_that("Rubin pooling retains t inference for finite complete-data df", {
         pvalue = 2 * pt(
             -abs(rubin$est_point / expected_se),
             df = rubin$df
-        )
+        ),
+        df = rubin$df
     )
 
     observed <- pool_internal(
