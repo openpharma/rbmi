@@ -229,7 +229,9 @@ strategy_LMCF <- function(pars_group, pars_ref, index_mar) {
 #'
 #' The user can define their own strategy functions (or overwrite the pre-defined ones)
 #' by specifying a named input to the function i.e. `NEW = function(...) ...`.
-#' Only exception is MAR which cannot be overwritten.
+#' Only exception is MAR which cannot be overwritten (an error is thrown if
+#' attempted) as other parts of rbmi rely on its behaviour, for example observed
+#' post-ICE data for subjects with a MAR strategy is used to fit the imputation model.
 #'
 #' All user defined functions must take 3 inputs: `pars_group`, `pars_ref` and
 #'  `index_mar`. `pars_group` and `pars_ref` are both lists with elements `mu`
@@ -260,6 +262,14 @@ strategy_LMCF <- function(pars_group, pars_ref, index_mar) {
 #' @export
 getStrategies <- function(...) {
     user_strats <- list(...)
+    assert_that(
+        !"MAR" %in% names(user_strats),
+        msg = paste(
+            "The MAR strategy cannot be overwritten as rbmi relies on it internally",
+            "(e.g. post-ICE data under MAR is used to fit the imputation model).",
+            "Please define your strategy under a different name instead."
+        )
+    )
     pkg_strats <- list(
         "JR" = strategy_JR,
         "CR" = strategy_CR,
