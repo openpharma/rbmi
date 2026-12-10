@@ -458,7 +458,7 @@ data from that time point onward.</li>
 <span id="cb1-42"><a href="#cb1-42" tabindex="-1"></a>    <span class="at">pars_c =</span> parsC,</span>
 <span id="cb1-43"><a href="#cb1-43" tabindex="-1"></a>    <span class="at">pars_t =</span> parsT,</span>
 <span id="cb1-44"><a href="#cb1-44" tabindex="-1"></a>    <span class="at">post_ice1_traj =</span> <span class="st">&quot;CIR&quot;</span> <span class="co"># Assumption about post-ice trajectory</span></span>
-<span id="cb1-45"><a href="#cb1-45" tabindex="-1"></a>) <span class="sc">%&gt;%</span></span>
+<span id="cb1-45"><a href="#cb1-45" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
 <span id="cb1-46"><a href="#cb1-46" tabindex="-1"></a>  <span class="fu">select</span>(<span class="sc">-</span><span class="fu">c</span>(outcome_noICE, ind_ice2)) <span class="co"># remove unncessary columns</span></span>
 <span id="cb1-47"><a href="#cb1-47" tabindex="-1"></a>  </span>
 <span id="cb1-48"><a href="#cb1-48" tabindex="-1"></a></span>
@@ -475,23 +475,23 @@ retrieved dropout models. For example, a large proportion of ICE combined with a
 ICE might result in substantial variance inflation, especially for more complex retrieved dropout models.</p>
 <p>The proportion of subjects with an ICE and the proportion of subjects who withdrew from the simulated study is summarized below:</p>
 <div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="co"># Compute endpoint of interest: change from baseline</span></span>
-<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>data <span class="ot">&lt;-</span> data <span class="sc">%&gt;%</span> </span>
-<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>  <span class="fu">filter</span>(visit <span class="sc">!=</span> <span class="st">&quot;0&quot;</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>data <span class="ot">&lt;-</span> data <span class="sc">|&gt;</span></span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>  <span class="fu">filter</span>(visit <span class="sc">!=</span> <span class="st">&quot;0&quot;</span>) <span class="sc">|&gt;</span></span>
 <span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
 <span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>    <span class="at">change =</span> outcome <span class="sc">-</span> outcome_bl,</span>
 <span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>    <span class="at">visit =</span> <span class="fu">factor</span>(visit, <span class="at">levels =</span> <span class="fu">unique</span>(visit))</span>
 <span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>  )</span>
 <span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>      </span>
 <span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a></span>
-<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a>data <span class="sc">%&gt;%</span></span>
-<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a>  <span class="fu">group_by</span>(visit) <span class="sc">%&gt;%</span> </span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a>data <span class="sc">|&gt;</span></span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a>  <span class="fu">group_by</span>(visit) <span class="sc">|&gt;</span></span>
 <span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
 <span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a>    <span class="at">freq_disc_ctrl =</span> <span class="fu">mean</span>(ind_ice1[group <span class="sc">==</span> <span class="st">&quot;Control&quot;</span>] <span class="sc">==</span> <span class="dv">1</span>),</span>
 <span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a>    <span class="at">freq_dropout_ctrl =</span> <span class="fu">mean</span>(dropout_ice1[group <span class="sc">==</span> <span class="st">&quot;Control&quot;</span>] <span class="sc">==</span> <span class="dv">1</span>),</span>
 <span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a>    <span class="at">freq_disc_interv =</span> <span class="fu">mean</span>(ind_ice1[group <span class="sc">==</span> <span class="st">&quot;Intervention&quot;</span>] <span class="sc">==</span> <span class="dv">1</span>),</span>
 <span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a>    <span class="at">freq_dropout_interv =</span> <span class="fu">mean</span>(dropout_ice1[group <span class="sc">==</span> <span class="st">&quot;Intervention&quot;</span>] <span class="sc">==</span> <span class="dv">1</span>)</span>
 <span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a>  )</span></code></pre></div>
-<pre><code>## # A tibble: 4 × 5
+<pre><code>## # A tibble: 4 x 5
 ##   visit freq_disc_ctrl freq_dropout_ctrl freq_disc_interv freq_dropout_interv
 ##   &lt;fct&gt;          &lt;dbl&gt;             &lt;dbl&gt;            &lt;dbl&gt;               &lt;dbl&gt;
 ## 1 1               0.03              0.01             0.06                0.03
@@ -602,8 +602,8 @@ For this vignette, we used the conditional mean imputation approach combined wit
 <div id="retrieved-dropout-model-1-rd1" class="section level2" number="4.2">
 <h2><span class="header-section-number">4.2</span> Retrieved dropout model 1 (RD1)</h2>
 <div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="co"># derive variable &quot;time_since_ice1&quot; (time since ICE in months)</span></span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>data <span class="ot">&lt;-</span> data <span class="sc">%&gt;%</span> </span>
-<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>  <span class="fu">group_by</span>(id) <span class="sc">%&gt;%</span> </span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>data <span class="ot">&lt;-</span> data <span class="sc">|&gt;</span></span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>  <span class="fu">group_by</span>(id) <span class="sc">|&gt;</span></span>
 <span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">time_since_ice1 =</span> <span class="fu">cumsum</span>(ind_ice1)<span class="sc">*</span><span class="dv">3</span>)</span>
 <span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a></span>
 <span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>vars<span class="sc">$</span>covariates <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;outcome_bl*visit&quot;</span>, <span class="st">&quot;group*visit&quot;</span>, <span class="st">&quot;time_since_ice1*group&quot;</span>)</span>
@@ -725,7 +725,7 @@ basic MAR model.</p>
 Bell, James, Thomas Drury, Tobias Mütze, et al. 2025. <span>“Estimation Methods for Estimands Using the Treatment Policy Strategy; a Simulation Study Based on the PIONEER 1 Trial.”</span> <em>Pharmaceutical Statistics</em> 24 (2): e2472. https://doi.org/<a href="https://doi.org/10.1002/pst.2472">https://doi.org/10.1002/pst.2472</a>.
 </div>
 <div id="ref-Drury2024" class="csl-entry">
-Drury, Thomas, Juan J Abellan, Nicky Best, and Ian R White. 2024. <span>“Estimation of Treatment Policy Estimands for Continuous Outcomes Using Off-Treatment Sequential Multiple Imputation.”</span> <em>Pharmaceutical Statistics</em>.
+Drury, Thomas, Juan J Abellan, Nicky Best, and Ian R White. 2024. <span>“Estimation of Treatment Policy Estimands for Continuous Outcomes Using off-Treatment Sequential Multiple Imputation.”</span> <em>Pharmaceutical Statistics</em>.
 </div>
 <div id="ref-Guizzaro2021" class="csl-entry">
 Guizzaro, Lorenzo, Frank Pétavy, Robin Ristl, and Ciro Gallo. 2021. <span>“The Use of a Variable Representing Compliance Improves Accuracy of Estimation of the Effect of Treatment Allocation Regardless of Discontinuation in Trials with Incomplete Follow-up.”</span> <em>Statistics in Biopharmaceutical Research</em> 13 (1): 119–27.
