@@ -471,6 +471,16 @@ inside the completed data set; delta templates and provenance remain keyed by
 the source subject. This mirrors the ID scrambling and `idmap` behaviour of
 the existing compact backend.
 
+- `analyse(..., delta = explicit_data_frame)` remains available, because the
+  caller explicitly identifies the rows and offsets.
+- `delta_template()` should give an informative error unless `original` was
+  supplied. As in `draws()`, a missing `data_ice` means that no ICE metadata is
+  applied; supplying it enables the post-ICE and strategy-derived fields.
+- `print.imputation()` should show `Original missingness: unavailable` and
+  `References: not supplied` where appropriate.
+- `extract_imputed_dfs()` must reproduce the imported data (apart from rbmi's
+  documented subject-ID remapping and row normalisation).
+
 ### Prepare row and delta indices once per analysis
 
 At import, validate dataset keys and retain stable row/occurrence indices.
@@ -494,16 +504,6 @@ endpoint depends on the adjusted outcome, compute it in the callback after the
 adjustment; do not reuse a pre-adjustment flag. The standalone
 `extract_imputed_dfs(..., delta = ...)` path should prepare one lookup for its
 whole selection as well.
-
-- `analyse(..., delta = explicit_data_frame)` remains available, because the
-  caller explicitly identifies the rows and offsets.
-- `delta_template()` should give an informative error unless `original` was
-  supplied. As in `draws()`, a missing `data_ice` means that no ICE metadata is
-  applied; supplying it enables the post-ICE and strategy-derived fields.
-- `print.imputation()` should show `Original missingness: unavailable` and
-  `References: not supplied` where appropriate.
-- `extract_imputed_dfs()` must reproduce the imported data (apart from rbmi's
-  documented subject-ID remapping and row normalisation).
 
 ### Parallel execution and data transport
 
