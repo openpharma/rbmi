@@ -205,7 +205,13 @@ The following table summarizes the number and layout of completed data sets for 
 | `import.condmean(type = "bootstrap")` | original conditional-mean data set first, followed by `method$n_samples` bootstrap data sets | Bootstrap |
 | `import.condmean(type = "jackknife")` | original conditional-mean data set first, followed by one leave-one-subject-out data set per original subject | Jackknife |
 | `import.bmlmi()` | `method$B * method$D` data sets, ordered as `D` adjacent imputations within each bootstrap sample | BMLMI |
-| `import.NULL()` | any positive number of data sets; common subject/visit grid | Rubin |
+| `import.NULL()` | any positive number of data sets; common subject/visit grid | Rubin; at least two for finite MI uncertainty |
+
+An unknown-method import may contain one completed data set for extraction and
+analysis. With only one estimate, Rubin pooling cannot estimate
+between-imputation variance, so finite Rubin standard errors and inferential
+intervals are unavailable; do not present this as valid multiple-imputation
+inference.
 
 #### Bayes and Approximate Bayes
 
@@ -797,7 +803,9 @@ can be implemented efficiently in the package:
    reordering of remapped IDs.
 9. Test external imports with unknown methods, unavailable original data,
    absent ICE metadata and absent references; exporting and re-importing must
-   preserve that availability rather than invent provenance.
+   preserve that availability rather than invent provenance. Permit one
+   completed data set for extraction and analysis, and verify that Rubin
+   pooling does not report finite MI uncertainty from it.
 10. Test informative failures for inconsistent keys, duplicate occurrence/visit
     rows, factor level drift, remaining outcome missingness, invalid source
     mappings, source-column collisions and incompatible method counts. Check
