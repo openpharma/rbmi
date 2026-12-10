@@ -497,3 +497,22 @@ test_that("lsmeans respect custom contrasts on covariates without warnings", {
         expect_no_warning(expect_lsm_matches_emmeans(dat, c("age", "sex"), w))
     }
 })
+
+
+test_that("lsmeans for cut() of a covariate average over its distinct values", {
+    dat <- make_tc_data()
+    mod <- fit_tc_model(dat, c("cut(age, 3)", "sex"))
+    for (w in c("equal", "proportional_em")) {
+        em <- as.data.frame(suppressMessages(emmeans::emmeans(
+            mod,
+            "grp",
+            weights = sub("_em$", "", w),
+            nesting = NULL
+        )))
+        for (lvl in c("A", "B")) {
+            lsm <- lsmeans(mod, grp = lvl, .weights = w, .data = dat)
+            expect_equal(lsm$est, em$emmean[em$grp == lvl])
+            expect_equal(lsm$se, em$SE[em$grp == lvl])
+        }
+    }
+})

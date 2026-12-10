@@ -60,6 +60,14 @@
 #' the derived variable in the data before fitting the model or use
 #' `weights = "counterfactual"`.
 #'
+#' A numeric variable that is only used inside a categorical transformation
+#' (e.g. `age` in `cut(age, 3)`) is treated as categorical: the reference grid
+#' contains each of its distinct observed values. With `weights = "equal"`, each
+#' distinct value therefore gets the same weight, rather than each category of
+#' `cut()`. This matches `emmeans(..., nesting = NULL)`; plain `emmeans()` can
+#' give different results here because it also assumes that such a variable is
+#' nested within the other factors.
+#'
 #' @section Fixing:
 #'
 #' Regardless of the weighting scheme any named arguments passed via `...` will

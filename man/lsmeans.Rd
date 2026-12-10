@@ -92,6 +92,14 @@ thrown. Note that this differs from \code{emmeans}, which instead treats every u
 observed value of such a variable as a separate level. In this case either create
 the derived variable in the data before fitting the model or use
 \code{weights = "counterfactual"}.
+
+A numeric variable that is only used inside a categorical transformation
+(e.g. \code{age} in \code{cut(age, 3)}) is treated as categorical: the reference grid
+contains each of its distinct observed values. With \code{weights = "equal"}, each
+distinct value therefore gets the same weight, rather than each category of
+\code{cut()}. This matches \code{emmeans(..., nesting = NULL)}; plain \code{emmeans()} can
+give different results here because it also assumes that such a variable is
+nested within the other factors.
 }
 }
 
