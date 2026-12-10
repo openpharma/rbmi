@@ -116,10 +116,11 @@ this argument should not be required for the import to succeed.
 
 ### New `import()` generic function
 
-As with `draws()`, dispatch should be on the method, not on the data. The data
-are always supplied in the same form: a non-empty list of completed data
-frames. Method dispatch is useful because the expected number and layout of
-those frames differs by inference method (in addition to the other strategic reasons mentioned above).
+As with `draws()`, dispatch should be on the method, not on the data. Import
+accepts either a non-empty list of completed frames or the indexed table
+descriptor returned by `unstack_imputations()`. Both expose an ordered dataset
+count and one-frame-at-a-time access. Method dispatch is useful because the
+expected count and layout differ by inference method.
 
 ```text
 PSEUDOCODE
@@ -149,13 +150,12 @@ method-specific validation and then call one internal constructor, avoiding
 duplication of storage code. This parallels `draws()`, whose methods establish
 the sampling layout before returning a common `draws` object.
 
-Here `data` is a non-empty list of completed data frames. The optional `original`
-is the incomplete pre-imputation data set, and `data_ice` has the same meaning
-as in `draws()`. Neither is needed for `analyse()` or `pool()`, but together
-they enable truthful original-missingness and ICE metadata for
-`delta_template()` downstream. `references` is optional provenance; it must not silently
-default to an identity mapping, because that would claim knowledge about how
-the external values were generated. 
+Here `data` is a non-empty list of completed data frames or an indexed source
+descriptor. The optional `original` is the incomplete pre-imputation data set,
+and `data_ice` has the same meaning as in `draws()`. Neither is needed for
+`analyse()` or `pool()`, but together they enable truthful original-missingness
+and ICE metadata for `delta_template()`. `references` is optional provenance;
+it must not silently default to an identity mapping.
 
 `source_id` is required by both `import.condmean()` and `import.bmlmi()`, where it names the
 column that maps resampled subject occurrences back to subjects in `original`.
@@ -170,7 +170,8 @@ for fixed-grid data.
 
 The implementation should require:
 
-- all entries to be data frames containing the variables named by `vars`;
+- all frames, whether supplied directly or through an indexed source, to
+  contain the variables named by `vars`;
 - a numeric, non-missing outcome in every completed data set;
 - unique subject-occurrence/visit keys within every data set;
 - invariant group values within each source subject and compatible column
@@ -217,7 +218,7 @@ rows, and it supplies the `idmap` needed by existing delta handling.
 
 For `method_condmean(type = "bootstrap")`, validation should require:
 
-- `length(data) == method$n_samples + 1`;
+- `completed_source_n(data) == method$n_samples + 1`;
 - the original sample data set to have one occurrence for every original subject;
 - every bootstrap data set to have the same number of subject occurrences as
   the original sample, each with a complete visit grid;
@@ -238,13 +239,54 @@ may differ in their imputed outcomes. So that means
 helper that checks `B * D` data sets and identical
 occurrence maps within each block of `D`. 
 
-We note that there is deliberately no
-`import.data.frame()` method: dispatch belongs to `method`, while a separate
-convenience helper function could split stacked `IMPID` data before calling `import()`.
+There is deliberately no `import.data.frame()` method: dispatch remains on
+`method`, and `unstack_imputations()` creates an indexed source descriptor for
+stacked input.
+
+### Stacked-table adapters
+
+`unstack_imputations()` does not split a stacked table into copied frames. It
+returns a `stacked_imputation_source` containing the original table, the
+`IMPID` column name, an explicit dataset order and integer row indices for
+each dataset. `import()` accepts this descriptor and validates/materialises
+one indexed slice at a time. It removes the `IMPID` column from the analysis
+frame and preserves any supplied per-dataset `source_id` map.
+
+Require an explicit `order` of distinct, non-missing labels. It defines
+inference order; never sort labels lexically or infer BMLMI blocks from their
+text. Reject missing/empty labels, labels absent from `order`, empty groups,
+duplicate occurrence/visit keys, and an `IMPID` name that collides with
+`vars` or `source_id`. Preserve row order within each dataset. This supports
+original-sample-first conditional-mean data and adjacent BMLMI blocks without
+copying all frames.
+
+`completed_source_n()` and `completed_source_at(data, i)` give validators the
+same count and indexed-frame interface for either input form.
+
+```text
+PSEUDOCODE
+
+source <- unstack_imputations(
+    stacked_data,
+    impid = "IMPID",
+    order = dataset_order
+)
+imputations <- import(source, vars = vars, method = method)
+
+# Eager by design: returns one stacked table.
+stacked_again <- stack_imputations(imputations, impid = "IMPID")
+```
+
+`stack_imputations()` materialises datasets in `imputation_layout()` order,
+adds their stored labels (or integer positions when none exist), and row-binds
+the results. Preserve column classes and factor levels. Its single-table
+result is inherently eager, but should not first retain a second list of all
+frames. Reject name collisions rather than overwrite data.
 
 ### Import without a specified method
 
-When `method = NULL` is left as in the default, the import assumes ordinary Rubin-style multiple imputation.
+When `method = NULL` is left as in the default, import assumes ordinary
+Rubin-style multiple imputation.
 There is no user-facing method constructor or pooling choice: a different
 pooling rule would need information about the imputation process that the completed
 data sets alone cannot supply. Internally, `import.NULL()` validates the fixed
@@ -257,10 +299,11 @@ metadata. This object is created only by `import()` and is not accepted by
 PSEUDOCODE
 
 import.NULL <- function(data, vars, method, ...) {
-    validate_fixed_grid(data, vars, expected = length(data))
+    n_datasets <- completed_source_n(data)
+    validate_fixed_grid(data, vars, expected = n_datasets)
     # Create private method object here:
     imported_method <- structure(
-        list(n_samples = length(data)),
+        list(n_samples = n_datasets),
         class = c("method", "unknown")
     )
     import_completed(data, vars, imported_method, ...)
@@ -313,12 +356,13 @@ needed: `analyse()` remains method-agnostic, and `as_analysis()` uses
 
 ### Storage behind the imputation interface
 
-Keep the top-level `imputation` shape, but allow three validated storage pairs:
+Keep the top-level `imputation` shape, with indexed access over these backends:
 
 | Source | `imputations` | `data` metadata/backend |
 |---|---|---|
 | `impute()` | compact `imputation_list_df` | existing `longdata` |
 | `import(data = list(...))` | `completed_imputation_list` | new in-memory `completed_data` |
+| `import(stacked source)` | lightweight dataset index | `completed_data_stack`, referencing the shared table and row indices |
 | `import(path)` | lightweight dataset index | `completed_data_archive`, containing the path and manifest handle |
 
 Each in-memory `completed_imputation` owns one complete data frame and its
@@ -328,6 +372,10 @@ The archive-backed index stores the same metadata and ordered layout, but not
 the completed frames. Retaining the available source metadata allows
 subsequent exports to preserve it rather than attempt to infer it from
 completed outcomes.
+
+`completed_data_stack` holds one shared stacked table and ordered row indices,
+not a list of copied data frames. Both it and the archive backend materialise
+one frame at a time through the same indexed interface.
 
 Expose a small internal indexed interface over the whole `imputation` object:
 
@@ -343,10 +391,9 @@ Expose a small internal indexed interface over the whole `imputation` object:
 - Variable specifications, method and available provenance remain accessible
   without materialising completed frames.
 
-For the in-memory storage pairs, indexed access selects one stored entry and
-delegates to a small materialisation generic. The archive-backed method reads
-only the payload referenced by the requested position, validates it against
-the manifest, and returns one ordinary data frame:
+For the in-memory backends, indexed access selects one stored entry and
+delegates to a small materialisation generic. The stack backend subsets its
+row index; the archive backend reads only the referenced payload:
 
 ```text
 PSEUDOCODE
@@ -378,10 +425,14 @@ materialise_at.archive_imputation_index <- function(x, i, idmap = FALSE) {
     # Read and validate only this dataset; recover its source map if requested.
     read_archive_dataset(x, entry, idmap = idmap)
 }
+
+materialise_at.stacked_imputation_source <- function(x, i, idmap = FALSE) {
+    read_stacked_dataset(x, i, idmap = idmap)
+}
 ```
 
-`read_archive_dataset()` resolves and validates one payload. Do not cache all
-decoded frames; consider a bounded cache only if profiling justifies it.
+Each reader returns one ordinary data frame. Do not cache all decoded frames;
+consider a bounded cache only if profiling justifies it.
 
 `extract_imputed_df()` calls `materialise_at()` and retains its existing common
 delta-adjustment logic. `analyse()` obtains the ordered dataset positions from
@@ -390,7 +441,7 @@ calling `extract_imputed_dfs()`. The latter remains the eager convenience
 operation for all selected frames. The full-bundle `export()` also remains
 eager, with its existing `do.call(import, exported)` contract.
 
-`validate.imputation()` validates all three storage backends and their
+`validate.imputation()` validates all storage backends and their
 indexed layouts, rejecting mixed representations. Getting the layout,
 printing the object or inspecting metadata must not require a list of
 materialised frames.
@@ -653,7 +704,8 @@ can be implemented efficiently in the package:
    one position reads only that dataset, and eager extraction and serial
    analysis remain equivalent.
 3. Implement the method-dispatched `import()` methods, including private
-   `import.unknown()`, and accept source mappings for fixed-grid imports.
+   `import.unknown()`, accept source mappings for fixed-grid imports and
+   consume the indexed stacked-table descriptor.
 4. Implement `export.imputation()` on the common extraction path, with
    metadata helpers for all storage backends and per-dataset source maps.
 5. For Bayes, approximate Bayes, conditional-mean bootstrap and jackknife,
@@ -684,12 +736,16 @@ can be implemented efficiently in the package:
     staging cleanup and refusal to overwrite an existing destination. Verify
     opening the archive and reading dataset `i` do not deserialize other
     datasets; test checksums if enabled.
-13. Compare native compact and completed-frame round trips with eager
+13. Test stack/unstack with explicit non-lexical label order. Reject missing,
+    duplicate or unknown labels, empty groups and `IMPID` name collisions.
+    Verify unstack keeps one shared table plus row indices, and stack preserves
+    source IDs, columns, classes, factor levels and within-dataset row order.
+14. Compare native compact and completed-frame round trips with eager
     extraction. Cover zero fills, identical datasets, extra columns,
     resampling, original-sample order and BMLMI maps. Verify native writing
     never materialises every completed frame and preserves one entry per
     dataset.
-14. Benchmark RDS, Arrow and DuckDB for both encodings: write/read CPU, bytes,
+15. Benchmark RDS, Arrow and DuckDB for both encodings: write/read CPU, bytes,
     peak memory, random dataset access and R-type fidelity. Include archive
     creation, reopen and analysis costs separately.
 
