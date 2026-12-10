@@ -170,13 +170,24 @@ for fixed-grid data.
 
 The implementation should require:
 
-- all frames, whether supplied directly or through an indexed source, to
-  contain the variables named by `vars`;
+- each frame, whether supplied directly or through an indexed source, to
+  contain `vars$subjid`, `vars$visit`, `vars$group`, `vars$outcome`, non-NULL
+  `vars$strata`, and the constituent columns used by
+  `vars$covariates`. Parse covariate terms into their source columns (for
+  example, `"BASE * VISIT"` requires `BASE` and `VISIT`, not a literal
+  interaction column);
+- not to require a `vars$strategy` column in completed frames. ICE strategies
+  are supplied and retained as `data_ice` metadata, and are validated there;
 - a numeric, non-missing outcome in every completed data set;
 - unique subject-occurrence/visit keys within every data set;
 - invariant group values within each source subject and compatible column
   classes/factor levels (apart from occurrence IDs); and
 - a data-set count compatible with `method`.
+
+The `vars` passed to `import()` describes the completed data's layout and
+provenance. `analyse(imputations, vars = analysis_vars)` may use a separate
+variable specification; validate the required analysis columns in each frame
+without replacing the import metadata.
 
 Rows can be sorted internally by subject and visit, so their input order need
 not match where the method requires a common grid. Other columns are retained in full and may differ between
@@ -784,7 +795,10 @@ can be implemented efficiently in the package:
    preserve that availability rather than invent provenance.
 10. Test informative failures for inconsistent keys, duplicate occurrence/visit
     rows, factor level drift, remaining outcome missingness, invalid source
-    mappings, source-column collisions and incompatible method counts.
+    mappings, source-column collisions and incompatible method counts. Check
+    formula covariates require their constituent columns, not a literal
+    interaction column; allow `vars$strategy` to be absent while retaining
+    `data_ice`, and analyse with a distinct `analysis_vars` specification.
 11. Test an RDS write/read round trip of the whole bundle and verify that
     exporting does not mutate the source object. Update printing and examples
     to explain metadata availability and direct access through `exported$data`.
