@@ -58,8 +58,10 @@ backend after re-import.
 `rbmi::extract_imputed_dfs()` already materialises completed datasets as a
 list of ordinary data frames. It supports selecting datasets, applying delta
 adjustments, and attaching an `idmap` attribute mapping each dataset's new
-occurrence IDs to source subjects. `export()` should reuse this extraction
-path rather than implement another way of filling in outcomes.
+occurrence IDs to source subjects. The full-bundle `export()` should reuse
+this extraction path rather than implement another way of filling in
+outcomes. Both operations are explicitly eager: they materialise all selected
+frames, unlike the one-dataset-at-a-time path used by `analyse()`.
 
 [`rbmiUtils::get_imputed_data()`](https://github.com/openpharma/rbmiUtils/blob/main/R/utils.R)
 uses this function to create a stacked data frame with an `IMPID` column,
@@ -322,8 +324,24 @@ Each `completed_imputation` owns one complete data frame and its
 occurrence-to-source ID map. `completed_data` stores `vars`, the optional
 `original` data and `data_ice`, plus derived missingness and ICE metadata.
 Retaining the available source metadata allows subsequent exports to preserve
-it rather than attempt to infer it from completed outcomes. A small internal
-generic materialises either representation:
+it rather than attempt to infer it from completed outcomes.
+
+Expose a small internal indexed interface over the whole `imputation` object:
+
+- `imputation_layout(x)` returns one row per dataset, with its integer position
+  and optional external label, in inference order. Method-specific layout
+  information must preserve the original-sample position and BMLMI blocks.
+  The row count is the dataset count, including identical datasets and
+  datasets with no missing outcomes.
+- `materialise_at(x, i, idmap = FALSE)` materialises exactly one dataset at
+  position `i`, rejecting positions outside the layout. It returns an ordinary
+  completed data frame, optionally with that dataset's occurrence-to-source
+  `idmap`. It does not apply delta adjustments or materialise other datasets.
+- Variable specifications, method and available provenance remain accessible
+  without materialising completed frames.
+
+For the two in-memory storage pairs, indexed access selects one stored entry
+and delegates to a small materialisation generic:
 
 ```text
 PSEUDOCODE
@@ -351,15 +369,25 @@ materialise_imputation.completed_imputation <- function(
 }
 ```
 
-`extract_imputed_df()` then calls this generic and retains its existing common
-delta-adjustment logic. Consequently `analyse()` and
-`extract_imputed_dfs()` do not care where the completed data originated.
-`validate.imputation()` validates the two supported storage pairs and rejects
-mixed representations.
+`extract_imputed_df()` calls `materialise_at()` and retains its existing common
+delta-adjustment logic. `analyse()` obtains the ordered dataset positions from
+the indexed interface and extracts one dataset at a time; it must not start by
+calling `extract_imputed_dfs()`. The latter remains the eager convenience
+operation for all selected frames. The full-bundle `export()` also remains
+eager, with its existing `do.call(import, exported)` contract.
+
+`validate.imputation()` validates the two supported storage pairs and their
+indexed layouts, rejecting mixed representations. Getting the layout,
+printing the object or inspecting metadata must not require a list of
+materialised frames.
 
 This is preferable to adding `if (imported)` logic to `analyse()`: storage is
 resolved at the existing materialisation boundary, and all analyses still
-consume ordinary data frames through the same path.
+consume ordinary data frames through the same path. It also leaves a bounded
+one-frame working set for extraction and serial analysis, apart from the
+stored input, collected results and memory used by the analysis callback.
+Adding a storage backend later should implement indexed access rather than
+introduce a second analysis or pooling engine.
 
 ### Metadata-dependent behaviour
 
@@ -525,8 +553,11 @@ can be implemented efficiently in the package:
 
 1. Done: add `pooling_method()` and tests for each method mapping, including
    the private unknown method; use it in analysis construction and validation.
-2. Add the completed-data classes, validators and materialisation methods,
-   retaining available original data and ICE metadata for later export.
+2. Add the completed-data classes, validators and indexed access over both
+   storage pairs, retaining available original data and ICE metadata for later
+   export. Verify that layout and metadata access materialise no frames and
+   extracting one dataset materialises only that dataset. Check the existing
+   eager extraction result and serial analysis remain equivalent.
 3. Implement the method-dispatched `import()` methods, including private
    `import.unknown()`, and accept source mappings for fixed-grid imports.
 4. Implement `export.imputation()` on the common extraction path, with
