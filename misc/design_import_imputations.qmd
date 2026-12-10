@@ -263,13 +263,18 @@ each dataset. `import()` accepts this descriptor and validates/materialises
 one indexed slice at a time. It removes the `IMPID` column from the analysis
 frame and preserves any supplied per-dataset `source_id` map.
 
-Require an explicit `order` of distinct, non-missing labels. It defines
-inference order; never sort labels lexically or infer BMLMI blocks from their
-text. Reject missing/empty labels, labels absent from `order`, empty groups,
-duplicate occurrence/visit keys, and an `IMPID` name that collides with
-`vars` or `source_id`. Preserve row order within each dataset. This supports
-original-sample-first conditional-mean data and adjacent BMLMI blocks without
-copying all frames.
+Require an explicit `order` of distinct, non-missing `IMPID` values. It
+defines inference order; never sort `IMPID` values lexically or infer BMLMI
+blocks from their text. Reject missing/empty values, values absent from
+`order`, empty groups, duplicate occurrence/visit keys, and an `IMPID` name
+that collides with `vars` or `source_id`. Preserve row order within each
+dataset. This supports original-sample-first conditional-mean data and
+adjacent BMLMI blocks without copying all frames.
+
+`IMPID` values are used only to group and order rows. The imported object
+identifies datasets by position, and `rbmi` does not retain external
+identifiers: inference never depends on them. The caller's `order` vector
+maps each position back to its original `IMPID`.
 
 `completed_source_n()` and `completed_source_at(data, i)` give validators the
 same count and indexed-frame interface for either input form.
@@ -289,8 +294,8 @@ stacked_again <- stack_imputations(imputations, impid = "IMPID")
 ```
 
 `stack_imputations()` materialises datasets in `imputation_layout()` order,
-adds their stored labels (or integer positions when none exist), and row-binds
-the results. Preserve column classes and factor levels. Its single-table
+adds the dataset position (`1..M`) as the `IMPID` column, and row-binds the
+results. Preserve column classes and factor levels. Its single-table
 result is inherently eager, but should not first retain a second list of all
 frames. Reject name collisions rather than overwrite data.
 
@@ -390,8 +395,8 @@ one frame at a time through the same indexed interface.
 
 Expose a small internal indexed interface over the whole `imputation` object:
 
-- `imputation_layout(x)` returns one row per dataset, with its integer position
-  and optional external label, in inference order. Method-specific layout
+- `imputation_layout(x)` returns one row per dataset, with its integer
+  position, in inference order. Method-specific layout
   information must preserve the original-sample position and BMLMI blocks.
   The row count is the dataset count, including identical datasets and
   datasets with no missing outcomes.
@@ -676,11 +681,11 @@ the recorded method. Malformed or unsupported archives fail explicitly.
 
 Keep the archive container separate from the dataset encoding. Its versioned
 manifest records container and encoding versions, metadata, and one entry per
-dataset: position, label, method layout, schema, source map and payload
-reference. Validate the manifest on open and each payload on access. For
-sharded formats, resolve references relative to the archive root and reject
-absolute paths and path traversal. Report the dataset position and label on
-read errors. Checksums detect accidental corruption, not malicious changes;
+dataset: position, method layout, schema, source map and payload reference.
+Validate the manifest on open and each payload on access. For sharded
+formats, resolve references relative to the archive root and reject absolute
+paths and path traversal. Report the dataset position on read errors.
+Checksums detect accidental corruption, not malicious changes;
 benchmark their I/O cost. Serialized R archives are trusted interchange, not
 a format for untrusted input.
 
@@ -806,8 +811,9 @@ can be implemented efficiently in the package:
     staging cleanup and refusal to overwrite an existing destination. Verify
     opening the archive and reading dataset `i` do not deserialize other
     datasets; test checksums if enabled.
-13. Test stack/unstack with explicit non-lexical label order. Reject missing,
-    duplicate or unknown labels, empty groups and `IMPID` name collisions.
+13. Test stack/unstack with an explicit non-lexical `IMPID` order. Reject
+    missing, duplicate or unknown values, empty groups and `IMPID` name
+    collisions.
     Verify unstack keeps one shared table plus row indices, and stack preserves
     source IDs, columns, classes, factor levels and within-dataset row order.
 14. Compare native compact and completed-frame round trips with eager
