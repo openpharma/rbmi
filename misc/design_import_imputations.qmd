@@ -819,6 +819,30 @@ can be implemented efficiently in the package:
     host/worker peak memory, bytes transferred, elapsed time and total CPU.
     Include cheap callbacks and ANCOVA; report transfer and setup costs.
 
+### Correctness, performance and sign-off gates
+
+Treat these as pass/fail gates, not informational benchmarks:
+
+- **Correctness:** Every supported method and encoding passes the round-trip
+  and downstream-equivalence checks above. Any ID remapping or row
+  normalisation must be documented; no values or available metadata may be
+  silently lost or inferred.
+- **Bounded memory:** Opening an indexed archive reads its manifest but no
+  dataset payload; `materialise_at(i)` reads only dataset `i`; analysis keeps
+  no more than the active worker frames plus the configured bounded chunks
+  live. Native compact export must not construct all completed frames. Verify
+  these invariants with instrumentation as well as peak host/worker memory
+  measurements against eager extraction on a representative large fixture.
+- **CPU and transport:** Compare equivalent results against the current
+  in-memory and PSOCK paths. Report median wall time, total CPU, bytes
+  transferred and peak memory separately for setup, archive I/O, materialising
+  and analysis. Keep archive and `mirai` paths opt-in unless measurements
+  show an acceptable trade-off; do not select a format or executor based only
+  on wall time.
+- **Release:** Run the full package test suite and `R CMD check`; resolve
+  failures introduced by the change and record platform-specific skips or
+  limitations before sign-off.
+
 
 ## End-to-end examples
 
