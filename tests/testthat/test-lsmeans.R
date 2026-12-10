@@ -487,3 +487,13 @@ test_that("lsmeans are invariant to the scale of a covariate", {
         }
     }
 })
+
+
+test_that("lsmeans respect custom contrasts on covariates without warnings", {
+    dat <- make_tc_data()
+    dat$sex <- factor(dat$sex)
+    contrasts(dat$sex) <- contr.sum(2)
+    for (w in c("counterfactual", "equal", "proportional_em")) {
+        expect_no_warning(expect_lsm_matches_emmeans(dat, c("age", "sex"), w))
+    }
+})

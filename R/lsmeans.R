@@ -296,17 +296,36 @@ ls_grid_values <- function(model, data, fix) {
 #' @keywords internal
 ls_grid_design <- function(model, values) {
     grid <- expand.grid(values, KEEP.OUT.ATTRS = FALSE, stringsAsFactors = FALSE)
-    design <- stats::model.matrix(
-        stats::delete.response(terms(model)),
-        data = grid,
-        xlev = model$xlevels,
-        contrasts.arg = model$contrasts
-    )
+    design <- ls_model_matrix(model, grid)
     assert_that(
         nrow(design) == nrow(grid),
         msg = "Unable to evaluate the model terms for the lsmeans reference grid"
     )
     list(grid = grid, design = design)
+}
+
+
+#' Model matrix for new data
+#'
+#' Evaluates the model terms on `data` using the terms, factor levels and
+#' contrasts of the fitted model. Contrasts set on the factors in `data` itself
+#' are removed first: the model's contrasts replace them, and otherwise
+#' `model.frame()` warns that they were dropped.
+#'
+#' @param model A model created by `lm`.
+#' @param data A data.frame containing the raw model variables.
+#' @return The model matrix.
+#' @keywords internal
+ls_model_matrix <- function(model, data) {
+    for (var in names(data)) {
+        attr(data[[var]], "contrasts") <- NULL
+    }
+    stats::model.matrix(
+        stats::delete.response(terms(model)),
+        data = data,
+        xlev = model$xlevels,
+        contrasts.arg = model$contrasts
+    )
 }
 
 
@@ -357,13 +376,7 @@ ls_design_counterfactual <- function(model, data, fix) {
             data[[var]] <- fix[[var]]
         }
     }
-    design <- stats::model.matrix(
-        stats::delete.response(terms(model)),
-        data = data,
-        xlev = model$xlevels,
-        contrasts.arg = model$contrasts
-    )
-    colMeans(design)
+    colMeans(ls_model_matrix(model, data))
 }
 
 
