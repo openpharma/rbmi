@@ -313,18 +313,21 @@ needed: `analyse()` remains method-agnostic, and `as_analysis()` uses
 
 ### Storage behind the imputation interface
 
-Keep the top-level `imputation` shape, but allow two validated storage pairs:
+Keep the top-level `imputation` shape, but allow three validated storage pairs:
 
 | Source | `imputations` | `data` metadata/backend |
 |---|---|---|
 | `impute()` | compact `imputation_list_df` | existing `longdata` |
-| `import()` | `completed_imputation_list` | new `completed_data` |
+| `import(data = list(...))` | `completed_imputation_list` | new in-memory `completed_data` |
+| `import(path)` | lightweight dataset index | `completed_data_archive`, containing the path and manifest handle |
 
-Each `completed_imputation` owns one complete data frame and its
+Each in-memory `completed_imputation` owns one complete data frame and its
 occurrence-to-source ID map. `completed_data` stores `vars`, the optional
 `original` data and `data_ice`, plus derived missingness and ICE metadata.
-Retaining the available source metadata allows subsequent exports to preserve
-it rather than attempt to infer it from completed outcomes.
+The archive-backed index stores the same metadata and ordered layout, but not
+the completed frames. Retaining the available source metadata allows
+subsequent exports to preserve it rather than attempt to infer it from
+completed outcomes.
 
 Expose a small internal indexed interface over the whole `imputation` object:
 
@@ -340,8 +343,10 @@ Expose a small internal indexed interface over the whole `imputation` object:
 - Variable specifications, method and available provenance remain accessible
   without materialising completed frames.
 
-For the two in-memory storage pairs, indexed access selects one stored entry
-and delegates to a small materialisation generic:
+For the in-memory storage pairs, indexed access selects one stored entry and
+delegates to a small materialisation generic. The archive-backed method reads
+only the payload referenced by the requested position, validates it against
+the manifest, and returns one ordinary data frame:
 
 ```text
 PSEUDOCODE
@@ -367,7 +372,16 @@ materialise_imputation.completed_imputation <- function(
         idmap = idmap
     )
 }
+
+materialise_at.archive_imputation_index <- function(x, i, idmap = FALSE) {
+    entry <- x$manifest$datasets[[i]]
+    # Read and validate only this dataset; recover its source map if requested.
+    read_archive_dataset(x, entry, idmap = idmap)
+}
 ```
+
+`read_archive_dataset()` resolves and validates one payload. Do not cache all
+decoded frames; consider a bounded cache only if profiling justifies it.
 
 `extract_imputed_df()` calls `materialise_at()` and retains its existing common
 delta-adjustment logic. `analyse()` obtains the ordered dataset positions from
@@ -376,7 +390,7 @@ calling `extract_imputed_dfs()`. The latter remains the eager convenience
 operation for all selected frames. The full-bundle `export()` also remains
 eager, with its existing `do.call(import, exported)` contract.
 
-`validate.imputation()` validates the two supported storage pairs and their
+`validate.imputation()` validates all three storage backends and their
 indexed layouts, rejecting mixed representations. Getting the layout,
 printing the object or inspecting metadata must not require a list of
 materialised frames.
@@ -517,14 +531,66 @@ adjusted datasets directly.
 
 #### Writing datasets and metadata to disk
 
-File writing stays with the caller. `saveRDS(exported, ...)` preserves the
-whole bundle, including R column classes, factor levels and method metadata.
-Users who only need completed datasets can work directly with
-`exported$data`, for example writing each data frame to a separate file.
-Saving only those frames as CSV does not retain the full bundle or R type
-information; those inputs must be saved separately for an equivalent import.
-A stacked `IMPID` convenience representation can be added later while keeping
-the list of data frames as the import/export contract.
+Keep the eager bundle as the default exchange interface:
+`export(x)` returns the full list and metadata, and
+`do.call(import, readRDS("imputations.rds"))` remains valid. Add an opt-in
+indexed archive interface without changing that default:
+
+```text
+PSEUDOCODE
+
+archive_path <- export(imputations, path = "imputations.rbmi")
+restored <- import(archive_path)
+analysis <- analyse(restored, fun = ancova, vars = analysis_vars)
+
+# Small data can still use the eager bundle.
+saveRDS(export(imputations), "imputations.rds")
+restored_bundle <- do.call(import, readRDS("imputations.rds"))
+```
+
+`export(x, path = ...)` writes an archive and invisibly returns its normalized
+path. `import(path)` recognizes the archive before method dispatch, reads its
+manifest, and returns an archive-backed `imputation` object. It must not
+materialise every completed frame at open. The manifest supplies `vars`,
+method, provenance availability, schema and ordered layout; optional original,
+ICE and reference metadata load only when needed. A method override must match
+the recorded method. Malformed or unsupported archives fail explicitly.
+
+Keep the archive container separate from the dataset encoding. Its versioned
+manifest records container and encoding versions, metadata, and one entry per
+dataset: position, label, method layout, schema, source map and payload
+reference. Validate the manifest on open and each payload on access. For
+sharded formats, resolve references relative to the archive root and reject
+absolute paths and path traversal. Report the dataset position and label on
+read errors. Checksums detect accidental corruption, not malicious changes;
+benchmark their I/O cost. Serialized R archives are trusted interchange, not
+a format for untrusted input.
+
+| Candidate | Role | Trade-off |
+|---|---|---|
+| RDS shards | Baseline for R-type fidelity and simple RDS round trips. | One file per dataset; reads each selected frame as a whole. |
+| [Arrow IPC/Feather](https://arrow.apache.org/docs/r/) | Columnar tabular payloads and cross-language exchange. | R classes and attributes need explicit schema metadata; may use multiple shards. |
+| [DuckDB](https://duckdb.org/docs/stable/clients/r/overview.html) | Preferred single-file container candidate for indexed reads. | Map R types through metadata and verify storage-version compatibility. |
+
+Target DuckDB for the single-file `export(path)` archive if benchmarks confirm
+the fit. Store completed rows in one table keyed by dataset and row position,
+and keep the manifest and R-specific schema/provenance metadata in the same
+database file. `materialise_at(i)` selects and orders one dataset, then
+restores its R column classes. Reject unsupported or lossy conversions rather
+than silently changing data. Use read-only connections for concurrent
+readers; default socket transport keeps workers from needing the database
+file. Keep RDS and Arrow as benchmark alternatives, not implicit fallbacks.
+
+Retain RDS shards as the fidelity baseline and Arrow IPC/Feather as the
+interoperability alternative. Benchmark all three for write/read CPU, bytes,
+peak memory, random dataset access and R-type preservation. Keep the manifest
+independent of encoding, and specify native compact payloads separately.
+
+Write to a unique sibling staging path. Close and validate the completed
+container before publishing it; never overwrite an existing archive. On
+failure, report the error and clean only staging data created by this call.
+Preserve caller-owned archives and clean internal temporary files on success
+or error. Keep eager bundle export for small handoffs.
 
 ```text
 PSEUDOCODE
@@ -534,6 +600,10 @@ exported <- export(imputations)
 saveRDS(exported, "imputations.rds")
 
 restored <- do.call(import, readRDS("imputations.rds"))
+
+# For a large handoff, write and reopen the indexed archive instead.
+archive_path <- export(imputations, path = "imputations.rbmi")
+archived <- import(archive_path)
 
 # Completed data are directly available as ordinary data frames.
 first_completed_dataset <- exported$data[[1L]]
@@ -553,15 +623,15 @@ can be implemented efficiently in the package:
 
 1. Done: add `pooling_method()` and tests for each method mapping, including
    the private unknown method; use it in analysis construction and validation.
-2. Add the completed-data classes, validators and indexed access over both
-   storage pairs, retaining available original data and ICE metadata for later
-   export. Verify that layout and metadata access materialise no frames and
-   extracting one dataset materialises only that dataset. Check the existing
-   eager extraction result and serial analysis remain equivalent.
+2. Add the completed-data classes, validators and indexed access over all
+   storage backends, retaining available original data and ICE metadata for
+   export. Verify layout and metadata access materialise no frames, extracting
+   one position reads only that dataset, and eager extraction and serial
+   analysis remain equivalent.
 3. Implement the method-dispatched `import()` methods, including private
    `import.unknown()`, and accept source mappings for fixed-grid imports.
 4. Implement `export.imputation()` on the common extraction path, with
-   metadata helpers for both storage backends and per-dataset source maps.
+   metadata helpers for all storage backends and per-dataset source maps.
 5. For Bayes, approximate Bayes, conditional-mean bootstrap and jackknife,
    and BMLMI, test `export() -> import() -> export()`. Compare every dataset's
    values, columns, column classes, factor levels, source mappings, count and
@@ -586,6 +656,12 @@ can be implemented efficiently in the package:
 11. Test an RDS write/read round trip of the whole bundle and verify that
     exporting does not mutate the source object. Update printing and examples
     to explain metadata availability and direct access through `exported$data`.
+12. Test lazy archive reads, manifest/layout and payload-schema failures,
+    staging cleanup and refusal to overwrite an existing destination. Verify
+    that opening the archive and reading dataset `i` do not deserialize other
+    datasets, and compare RDS, Arrow and DuckDB for CPU, bytes, memory,
+    indexed reads and type fidelity. Test checksum failures if checksums are
+    enabled.
 
 
 ## End-to-end examples
