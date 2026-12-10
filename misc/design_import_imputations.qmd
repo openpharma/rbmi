@@ -858,15 +858,14 @@ Treat these as pass/fail gates, not informational benchmarks:
 - **Bounded memory:** Opening an indexed archive reads its manifest but no
   dataset payload; `materialise_at(i)` reads only dataset `i`; analysis keeps
   no more than the active worker frames plus the configured bounded chunks
-  live. Native compact export must not construct all completed frames. Verify
-  these invariants with instrumentation as well as peak host/worker memory
-  measurements against eager extraction on a representative large fixture.
-- **CPU and transport:** Compare equivalent results against the current
-  in-memory and PSOCK paths. Report median wall time, total CPU, bytes
-  transferred and peak memory separately for setup, archive I/O, materialising
-  and analysis. Keep archive and `mirai` paths opt-in unless measurements
-  show an acceptable trade-off; do not select a format or executor based only
-  on wall time.
+  live. Native compact export must not construct all completed frames.
+  Instrument peak live frames as dataset count grows at fixed frame size,
+  worker count and chunk bound; verify it stays bounded by those limits.
+- **CPU and transport:** On a representative fixture, compare equivalent
+  native compact and eager end-to-end runs. Require lower median total CPU for
+  the native compact path across repeated runs, and benchmark wide
+  completed-frame inputs separately. Keep archive and `mirai` paths opt-in
+  unless measurements justify them.
 - **Release:** Run the full package test suite and `R CMD check`; resolve
   failures introduced by the change and record platform-specific skips or
   limitations before sign-off.
