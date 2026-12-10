@@ -73,7 +73,7 @@ locf <- function(x) {
 #'     visit = c("vis1", "vis2", "vis3")
 #' )
 #'
-#' dat_filled <- dat_expanded %>%
+#' dat_filled <- dat_expanded |>
 #'     left_join(baseline_covariates, by = "subject")
 #' ```
 #'

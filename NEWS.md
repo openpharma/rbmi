@@ -40,6 +40,8 @@
 
 ## Miscellaneous
 
+* The minimum required R version is now 4.3.0. Examples, tests and scripts use the native pipe instead of magrittr pipes. (#630)
+
 * Fixed minor reproducibility issue with vignettes
 
 # rbmi 1.7.1
