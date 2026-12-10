@@ -75,8 +75,9 @@ occurrence-to-source mappings.
 [`rbmiUtils::reduce_imputed_data()` and `expand_imputed_data()`](https://github.com/openpharma/rbmiUtils/blob/main/R/imputation_storage.R)
 illustrate storage and round-trip checks based on the original incomplete
 data. Their reconstruction from the original subject grid is not a general
-solution for resampled layouts. The first export design therefore returns
-full completed data frames; compact export can be considered separately.
+solution for resampled layouts. The design keeps full completed data frames
+as the default exchange form and supports an opt-in indexed archive for
+storage-efficient round trips.
 
 `rbmiUtils::analyse_mi_data()` takes one stacked data frame with an `IMPID`
 column, splits it, calls the analysis function, and constructs an `analysis`
@@ -248,13 +249,14 @@ For `method_condmean(type = "bootstrap")`, validation should require:
 
 For jackknife, validation should require `N + 1` data sets for `N` original
 subjects, with the original data set first and each later data set omitting
-exactly one distinct source subject. For BMLMI, `source_id` has the same meaning
-as for conditional-mean bootstrap; each adjacent block of `D` data sets must
-have an identical subject-occurrence map. The full data frames within a block
-may differ in their imputed outcomes. So that means
-`import.bmlmi()` follows the same pattern as `import.condmean()`, using a
-helper that checks `B * D` data sets and identical
-occurrence maps within each block of `D`. 
+exactly one distinct source subject.
+
+#### BMLMI
+
+For BMLMI, `source_id` has the same meaning as for conditional-mean bootstrap.
+Each adjacent block of `D` data sets must have an identical
+subject-occurrence map, though the completed outcomes may differ. Validate
+`B * D` datasets and identical occurrence maps within each block.
 
 There is deliberately no `import.data.frame()` method: dispatch remains on
 `method`, and `unstack_imputations()` creates an indexed source descriptor for
