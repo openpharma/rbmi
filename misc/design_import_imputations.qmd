@@ -58,8 +58,10 @@ backend after re-import.
 `rbmi::extract_imputed_dfs()` already materialises completed datasets as a
 list of ordinary data frames. It supports selecting datasets, applying delta
 adjustments, and attaching an `idmap` attribute mapping each dataset's new
-occurrence IDs to source subjects. `export()` should reuse this extraction
-path rather than implement another way of filling in outcomes.
+occurrence IDs to source subjects. The full-bundle `export()` should reuse
+this extraction path rather than implement another way of filling in
+outcomes. Both operations are explicitly eager: they materialise all selected
+frames, unlike the one-dataset-at-a-time path used by `analyse()`.
 
 [`rbmiUtils::get_imputed_data()`](https://github.com/openpharma/rbmiUtils/blob/main/R/utils.R)
 uses this function to create a stacked data frame with an `IMPID` column,
@@ -73,8 +75,9 @@ occurrence-to-source mappings.
 [`rbmiUtils::reduce_imputed_data()` and `expand_imputed_data()`](https://github.com/openpharma/rbmiUtils/blob/main/R/imputation_storage.R)
 illustrate storage and round-trip checks based on the original incomplete
 data. Their reconstruction from the original subject grid is not a general
-solution for resampled layouts. The first export design therefore returns
-full completed data frames; compact export can be considered separately.
+solution for resampled layouts. The design keeps full completed data frames
+as the default exchange form and supports an opt-in indexed archive for
+storage-efficient round trips.
 
 `rbmiUtils::analyse_mi_data()` takes one stacked data frame with an `IMPID`
 column, splits it, calls the analysis function, and constructs an `analysis`
@@ -114,10 +117,11 @@ this argument should not be required for the import to succeed.
 
 ### New `import()` generic function
 
-As with `draws()`, dispatch should be on the method, not on the data. The data
-are always supplied in the same form: a non-empty list of completed data
-frames. Method dispatch is useful because the expected number and layout of
-those frames differs by inference method (in addition to the other strategic reasons mentioned above).
+As with `draws()`, dispatch should be on the method, not on the data. Import
+accepts either a non-empty list of completed frames or the indexed table
+descriptor returned by `unstack_imputations()`. Both expose an ordered dataset
+count and one-frame-at-a-time access. Method dispatch is useful because the
+expected count and layout differ by inference method.
 
 ```text
 PSEUDOCODE
@@ -147,13 +151,12 @@ method-specific validation and then call one internal constructor, avoiding
 duplication of storage code. This parallels `draws()`, whose methods establish
 the sampling layout before returning a common `draws` object.
 
-Here `data` is a non-empty list of completed data frames. The optional `original`
-is the incomplete pre-imputation data set, and `data_ice` has the same meaning
-as in `draws()`. Neither is needed for `analyse()` or `pool()`, but together
-they enable truthful original-missingness and ICE metadata for
-`delta_template()` downstream. `references` is optional provenance; it must not silently
-default to an identity mapping, because that would claim knowledge about how
-the external values were generated. 
+Here `data` is a non-empty list of completed data frames or an indexed source
+descriptor. The optional `original` is the incomplete pre-imputation data set,
+and `data_ice` has the same meaning as in `draws()`. Neither is needed for
+`analyse()` or `pool()`, but together they enable truthful original-missingness
+and ICE metadata for `delta_template()`. `references` is optional provenance;
+it must not silently default to an identity mapping.
 
 `source_id` is required by both `import.condmean()` and `import.bmlmi()`, where it names the
 column that maps resampled subject occurrences back to subjects in `original`.
@@ -168,12 +171,24 @@ for fixed-grid data.
 
 The implementation should require:
 
-- all entries to be data frames containing the variables named by `vars`;
+- each frame, whether supplied directly or through an indexed source, to
+  contain `vars$subjid`, `vars$visit`, `vars$group`, `vars$outcome`, non-NULL
+  `vars$strata`, and the constituent columns used by
+  `vars$covariates`. Parse covariate terms into their source columns (for
+  example, `"BASE * VISIT"` requires `BASE` and `VISIT`, not a literal
+  interaction column);
+- not to require a `vars$strategy` column in completed frames. ICE strategies
+  are supplied and retained as `data_ice` metadata, and are validated there;
 - a numeric, non-missing outcome in every completed data set;
 - unique subject-occurrence/visit keys within every data set;
 - invariant group values within each source subject and compatible column
   classes/factor levels (apart from occurrence IDs); and
 - a data-set count compatible with `method`.
+
+The `vars` passed to `import()` describes the completed data's layout and
+provenance. `analyse(imputations, vars = analysis_vars)` may use a separate
+variable specification; validate the required analysis columns in each frame
+without replacing the import metadata.
 
 Rows can be sorted internally by subject and visit, so their input order need
 not match where the method requires a common grid. Other columns are retained in full and may differ between
@@ -191,7 +206,13 @@ The following table summarizes the number and layout of completed data sets for 
 | `import.condmean(type = "bootstrap")` | original conditional-mean data set first, followed by `method$n_samples` bootstrap data sets | Bootstrap |
 | `import.condmean(type = "jackknife")` | original conditional-mean data set first, followed by one leave-one-subject-out data set per original subject | Jackknife |
 | `import.bmlmi()` | `method$B * method$D` data sets, ordered as `D` adjacent imputations within each bootstrap sample | BMLMI |
-| `import.NULL()` | any positive number of data sets; common subject/visit grid | Rubin |
+| `import.NULL()` | any positive number of data sets; common subject/visit grid | Rubin; at least two for finite MI uncertainty |
+
+An unknown-method import may contain one completed data set for extraction and
+analysis. With only one estimate, Rubin pooling cannot estimate
+between-imputation variance, so finite Rubin standard errors and inferential
+intervals are unavailable; do not present this as valid multiple-imputation
+inference.
 
 #### Bayes and Approximate Bayes
 
@@ -215,7 +236,7 @@ rows, and it supplies the `idmap` needed by existing delta handling.
 
 For `method_condmean(type = "bootstrap")`, validation should require:
 
-- `length(data) == method$n_samples + 1`;
+- `completed_source_n(data) == method$n_samples + 1`;
 - the original sample data set to have one occurrence for every original subject;
 - every bootstrap data set to have the same number of subject occurrences as
   the original sample, each with a complete visit grid;
@@ -228,21 +249,68 @@ For `method_condmean(type = "bootstrap")`, validation should require:
 
 For jackknife, validation should require `N + 1` data sets for `N` original
 subjects, with the original data set first and each later data set omitting
-exactly one distinct source subject. For BMLMI, `source_id` has the same meaning
-as for conditional-mean bootstrap; each adjacent block of `D` data sets must
-have an identical subject-occurrence map. The full data frames within a block
-may differ in their imputed outcomes. So that means
-`import.bmlmi()` follows the same pattern as `import.condmean()`, using a
-helper that checks `B * D` data sets and identical
-occurrence maps within each block of `D`. 
+exactly one distinct source subject.
 
-We note that there is deliberately no
-`import.data.frame()` method: dispatch belongs to `method`, while a separate
-convenience helper function could split stacked `IMPID` data before calling `import()`.
+#### BMLMI
+
+For BMLMI, `source_id` has the same meaning as for conditional-mean bootstrap.
+Each adjacent block of `D` data sets must have an identical
+subject-occurrence map, though the completed outcomes may differ. Validate
+`B * D` datasets and identical occurrence maps within each block.
+
+There is deliberately no `import.data.frame()` method: dispatch remains on
+`method`, and `unstack_imputations()` creates an indexed source descriptor for
+stacked input.
+
+### Stacked-table adapters
+
+`unstack_imputations()` does not split a stacked table into copied frames. It
+returns a `stacked_imputation_source` containing the original table, the
+`IMPID` column name, an explicit dataset order and integer row indices for
+each dataset. `import()` accepts this descriptor and validates/materialises
+one indexed slice at a time. It removes the `IMPID` column from the analysis
+frame and preserves any supplied per-dataset `source_id` map.
+
+Require an explicit `order` of distinct, non-missing `IMPID` values. It
+defines inference order; never sort `IMPID` values lexically or infer BMLMI
+blocks from their text. Reject missing/empty values, values absent from
+`order`, empty groups, duplicate occurrence/visit keys, and an `IMPID` name
+that collides with `vars` or `source_id`. Preserve row order within each
+dataset. This supports original-sample-first conditional-mean data and
+adjacent BMLMI blocks without copying all frames.
+
+`IMPID` values are used only to group and order rows. The imported object
+identifies datasets by position, and `rbmi` does not retain external
+identifiers: inference never depends on them. The caller's `order` vector
+maps each position back to its original `IMPID`.
+
+`completed_source_n()` and `completed_source_at(data, i)` give validators the
+same count and indexed-frame interface for either input form.
+
+```text
+PSEUDOCODE
+
+source <- unstack_imputations(
+    stacked_data,
+    impid = "IMPID",
+    order = dataset_order
+)
+imputations <- import(source, vars = vars, method = method)
+
+# Eager by design: returns one stacked table.
+stacked_again <- stack_imputations(imputations, impid = "IMPID")
+```
+
+`stack_imputations()` materialises datasets in `imputation_layout()` order,
+adds the dataset position (`1..M`) as the `IMPID` column, and row-binds the
+results. Preserve column classes and factor levels. Its single-table
+result is inherently eager, but should not first retain a second list of all
+frames. Reject name collisions rather than overwrite data.
 
 ### Import without a specified method
 
-When `method = NULL` is left as in the default, the import assumes ordinary Rubin-style multiple imputation.
+When `method = NULL` is left as in the default, import assumes ordinary
+Rubin-style multiple imputation.
 There is no user-facing method constructor or pooling choice: a different
 pooling rule would need information about the imputation process that the completed
 data sets alone cannot supply. Internally, `import.NULL()` validates the fixed
@@ -255,10 +323,11 @@ metadata. This object is created only by `import()` and is not accepted by
 PSEUDOCODE
 
 import.NULL <- function(data, vars, method, ...) {
-    validate_fixed_grid(data, vars, expected = length(data))
+    n_datasets <- completed_source_n(data)
+    validate_fixed_grid(data, vars, expected = n_datasets)
     # Create private method object here:
     imported_method <- structure(
-        list(n_samples = length(data)),
+        list(n_samples = n_datasets),
         class = c("method", "unknown")
     )
     import_completed(data, vars, imported_method, ...)
@@ -311,19 +380,44 @@ needed: `analyse()` remains method-agnostic, and `as_analysis()` uses
 
 ### Storage behind the imputation interface
 
-Keep the top-level `imputation` shape, but allow two validated storage pairs:
+Keep the top-level `imputation` shape, with indexed access over these backends:
 
 | Source | `imputations` | `data` metadata/backend |
 |---|---|---|
 | `impute()` | compact `imputation_list_df` | existing `longdata` |
-| `import()` | `completed_imputation_list` | new `completed_data` |
+| `import(data = list(...))` | `completed_imputation_list` | new in-memory `completed_data` |
+| `import(stacked source)` | lightweight dataset index | `completed_data_stack`, referencing the shared table and row indices |
+| `import(path)` | lightweight dataset index | `completed_data_archive`, containing the path and manifest handle |
 
-Each `completed_imputation` owns one complete data frame and its
+Each in-memory `completed_imputation` owns one complete data frame and its
 occurrence-to-source ID map. `completed_data` stores `vars`, the optional
 `original` data and `data_ice`, plus derived missingness and ICE metadata.
-Retaining the available source metadata allows subsequent exports to preserve
-it rather than attempt to infer it from completed outcomes. A small internal
-generic materialises either representation:
+The archive-backed index stores the same metadata and ordered layout, but not
+the completed frames. Retaining the available source metadata allows
+subsequent exports to preserve it rather than attempt to infer it from
+completed outcomes.
+
+`completed_data_stack` holds one shared stacked table and ordered row indices,
+not a list of copied data frames. Both it and the archive backend materialise
+one frame at a time through the same indexed interface.
+
+Expose a small internal indexed interface over the whole `imputation` object:
+
+- `imputation_layout(x)` returns one row per dataset, with its integer
+  position, in inference order. Method-specific layout
+  information must preserve the original-sample position and BMLMI blocks.
+  The row count is the dataset count, including identical datasets and
+  datasets with no missing outcomes.
+- `materialise_at(x, i, idmap = FALSE)` materialises exactly one dataset at
+  position `i`, rejecting positions outside the layout. It returns an ordinary
+  completed data frame, optionally with that dataset's occurrence-to-source
+  `idmap`. It does not apply delta adjustments or materialise other datasets.
+- Variable specifications, method and available provenance remain accessible
+  without materialising completed frames.
+
+For the in-memory backends, indexed access selects one stored entry and
+delegates to a small materialisation generic. The stack backend subsets its
+row index; the archive backend reads only the referenced payload:
 
 ```text
 PSEUDOCODE
@@ -349,17 +443,40 @@ materialise_imputation.completed_imputation <- function(
         idmap = idmap
     )
 }
+
+materialise_at.archive_imputation_index <- function(x, i, idmap = FALSE) {
+    entry <- x$manifest$datasets[[i]]
+    # Read and validate only this dataset; recover its source map if requested.
+    read_archive_dataset(x, entry, idmap = idmap)
+}
+
+materialise_at.stacked_imputation_source <- function(x, i, idmap = FALSE) {
+    read_stacked_dataset(x, i, idmap = idmap)
+}
 ```
 
-`extract_imputed_df()` then calls this generic and retains its existing common
-delta-adjustment logic. Consequently `analyse()` and
-`extract_imputed_dfs()` do not care where the completed data originated.
-`validate.imputation()` validates the two supported storage pairs and rejects
-mixed representations.
+Each reader returns one ordinary data frame. Do not cache all decoded frames;
+consider a bounded cache only if profiling justifies it.
+
+`extract_imputed_df()` calls `materialise_at()` and retains its existing common
+delta-adjustment logic. `analyse()` obtains the ordered dataset positions from
+the indexed interface and extracts one dataset at a time; it must not start by
+calling `extract_imputed_dfs()`. The latter remains the eager convenience
+operation for all selected frames. The full-bundle `export()` also remains
+eager, with its existing `do.call(import, exported)` contract.
+
+`validate.imputation()` validates all storage backends and their
+indexed layouts, rejecting mixed representations. Getting the layout,
+printing the object or inspecting metadata must not require a list of
+materialised frames.
 
 This is preferable to adding `if (imported)` logic to `analyse()`: storage is
 resolved at the existing materialisation boundary, and all analyses still
-consume ordinary data frames through the same path.
+consume ordinary data frames through the same path. It also leaves a bounded
+one-frame working set for extraction and serial analysis, apart from the
+stored input, collected results and memory used by the analysis callback.
+Adding a storage backend later should implement indexed access rather than
+introduce a second analysis or pooling engine.
 
 ### Metadata-dependent behaviour
 
@@ -387,6 +504,62 @@ the existing compact backend.
   `References: not supplied` where appropriate.
 - `extract_imputed_dfs()` must reproduce the imported data (apart from rbmi's
   documented subject-ID remapping and row normalisation).
+
+### Prepare row and delta indices once per analysis
+
+At import, validate dataset keys and retain stable row/occurrence indices.
+At each `analyse()` call, validate the imputation layout and delta keys once,
+then build an internal plan for selected dataset positions. Do not repeat
+frame-wide validation, sorting or key construction inside the per-dataset
+callback loop.
+
+For explicit delta data, require unique `(subjid, visit)` keys and compile a
+lookup keyed by source subject and visit. For a fixed grid, align offsets to
+source rows once. For resampled data, use each dataset's occurrence-to-source
+map to retrieve the offset for every occurrence; repeated draws of one source
+subject each receive the same subject/visit offset. Unmatched keys retain the
+existing zero-offset behavior. Apply the resulting vector only to the outcome,
+without a merge that could reorder or multiply rows. Reject duplicate delta
+keys with a clear error.
+
+Keep archived outcomes unadjusted. Apply offsets to the transient frame given
+to the callback, preserving row order and all other columns. If a derived
+endpoint depends on the adjusted outcome, compute it in the callback after the
+adjustment; do not reuse a pre-adjustment flag. The standalone
+`extract_imputed_dfs(..., delta = ...)` path should prepare one lookup for its
+whole selection as well.
+
+### Parallel execution and data transport
+
+Keep the existing `ncores` and caller-owned cluster interface, but separate
+execution from data transport. Use the existing sequential and PSOCK paths,
+with an optional [`mirai`](https://mirai.r-lib.org/) executor for remote and
+HPC workers. Restore results by dataset position. Do not close caller-owned
+clusters or delete caller-owned archives.
+
+Use bounded socket chunks by default. The host reads only assigned data and
+sends self-contained chunks; workers never open the archive or need the host's
+temporary directory. Do not stage an archive. Include the native base once
+per chunk plus its fills/maps, or send complete frames for the completed-frame
+encoding. Bound in-flight chunks and release them as results return. This
+works when workers have separate filesystems and avoids serializing the full
+imputation collection to every worker, as the current PSOCK path does.
+
+Keep transport choice separate from the executor (for example,
+`data_transport = "socket"` by default). Shared-archive reads may be an
+explicit alternative for workers with access to the same path. Preflight
+every worker and use read-only DuckDB connections for concurrent readers. If
+any worker lacks access, fail with a socket-mode suggestion rather than
+silently switching.
+
+Return each result with its dataset position and reassemble in inference
+order. Deterministic callbacks must return the same results across executors
+and transports. Add an explicit seed option for stochastic callbacks; when it
+is supplied, derive the random stream from dataset position, not worker
+assignment or chunking. When omitted, preserve existing RNG behavior and do
+not promise stochastic parity across schedulers. Keep the analysis function
+and its captured context out of each individual task where the executor
+permits per-worker initialization.
 
 ### New `export()` generic function
 
@@ -489,14 +662,90 @@ adjusted datasets directly.
 
 #### Writing datasets and metadata to disk
 
-File writing stays with the caller. `saveRDS(exported, ...)` preserves the
-whole bundle, including R column classes, factor levels and method metadata.
-Users who only need completed datasets can work directly with
-`exported$data`, for example writing each data frame to a separate file.
-Saving only those frames as CSV does not retain the full bundle or R type
-information; those inputs must be saved separately for an equivalent import.
-A stacked `IMPID` convenience representation can be added later while keeping
-the list of data frames as the import/export contract.
+Keep the eager bundle as the default exchange interface:
+`export(x)` returns the full list and metadata, and
+`do.call(import, readRDS("imputations.rds"))` remains valid. Add an opt-in
+indexed archive interface without changing that default:
+
+```text
+PSEUDOCODE
+
+archive_path <- export(imputations, path = "imputations.rbmi")
+restored <- import(archive_path)
+analysis <- analyse(restored, fun = ancova, vars = analysis_vars)
+
+# Small data can still use the eager bundle.
+saveRDS(export(imputations), "imputations.rds")
+restored_bundle <- do.call(import, readRDS("imputations.rds"))
+```
+
+`export(x, path = ...)` writes an archive and invisibly returns its normalized
+path. `import(path)` recognizes the archive before method dispatch, reads its
+manifest, and returns an archive-backed `imputation` object. It must not
+materialise every completed frame at open. The manifest supplies `vars`,
+method, provenance availability, schema and ordered layout; optional original,
+ICE and reference metadata load only when needed. A method override must match
+the recorded method. Malformed or unsupported archives fail explicitly.
+
+Keep the archive container separate from the dataset encoding. Its versioned
+manifest records container and encoding versions, metadata, and one entry per
+dataset: position, method layout, schema, source map and payload reference.
+Validate the manifest on open and each payload on access. For sharded
+formats, resolve references relative to the archive root and reject absolute
+paths and path traversal. Report the dataset position on read errors.
+Checksums detect accidental corruption, not malicious changes;
+benchmark their I/O cost. Serialized R archives are trusted interchange, not
+a format for untrusted input.
+
+| Candidate | Role | Trade-off |
+|---|---|---|
+| RDS shards | Baseline for R-type fidelity and simple RDS round trips. | One file per dataset; reads each selected frame as a whole. |
+| [Arrow IPC/Feather](https://arrow.apache.org/docs/r/) | Columnar tabular payloads and cross-language exchange. | R classes and attributes need explicit schema metadata; may use multiple shards. |
+| [DuckDB](https://duckdb.org/docs/stable/clients/r/overview.html) | Preferred single-file container candidate for indexed reads. | Map R types through metadata and verify storage-version compatibility. |
+
+Target DuckDB for the single-file `export(path)` archive if benchmarks confirm
+the fit. For completed-frame encoding, store rows in one table with dataset and
+row positions. Keep the manifest and R-specific schema/provenance metadata in
+the same database file. `materialise_at(i)` selects and orders one dataset,
+then restores its R column classes. Native compact encoding uses separate
+base-row, missingness, fill and map tables. Reject unsupported or lossy
+conversions rather than silently changing data. Use read-only connections for
+concurrent readers; default socket transport keeps workers from needing the
+database file. Keep RDS and Arrow as benchmark alternatives, not implicit
+fallbacks.
+
+Retain RDS shards as the fidelity baseline and Arrow IPC/Feather as the
+interoperability alternative. Benchmark all three for write/read CPU, bytes,
+peak memory, random dataset access and R-type preservation. Keep the manifest
+independent of encoding, and specify native compact payloads separately.
+
+#### Archive payload encodings
+
+| Encoding | Persist | Use |
+|---|---|---|
+| **Native compact** | Original incomplete rows and missingness once; ordered imputed outcome values and occurrence-to-source row maps by dataset. | Native `impute()` objects. Write directly from `longdata` and `imputation_list_df`; never call `extract_imputed_dfs()` to create the archive. |
+| **Completed frames** | Every full completed frame, its row order and source map, plus the shared schema. | Imported data with additional columns or values that vary beyond the imputed outcome. Never infer that columns are invariant by comparing frames. |
+
+For a fixed grid, omit identity maps; for BMLMI, store a verified
+occurrence-to-source subject map once per block of `D` datasets. Store
+resampled maps per dataset so repeated source subjects remain distinct
+occurrences. Keep zero-fill and identical datasets as separate indexed
+entries, and preserve original-sample-first and jackknife/BMLMI ordering in
+the manifest. Do not store delta-adjusted values.
+
+For fixed-grid native data, with `M` datasets, `N` source rows, `P` columns
+and `K` imputed outcome cells per dataset, the dominant payload is
+approximately `N × P + M × K` cells instead of `M × N × P`, plus maps and
+metadata. This models payload size, not compressed file size or runtime.
+`materialise_at(i)` must reproduce eager extraction; completed-frame encoding
+must preserve all derived and external columns.
+
+Write to a unique sibling staging path. Close/checkpoint DuckDB and verify no
+required sidecar remains before publishing the single file. Never overwrite an
+existing archive. On failure, report the error and clean only staging data
+created by this call. Preserve caller-owned archives and clean internal
+temporary files on success or error. Keep eager bundle export for small
+handoffs.
 
 ```text
 PSEUDOCODE
@@ -506,6 +755,10 @@ exported <- export(imputations)
 saveRDS(exported, "imputations.rds")
 
 restored <- do.call(import, readRDS("imputations.rds"))
+
+# For a large handoff, write and reopen the indexed archive instead.
+archive_path <- export(imputations, path = "imputations.rbmi")
+archived <- import(archive_path)
 
 # Completed data are directly available as ordinary data frames.
 first_completed_dataset <- exported$data[[1L]]
@@ -525,12 +778,16 @@ can be implemented efficiently in the package:
 
 1. Done: add `pooling_method()` and tests for each method mapping, including
    the private unknown method; use it in analysis construction and validation.
-2. Add the completed-data classes, validators and materialisation methods,
-   retaining available original data and ICE metadata for later export.
+2. Add the completed-data classes, validators and indexed access over all
+   storage backends, retaining available original data and ICE metadata for
+   export. Verify layout and metadata access materialise no frames, extracting
+   one position reads only that dataset, and eager extraction and serial
+   analysis remain equivalent.
 3. Implement the method-dispatched `import()` methods, including private
-   `import.unknown()`, and accept source mappings for fixed-grid imports.
+   `import.unknown()`, accept source mappings for fixed-grid imports and
+   consume the indexed stacked-table descriptor.
 4. Implement `export.imputation()` on the common extraction path, with
-   metadata helpers for both storage backends and per-dataset source maps.
+   metadata helpers for all storage backends and per-dataset source maps.
 5. For Bayes, approximate Bayes, conditional-mean bootstrap and jackknife,
    and BMLMI, test `export() -> import() -> export()`. Compare every dataset's
    values, columns, column classes, factor levels, source mappings, count and
@@ -548,13 +805,72 @@ can be implemented efficiently in the package:
    reordering of remapped IDs.
 9. Test external imports with unknown methods, unavailable original data,
    absent ICE metadata and absent references; exporting and re-importing must
-   preserve that availability rather than invent provenance.
+   preserve that availability rather than invent provenance. Permit one
+   completed data set for extraction and analysis, and verify that Rubin
+   pooling does not report finite MI uncertainty from it.
 10. Test informative failures for inconsistent keys, duplicate occurrence/visit
     rows, factor level drift, remaining outcome missingness, invalid source
-    mappings, source-column collisions and incompatible method counts.
+    mappings, source-column collisions and incompatible method counts. Check
+    formula covariates require their constituent columns, not a literal
+    interaction column; allow `vars$strategy` to be absent while retaining
+    `data_ice`, and analyse with a distinct `analysis_vars` specification.
 11. Test an RDS write/read round trip of the whole bundle and verify that
     exporting does not mutate the source object. Update printing and examples
     to explain metadata availability and direct access through `exported$data`.
+12. Test lazy archive reads, manifest/layout and payload-schema failures,
+    staging cleanup and refusal to overwrite an existing destination. Verify
+    opening the archive and reading dataset `i` do not deserialize other
+    datasets; test checksums if enabled.
+13. Test stack/unstack with an explicit non-lexical `IMPID` order. Reject
+    missing, duplicate or unknown values, empty groups and `IMPID` name
+    collisions.
+    Verify unstack keeps one shared table plus row indices, and stack preserves
+    source IDs, columns, classes, factor levels and within-dataset row order.
+14. Compare native compact and completed-frame round trips with eager
+    extraction. Cover zero fills, identical datasets, extra columns,
+    resampling, original-sample order and BMLMI maps. Verify native writing
+    never materialises every completed frame and preserves one entry per
+    dataset.
+15. Benchmark RDS, Arrow and DuckDB for both encodings: write/read CPU, bytes,
+    peak memory, random dataset access and R-type fidelity. Include archive
+    creation, reopen and analysis costs separately.
+16. Compare planned delta application with the current eager merge path on
+    fixed-grid and resampled data. Cover repeated source subjects, unmatched
+    offsets, duplicate delta keys, row-order preservation and an endpoint
+    derived from the adjusted outcome.
+17. Verify default socket transport on PSOCK and optional mirai workers with
+    separate temporary directories and no shared filesystem. Check bounded
+    in-flight memory, ordered results and that workers never open archive
+    files. Test stochastic callbacks with an explicit seed across worker
+    counts and chunk sizes; preserve current RNG behavior when no seed is set.
+18. Test shared-archive preflight, read-only DuckDB access, assigned dataset
+    reads and clear failure when any worker lacks access.
+19. Benchmark serial, PSOCK, mirai and supported transports separately for
+    host/worker peak memory, bytes transferred, elapsed time and total CPU.
+    Include cheap callbacks and ANCOVA; report transfer and setup costs.
+
+### Correctness, performance and sign-off gates
+
+Treat these as pass/fail gates, not informational benchmarks:
+
+- **Correctness:** Every supported method and encoding passes the round-trip
+  and downstream-equivalence checks above. Any ID remapping or row
+  normalisation must be documented; no values or available metadata may be
+  silently lost or inferred.
+- **Bounded memory:** Opening an indexed archive reads its manifest but no
+  dataset payload; `materialise_at(i)` reads only dataset `i`; analysis keeps
+  no more than the active worker frames plus the configured bounded chunks
+  live. Native compact export must not construct all completed frames.
+  Instrument peak live frames as dataset count grows at fixed frame size,
+  worker count and chunk bound; verify it stays bounded by those limits.
+- **CPU and transport:** On a representative fixture, compare equivalent
+  native compact and eager end-to-end runs. Require lower median total CPU for
+  the native compact path across repeated runs, and benchmark wide
+  completed-frame inputs separately. Keep archive and `mirai` paths opt-in
+  unless measurements justify them.
+- **Release:** Run the full package test suite and `R CMD check`; resolve
+  failures introduced by the change and record platform-specific skips or
+  limitations before sign-off.
 
 
 ## End-to-end examples
