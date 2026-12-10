@@ -426,7 +426,7 @@ ancova_single <- function(
     })
     names(trt) <- vapply(
         contrasts,
-        function(ct) ct[["parameter"]],
+        \(ct) ct[["parameter"]],
         character(1)
     )
 
@@ -438,17 +438,17 @@ ancova_single <- function(
         estimate_type = "contrast",
         contrast_label = vapply(
             contrasts,
-            function(ct) ct[["label"]],
+            \(ct) ct[["label"]],
             character(1)
         ),
         group_level_1 = vapply(
             contrasts,
-            function(ct) ct[["level_1"]],
+            \(ct) ct[["level_1"]],
             character(1)
         ),
         group_level_2 = vapply(
             contrasts,
-            function(ct) ct[["level_2"]],
+            \(ct) ct[["level_2"]],
             character(1)
         ),
         stringsAsFactors = FALSE
