@@ -12,6 +12,14 @@
 
 * `analyse()` now collects warnings from any analysis function and reports one summary listing each distinct message and the number of affected imputed datasets, including when running in parallel. Messages are retained in the `rbmi_warnings` attribute of each affected result in `$results`. This avoids repeated warnings.
 
+
+* Refactored the internal `parametric_ci()` helper to accept confidence
+  distribution functions on the parameter scale, shared distribution parameters
+  through `...`, and an explicit null value. Added internal location-scale
+  Student t distribution functions. Pooling retains the existing one-sided
+  confidence bound convention; normal pooling with a zero standard error now
+  follows `qnorm()` and `pnorm()` directly. (#512)
+
 ## Bug Fixes
 
 * Bayesian controls now default to `init = "auto"`, preserving the existing model-specific defaults. Count models honour custom Stan initial values and reject explicit `init = "mmrm"`. Draws print the resolved initialisation setting.
