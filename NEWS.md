@@ -29,6 +29,7 @@
 * `control_bayes()` now warns when `init = "mmrm"` is combined with more than one chain, as all chains then start at the same values, which makes convergence diagnostics such as R-hat less reliable. (#609)
 * `method_bayes()` with the `"ad"`, `"adh"`, `"toep"` or `"toeph"` covariance structure failed for data with only two visits, because the correlation prior parameters reached Stan in the wrong shape. This is fixed now. (#613)
 * `getStrategies(MAR = ...)` now gives an error. Previously the supplied function was silently ignored and the built-in MAR strategy was used instead. To use your own strategy, give it a different name, e.g. `getStrategies(MYMAR = ...)`. (#620)
+* `ancova()` now works with covariates that are transformed in the model formula, such as `factor(region)`, `cut(age, 3)`, `log(age)` or `poly(age, 2)`. Previously, a term that turns a numeric variable into a factor (e.g. `factor(region)`) always failed, and with `weights = "equal"` or `weights = "proportional_em"` any transformed or logical covariate failed. In addition, for a covariate factor with custom contrasts (e.g. set with `contrasts()`), `weights = "equal"` gave wrong least squares means and `weights = "proportional_em"` failed. Results of all other models are unchanged. (#626, #627)
 
 ## Miscellaneous
 
