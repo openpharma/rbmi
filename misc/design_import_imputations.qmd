@@ -505,6 +505,38 @@ whole selection as well.
 - `extract_imputed_dfs()` must reproduce the imported data (apart from rbmi's
   documented subject-ID remapping and row normalisation).
 
+### Parallel execution and data transport
+
+Keep the existing `ncores` and caller-owned cluster interface, but separate
+execution from data transport. Use the existing sequential and PSOCK paths,
+with an optional [`mirai`](https://mirai.r-lib.org/) executor for remote and
+HPC workers. Restore results by dataset position. Do not close caller-owned
+clusters or delete caller-owned archives.
+
+Use bounded socket chunks by default. The host reads only assigned data and
+sends self-contained chunks; workers never open the archive or need the host's
+temporary directory. Do not stage an archive. Include the native base once
+per chunk plus its fills/maps, or send complete frames for the completed-frame
+encoding. Bound in-flight chunks and release them as results return. This
+works when workers have separate filesystems and avoids serializing the full
+imputation collection to every worker, as the current PSOCK path does.
+
+Keep transport choice separate from the executor (for example,
+`data_transport = "socket"` by default). Shared-archive reads may be an
+explicit alternative for workers with access to the same path. Preflight
+every worker and use read-only DuckDB connections for concurrent readers. If
+any worker lacks access, fail with a socket-mode suggestion rather than
+silently switching.
+
+Return each result with its dataset position and reassemble in inference
+order. Deterministic callbacks must return the same results across executors
+and transports. Add an explicit seed option for stochastic callbacks; when it
+is supplied, derive the random stream from dataset position, not worker
+assignment or chunking. When omitted, preserve existing RNG behavior and do
+not promise stochastic parity across schedulers. Keep the analysis function
+and its captured context out of each individual task where the executor
+permits per-worker initialization.
+
 ### New `export()` generic function
 
 `export()` dispatches on the `imputation` object. Its default result is a
@@ -776,6 +808,16 @@ can be implemented efficiently in the package:
     fixed-grid and resampled data. Cover repeated source subjects, unmatched
     offsets, duplicate delta keys, row-order preservation and an endpoint
     derived from the adjusted outcome.
+17. Verify default socket transport on PSOCK and optional mirai workers with
+    separate temporary directories and no shared filesystem. Check bounded
+    in-flight memory, ordered results and that workers never open archive
+    files. Test stochastic callbacks with an explicit seed across worker
+    counts and chunk sizes; preserve current RNG behavior when no seed is set.
+18. Test shared-archive preflight, read-only DuckDB access, assigned dataset
+    reads and clear failure when any worker lacks access.
+19. Benchmark serial, PSOCK, mirai and supported transports separately for
+    host/worker peak memory, bytes transferred, elapsed time and total CPU.
+    Include cheap callbacks and ANCOVA; report transfer and setup costs.
 
 
 ## End-to-end examples
