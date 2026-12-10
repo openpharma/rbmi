@@ -81,7 +81,15 @@
 #' results with the following elements:
 #' - `pars`: a named list with one entry per parameter, each itself a list
 #'   containing the pooled point estimate (`est`), confidence interval (`ci`),
-#'   standard error (`se`) and p-value (`pvalue`).
+#'   standard error (`se`), degrees of freedom (`df`) and p-value (`pvalue`).
+#'   `df` is `NA_real_` for methods without a degrees-of-freedom concept
+#'   (jackknife, bootstrap).
+#' - `transformed_pars`: when `analyse(..., transform = ...)` was used, a named
+#'   list of the corresponding transformed results. Point estimates and
+#'   confidence limits are transformed directly and standard errors use the
+#'   delta method. The `transform$scale` label identifies the scale
+#'   when printing transformed results. The transformation must be monotone over each confidence
+#'   interval; otherwise [pool()] errors. P-values are unchanged.
 #' - `conf.level`: the confidence level used for the confidence intervals.
 #' - `alternative`: the alternative hypothesis used to derive the p-values.
 #' - `N`: the number of analysis results that were combined.
