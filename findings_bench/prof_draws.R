@@ -1,0 +1,38 @@
+source("/tmp/opencode/bench/setup.R")
+d <- make_data(250)
+ld <- longDataConstructor$new(d$data, vars)
+ld$set_strategies(d$data_ice)
+method <- method_condmean(n_samples = 10)
+ids <- ld$sample_ids()
+
+R <- 10
+t <- function(label, expr) {
+    e <- substitute(expr)
+    tt <- system.time(for (i in 1:R) eval(e, parent.frame()))[[3]] / R
+    cat(sprintf("%-45s %8.1f ms\n", label, tt * 1000))
+}
+t("get_mmrm_sample (total)", get_mmrm_sample(ids, ld, method))
+t("ld$get_data(mnar.rm, na.rm)", dat <- ld$get_data(ids, mnar.rm = TRUE, na.rm = TRUE))
+dat <- ld$get_data(ids, mnar.rm = TRUE, na.rm = TRUE)
+t("as_model_df", mdf <- as_model_df(dat, ld$formula))
+mdf <- as_model_df(dat, ld$formula)
+dm <- as_mmrm_df(mdf[, -1], mdf[, 1], dat$visit, dat$id)
+frm <- as_mmrm_formula(dm, "us")
+t("mmrm::mmrm (default)", f0 <- mmrm::mmrm(frm, dm, reml = TRUE, n_cores = 1, accept_singular = FALSE))
+f0 <- mmrm::mmrm(frm, dm, reml = TRUE, n_cores = 1, accept_singular = FALSE)
+cat("optimizer used:", attr(f0, "optimizer"), " iterations:", f0$opt_details$iterations %||% NA, "\n")
+t("mmrm::mmrm method=Residual? (vcov=Asymptotic)", mmrm::mmrm(frm, dm, reml = TRUE, n_cores = 1, accept_singular = FALSE, method = "Residual", vcov = "Asymptotic"))
+t("mmrm::fit_mmrm (low level, no Satt)", f1 <- mmrm::fit_mmrm(frm, dm, weights = rep(1, nrow(dm)), reml = TRUE, control = mmrm::mmrm_control(n_cores = 1)))
+f1 <- mmrm::fit_mmrm(frm, dm, weights = rep(1, nrow(dm)), reml = TRUE, control = mmrm::mmrm_control(n_cores = 1))
+t("fit_mmrm optimizer=nlminb only", mmrm::fit_mmrm(frm, dm, weights = rep(1, nrow(dm)), reml = TRUE, control = mmrm::mmrm_control(n_cores = 1, optimizer = "nlminb")))
+t("fit_mmrm warm start (orig theta)", mmrm::fit_mmrm(frm, dm, weights = rep(1, nrow(dm)), reml = TRUE, control = mmrm::mmrm_control(n_cores = 1, start = f1$theta_est)))
+t("fit_mmrm warm start + nlminb", mmrm::fit_mmrm(frm, dm, weights = rep(1, nrow(dm)), reml = TRUE, control = mmrm::mmrm_control(n_cores = 1, optimizer = "nlminb", start = f1$theta_est)))
+t("mmrm::mmrm warm start", mmrm::mmrm(frm, dm, reml = TRUE, n_cores = 1, accept_singular = FALSE, start = f1$theta_est))
+t("extract_params", extract_params(f0))
+cat("beta diff default vs fit_mmrm:", max(abs(coef(f0) - coef(f1))), "\n")
+
+Rprof("/tmp/opencode/bench/mmrm.prof", interval = 0.002)
+for (i in 1:10) get_mmrm_sample(ids, ld, method)
+Rprof(NULL)
+s <- summaryRprof("/tmp/opencode/bench/mmrm.prof")
+print(head(s$by.total, 30))

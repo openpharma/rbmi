@@ -1,0 +1,20 @@
+source("/tmp/opencode/bench/setup.R")
+source("/tmp/opencode/bench/fast_us.R")
+d <- make_data(500)
+m <- method_condmean(n_samples = 100)
+refs <- c("Control" = "Control", "Intervention" = "Control")
+set.seed(42); t0 <- system.time(dr0 <- draws(d$data, d$data_ice, vars, m, quiet = TRUE))[[3]]
+ns <- asNamespace("rbmi"); unlockBinding("fit_mmrm", ns)
+assign("fit_mmrm", function(designmat, outcome, subjid, visit, group, cov_struct, REML = TRUE, same_cov = TRUE) {
+    stopifnot(cov_struct == "us", same_cov)
+    dm <- as_mmrm_df(designmat, outcome, visit, subjid)
+    f <- fit_us_fast(dm, k = nlevels(visit), reml = REML)
+    if (f$conv != 0) return(list(failed = TRUE))
+    lv <- levels(group)
+    list(beta = as.vector(f$beta), sigma = setNames(rep(list(f$sigma), length(lv)), lv), failed = FALSE)
+}, envir = ns)
+set.seed(42); t1 <- system.time(dr1 <- draws(d$data, d$data_ice, vars, m, quiet = TRUE))[[3]]
+p0 <- pool(analyse(impute(dr0, references = refs), vars = vars_an))
+p1 <- pool(analyse(impute(dr1, references = refs), vars = vars_an))
+cat(sprintf("condmean bootstrap B=100 N=1000 draws: current %.1fs  fast-us %.1fs (%.1fx)\n", t0, t1, t0 / t1))
+print(data.frame(par = p0$pars$trt_6$est, cur_lci = p0$pars$trt_6$ci[1], cur_uci = p0$pars$trt_6$ci[2], new = p1$pars$trt_6$est, new_lci = p1$pars$trt_6$ci[1], new_uci = p1$pars$trt_6$ci[2]))
