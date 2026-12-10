@@ -1457,14 +1457,24 @@ test_that("ancova - include_variance returns correct residual variance", {
     # Default (FALSE) — no var entry
     res_default <- ancova(
         dat,
-        list(outcome = "out", group = "grp", covariates = "age", visit = "visit")
+        list(
+            outcome = "out",
+            group = "grp",
+            covariates = "age",
+            visit = "visit"
+        )
     )
     expect_false(any(grepl("^var_", names(res_default))))
 
     # include_variance = TRUE — var entry with correct values
     res_var <- ancova(
         dat,
-        list(outcome = "out", group = "grp", covariates = "age", visit = "visit"),
+        list(
+            outcome = "out",
+            group = "grp",
+            covariates = "age",
+            visit = "visit"
+        ),
         include_variance = TRUE
     )
 
@@ -1476,4 +1486,35 @@ test_that("ancova - include_variance returns correct residual variance", {
     expect_equal(res_var$var_v1$est, expected_sigma2)
     expect_equal(res_var$var_v1$se, expected_sigma2 * sqrt(2 / expected_df))
     expect_equal(res_var$var_v1$df, expected_df)
+})
+
+
+test_that("ancova - include_variance works through full pool() chain", {
+    set.seed(1)
+    d <- data.frame(
+        id = factor(1:20),
+        vis = "v1",
+        grp = factor(rep(c("A", "B"), 10)),
+        out = rnorm(20)
+    )
+    v <- set_vars(
+        subjid = "id",
+        visit = "vis",
+        group = "grp",
+        outcome = "out"
+    )
+    fit <- ancova(d, v, include_variance = TRUE)
+    ana <- as_analysis(
+        list(fit, fit),
+        method = method_bayes(n_samples = 2),
+        par_meta = attr(fit, "rbmi_par_meta")
+    )
+    result <- pool(ana)
+    df_result <- as.data.frame(result)
+
+    expect_true("var_v1" %in% df_result$parameter)
+    expect_equal(
+        df_result$estimate_type[df_result$parameter == "var_v1"],
+        "variance"
+    )
 })

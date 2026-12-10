@@ -489,7 +489,17 @@ ancova_single <- function(
         group_level_2 = NA_character_,
         stringsAsFactors = FALSE
     )
-    attr(res, "rbmi_par_meta") <- rbind(meta_trt, meta_lsm)
+    meta_var <- if (include_variance) {
+        data.frame(
+            parameter = "var",
+            estimate_type = "variance",
+            contrast_label = NA_character_,
+            group_level_1 = NA_character_,
+            group_level_2 = NA_character_,
+            stringsAsFactors = FALSE
+        )
+    }
+    attr(res, "rbmi_par_meta") <- rbind(meta_var, meta_trt, meta_lsm)
     res
 }
 
