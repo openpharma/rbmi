@@ -124,6 +124,13 @@
   parameters reached Stan in the wrong shape. This is fixed now.
   ([\#613](https://github.com/openpharma/rbmi/issues/613))
 
+- [`pval_percentile()`](https://openpharma.github.io/rbmi/reference/pval_percentile.md)
+  now returns the largest `alpha` such that `q_alpha = 0` (and
+  analogously for `pval_less`) when multiple bootstrap estimates are
+  exactly zero, matching its documented definition and percentile CI
+  inversion. Previously `min` and `max` were swapped, which returned
+  smaller p-values when multiple estimates equalled zero.
+
 - `getStrategies(MAR = ...)` now gives an error. Previously the supplied
   function was silently ignored and the built-in MAR strategy was used
   instead. To use your own strategy, give it a different name,
@@ -143,6 +150,17 @@
   `weights = "proportional_em"` failed. Results of all other models are
   unchanged. ([\#626](https://github.com/openpharma/rbmi/issues/626),
   [\#627](https://github.com/openpharma/rbmi/issues/627))
+
+- Compiled Stan models are now kept in memory for the rest of the R
+  session and re-used. Previously, requesting the same model again while
+  an earlier copy was still loaded made `rstan` recompile it
+  (“recompiling to avoid crashing R session”), which needlessly
+  increased run times.
+  ([\#634](https://github.com/openpharma/rbmi/issues/634))
+
+- Getting a Stan model no longer leaves `.Random.seed` set to `NULL`
+  when no random seed existed beforehand, which previously caused a
+  warning on the next random draw.
 
 ### Miscellaneous
 

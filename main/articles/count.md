@@ -500,8 +500,8 @@ The corresponding SAS results are labelled
 `#> 1         0.7663       0.6150       0.9548      0.0177`\
 `#> 2         0.8382       0.6792       1.0344      0.1000`
 
-Runtime: draw 57.42 seconds, impute 10.79 seconds, analyse 41.18
-seconds, and pool 0.09 seconds.
+Runtime: draw 68.47 seconds, impute 12.80 seconds, analyse 49.58
+seconds, and pool 0.11 seconds.
 
 ## 7 Additional modeling options
 
@@ -550,18 +550,7 @@ data this is:
 `    vars ``=`` ``vars_by_arm``,`\
 `    method ``=`` ``method_by_arm``,`\
 `    quiet ``=`` ``TRUE`\
-`)`\
-`#> recompiling to avoid crashing R session`\
-`#> Trying to compile a simple C file`\
-`#> Running /usr/local/lib/R/bin/R CMD SHLIB foo.c`\
-`#> using C compiler: ‘gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0’`\
-`#> gcc -std=gnu2x -I"/usr/local/lib/R/include" -DNDEBUG   -I"/usr/local/lib/R/site-library/Rcpp/include/"  -I"/usr/local/lib/R/site-library/RcppEigen/include/"  -I"/usr/local/lib/R/site-library/RcppEigen/include/unsupported"  -I"/usr/local/lib/R/site-library/BH/include" -I"/usr/local/lib/R/site-library/StanHeaders/include/src/"  -I"/usr/local/lib/R/site-library/StanHeaders/include/"  -I"/usr/local/lib/R/site-library/RcppParallel/include/" -DRCPP_PARALLEL_USE_TBB=1 -DTBB_INTERFACE_NEW -I/usr/local/lib/R/site-library/RcppParallel/include -I"/usr/local/lib/R/site-library/rstan/include" -DEIGEN_NO_DEBUG  -DBOOST_DISABLE_ASSERTS  -DBOOST_PENDING_INTEGER_LOG2_HPP  -DSTAN_THREADS  -DUSE_STANC3 -DSTRICT_R_HEADERS  -DBOOST_PHOENIX_NO_VARIADIC_EXPRESSION  -D_HAS_AUTO_PTR_ETC=0  -include '/usr/local/lib/R/site-library/StanHeaders/include/stan/math/prim/fun/Eigen.hpp'  -D_REENTRANT -DRCPP_PARALLEL_USE_TBB=1   -I/usr/local/include    -fpic  -g -O2 -fstack-protector-strong -Wformat -Werror=format-security -Wdate-time -D_FORTIFY_SOURCE=2 -g  -c foo.c -o foo.o`\
-`#> In file included from <command-line>:`\
-`#> /usr/local/lib/R/site-library/StanHeaders/include/stan/math/prim/fun/Eigen.hpp:3:10: fatal error: stdexcept: No such file or directory`\
-`#>     3 | #include <stdexcept>`\
-`#>       |          ^~~~~~~~~~~`\
-`#> compilation terminated.`\
-`#> make: *** [/usr/local/lib/R/etc/Makeconf:190: foo.o] Error 1`
+`)`
 
 This is fitted in one Stan call, but with treatment-specific fixed
 effects and independent treatment-specific `phi` parameters the
@@ -685,8 +674,8 @@ The corresponding SAS results are labelled
 `#> 1         0.7668       0.6164       0.9539      0.0172`\
 `#> 2         0.8362       0.6786       1.0305      0.0933`
 
-Runtime: draw 61.34 seconds, impute 12.84 seconds, analyse 40.50
-seconds, and pool 0.09 seconds.
+Runtime: draw 16.82 seconds, impute 15.23 seconds, analyse 49.13
+seconds, and pool 0.11 seconds.
 
 ### 7.2 Treatment interaction terms on all model covariates
 
@@ -740,17 +729,6 @@ tolerance.
 `    ``)``,`\
 `    quiet ``=`` ``TRUE`\
 `)`\
-`#> recompiling to avoid crashing R session`\
-`#> Trying to compile a simple C file`\
-`#> Running /usr/local/lib/R/bin/R CMD SHLIB foo.c`\
-`#> using C compiler: ‘gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0’`\
-`#> gcc -std=gnu2x -I"/usr/local/lib/R/include" -DNDEBUG   -I"/usr/local/lib/R/site-library/Rcpp/include/"  -I"/usr/local/lib/R/site-library/RcppEigen/include/"  -I"/usr/local/lib/R/site-library/RcppEigen/include/unsupported"  -I"/usr/local/lib/R/site-library/BH/include" -I"/usr/local/lib/R/site-library/StanHeaders/include/src/"  -I"/usr/local/lib/R/site-library/StanHeaders/include/"  -I"/usr/local/lib/R/site-library/RcppParallel/include/" -DRCPP_PARALLEL_USE_TBB=1 -DTBB_INTERFACE_NEW -I/usr/local/lib/R/site-library/RcppParallel/include -I"/usr/local/lib/R/site-library/rstan/include" -DEIGEN_NO_DEBUG  -DBOOST_DISABLE_ASSERTS  -DBOOST_PENDING_INTEGER_LOG2_HPP  -DSTAN_THREADS  -DUSE_STANC3 -DSTRICT_R_HEADERS  -DBOOST_PHOENIX_NO_VARIADIC_EXPRESSION  -D_HAS_AUTO_PTR_ETC=0  -include '/usr/local/lib/R/site-library/StanHeaders/include/stan/math/prim/fun/Eigen.hpp'  -D_REENTRANT -DRCPP_PARALLEL_USE_TBB=1   -I/usr/local/include    -fpic  -g -O2 -fstack-protector-strong -Wformat -Werror=format-security -Wdate-time -D_FORTIFY_SOURCE=2 -g  -c foo.c -o foo.o`\
-`#> In file included from <command-line>:`\
-`#> /usr/local/lib/R/site-library/StanHeaders/include/stan/math/prim/fun/Eigen.hpp:3:10: fatal error: stdexcept: No such file or directory`\
-`#>     3 | #include <stdexcept>`\
-`#>       |          ^~~~~~~~~~~`\
-`#> compilation terminated.`\
-`#> make: *** [/usr/local/lib/R/etc/Makeconf:190: foo.o] Error 1`\
 `drawObj_all_treatment_interactions``$``formula`\
 `#> Observed_Count ~ 1 + TreatLab + TreatLab:OnOff + TreatLab:BaseCount`
 
@@ -845,8 +823,8 @@ The corresponding SAS results are labelled
 `#> 1         0.7656       0.6138       0.9549      0.0178`\
 `#> 2         0.8351       0.6761       1.0315      0.0945`
 
-Runtime: draw 64.53 seconds, impute 47.02 seconds, analyse 168.26
-seconds, and pool 0.35 seconds.
+Runtime: draw 19.11 seconds, impute 54.35 seconds, analyse 198.21
+seconds, and pool 0.45 seconds.
 
 ### 7.3 More complex model which also splits time by season
 
@@ -978,18 +956,7 @@ and supplies the within-patient ordering used for sequential imputation.
 `    vars ``=`` ``vars_season``,`\
 `    method ``=`` ``method``,`\
 `    quiet ``=`` ``TRUE`\
-`)`\
-`#> recompiling to avoid crashing R session`\
-`#> Trying to compile a simple C file`\
-`#> Running /usr/local/lib/R/bin/R CMD SHLIB foo.c`\
-`#> using C compiler: ‘gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0’`\
-`#> gcc -std=gnu2x -I"/usr/local/lib/R/include" -DNDEBUG   -I"/usr/local/lib/R/site-library/Rcpp/include/"  -I"/usr/local/lib/R/site-library/RcppEigen/include/"  -I"/usr/local/lib/R/site-library/RcppEigen/include/unsupported"  -I"/usr/local/lib/R/site-library/BH/include" -I"/usr/local/lib/R/site-library/StanHeaders/include/src/"  -I"/usr/local/lib/R/site-library/StanHeaders/include/"  -I"/usr/local/lib/R/site-library/RcppParallel/include/" -DRCPP_PARALLEL_USE_TBB=1 -DTBB_INTERFACE_NEW -I/usr/local/lib/R/site-library/RcppParallel/include -I"/usr/local/lib/R/site-library/rstan/include" -DEIGEN_NO_DEBUG  -DBOOST_DISABLE_ASSERTS  -DBOOST_PENDING_INTEGER_LOG2_HPP  -DSTAN_THREADS  -DUSE_STANC3 -DSTRICT_R_HEADERS  -DBOOST_PHOENIX_NO_VARIADIC_EXPRESSION  -D_HAS_AUTO_PTR_ETC=0  -include '/usr/local/lib/R/site-library/StanHeaders/include/stan/math/prim/fun/Eigen.hpp'  -D_REENTRANT -DRCPP_PARALLEL_USE_TBB=1   -I/usr/local/include    -fpic  -g -O2 -fstack-protector-strong -Wformat -Werror=format-security -Wdate-time -D_FORTIFY_SOURCE=2 -g  -c foo.c -o foo.o`\
-`#> In file included from <command-line>:`\
-`#> /usr/local/lib/R/site-library/StanHeaders/include/stan/math/prim/fun/Eigen.hpp:3:10: fatal error: stdexcept: No such file or directory`\
-`#>     3 | #include <stdexcept>`\
-`#>       |          ^~~~~~~~~~~`\
-`#> compilation terminated.`\
-`#> make: *** [/usr/local/lib/R/etc/Makeconf:190: foo.o] Error 1`
+`)`
 
 During imputation, missing cells are visited in `split_period` order.
 For each patient, a draw conditions first on all observed cells. After
@@ -1125,8 +1092,8 @@ The corresponding SAS results are labelled
 `#> 1         0.7642       0.6131       0.9525      0.0167`\
 `#> 2         0.8345       0.6756       1.0306      0.0929`
 
-Runtime: draw 65.76 seconds, impute 20.57 seconds, analyse 41.90
-seconds, and pool 0.10 seconds.
+Runtime: draw 26.73 seconds, impute 22.11 seconds, analyse 52.86
+seconds, and pool 0.11 seconds.
 
 ### 7.4 Fixed rate model for the active arms
 
@@ -1259,8 +1226,8 @@ The treatment-policy analysis and pooling steps are unchanged.
 `#> 1         0.7850       0.6291       0.9794      0.0320`\
 `#> 2         0.8531       0.6906       1.0538      0.1405`
 
-Runtime: draw 57.42 seconds (reusing the original draws), impute 10.75
-seconds, analyse 43.38 seconds, and pool 0.09 seconds.
+Runtime: draw 68.47 seconds (reusing the original draws), impute 12.28
+seconds, analyse 47.37 seconds, and pool 0.11 seconds.
 
 ### 7.5 Off-treatment estimate is doubled for the active arms
 
@@ -1342,5 +1309,5 @@ trajectory and dispersion parameter before the multiplier is applied.
 `#> 1         0.7931       0.6344       0.9915      0.0419`\
 `#> 2         0.8606       0.6957       1.0647      0.1667`
 
-Runtime: draw 57.42 seconds (reusing the original draws), impute 9.76
-seconds, analyse 40.06 seconds, and pool 0.09 seconds.
+Runtime: draw 68.47 seconds (reusing the original draws), impute 16.41
+seconds, analyse 47.71 seconds, and pool 0.12 seconds.

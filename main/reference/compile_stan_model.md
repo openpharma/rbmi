@@ -26,3 +26,14 @@ compile_stan_model(model_string, model_name)
 ## Value
 
 A compiled `rstan::stanmodel` object.
+
+## Details
+
+When the cache is enabled, compiled models are also kept in
+`stan_model_memory` for the rest of the session, keyed by the cache file
+path, and returned directly on later calls. Without this, `rstan` would
+recompile a model compiled earlier in the session whenever it is
+requested again while a copy is still alive outside the global
+environment, because the `.so` file recorded in the cached `.rds` still
+exists. The store is not used when the cache is disabled. See
+`?rbmi-settings` for the user-facing consequences.
