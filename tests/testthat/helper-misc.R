@@ -117,6 +117,30 @@ is_envvar_true <- function(var) {
     FALSE
 }
 
+# Remove all compiled Stan models from the in-session store
+# (see `compile_stan_model()`). Prefer `local_empty_stan_model_memory()` in
+# tests so the store is restored for later tests.
+clear_stan_model_memory <- function() {
+    rm(list = ls(stan_model_memory), envir = stan_model_memory)
+    invisible(NULL)
+}
+
+# Empty the in-session store of compiled Stan models for the calling test,
+# restoring the original contents afterwards so that later tests keep re-using
+# the already loaded models (see `compile_stan_model()`).
+local_empty_stan_model_memory <- function(env = parent.frame()) {
+    saved <- as.list(stan_model_memory)
+    clear_stan_model_memory()
+    withr::defer(
+        {
+            clear_stan_model_memory()
+            list2env(saved, envir = stan_model_memory)
+        },
+        envir = env
+    )
+    invisible(NULL)
+}
+
 is_core_test <- function() {
     is_envvar_true("RBMI_TEST_CORE") || is_envvar_true("RBMI_TEST_EXTENDED")
 }
