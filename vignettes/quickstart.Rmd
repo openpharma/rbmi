@@ -148,6 +148,17 @@ within the dataset and the imputation model. Additionally, note that whilst `var
 are added as terms to the imputation model by default, their interaction is not,
 thus the inclusion of `group * visit` in the list of covariates. 
 
+**Reproducibility:** For Bayesian multiple imputation we strongly recommend
+explicitly setting the Stan seed via `control_bayes(seed = ...)` as shown above,
+in addition to calling `set.seed()` immediately before `draws()`.
+If no `seed` is provided, `control_bayes()` generates one by sampling from R's
+random number generator at the point `method_bayes()` is evaluated. Due to R's lazy
+evaluation, this means that seemingly equivalent code such as
+`set.seed(987); draws(..., method = method_bayes())` and
+`method <- method_bayes(); set.seed(987); draws(..., method = method)`
+will give different results. Setting the seed explicitly avoids this pitfall.
+See `?control_bayes` for further details.
+
 Available imputation methods include:
 
 - Bayesian multiple imputation - `method_bayes()` 

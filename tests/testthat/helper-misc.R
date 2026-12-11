@@ -194,3 +194,24 @@ toep_matrix <- function(rhos) {
     }
     corr_matrix
 }
+
+
+# Simulated single-visit data with a variety of covariate types, used to test
+# covariates that are transformed within the model formula
+make_tc_data <- function(n = 200, n_grp = 2, seed = 4101) {
+    set.seed(seed)
+    grp_levels <- c("A", "B", "C")[seq_len(n_grp)]
+    dat <- data.frame(
+        visit = "v1",
+        age = rnorm(n, 50, 10),
+        region = sample(1:3, n, replace = TRUE),
+        site = sample(c(10, 20, 30, 40), n, replace = TRUE),
+        sex = factor(sample(c("M", "F"), n, replace = TRUE)),
+        flag = sample(c(TRUE, FALSE), n, replace = TRUE),
+        country = sample(c("UK", "US", "DE"), n, replace = TRUE),
+        grp = factor(sample(grp_levels, n, replace = TRUE), levels = grp_levels),
+        stringsAsFactors = FALSE
+    )
+    dat$y <- rnorm(n, 2 * (dat$grp == "B") + 0.1 * dat$age + dat$region)
+    dat
+}

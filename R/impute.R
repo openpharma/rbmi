@@ -23,7 +23,8 @@
 #' column of `data_ice` or `update_strategy`. For continuous outcomes the
 #' default is [getStrategies()]. For count outcomes, use
 #' [get_count_strategies()] to define controlled rate transformations in
-#' addition to the built-in MAR, JR and CR strategies.
+#' addition to the built-in MAR, JR and CR strategies. Of the functions returned
+#' by [getStrategies()], count outcomes accept only the built-in MAR, JR and CR.
 #'
 #' @details
 #'

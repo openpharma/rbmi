@@ -5,8 +5,6 @@
 
 devtools::install(dependencies = FALSE)
 
-options("rbmi.enable_cache" = FALSE)
-
 render_timed <- function(vignette) {
     start <- proc.time()[["elapsed"]]
     on.exit(cat(sprintf("\n%s: %.2f seconds\n", vignette,
