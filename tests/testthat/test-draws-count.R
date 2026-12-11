@@ -169,6 +169,9 @@ test_that("count likelihood is accurate for large expected totals", {
 test_that("count Stan model is reused from the model cache", {
     skip_if_not(is_core_test())
 
+    # Start without any in-session copy so the model is compiled, and so the
+    # second call below must restore it from the cached `.rds` file.
+    local_empty_stan_model_memory()
     local_cache_dir <- withr::local_tempdir()
     withr::local_options(
         rbmi.enable_cache = TRUE,
@@ -191,9 +194,17 @@ test_that("count Stan model is reused from the model cache", {
     rds_file <- sub("[.]stan$", ".rds", stan_files)
     expect_true(file.exists(rds_file))
 
-    # Let rstan unload the first model's DSO so it can safely restore the
-    # serialized model on the next call.
+    # Within a session the in-memory copy is re-used without touching the
+    # cached `.rds` file
+    rds_mtime <- file.info(rds_file)$mtime
+    expect_identical(expect_silent(get_stan_model_count()), first_model)
+    expect_equal(file.info(rds_file)$mtime, rds_mtime)
+
+    # Drop every reference to the first model (including the in-session copy)
+    # so rstan can unload its DSO and safely restore the serialized model on
+    # the next call.
     rm(first_model)
+    clear_stan_model_memory()
     invisible(gc())
 
     old_stan_time <- as.POSIXct("2000-01-01", tz = "UTC")
