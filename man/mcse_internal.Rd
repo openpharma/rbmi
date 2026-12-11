@@ -28,7 +28,9 @@ mcse_combine_all_pars(jackknife_results)
 Must be a single number between 0 and 1. Default is 0.95.}
 
 \item{alternative}{a character string specifying the alternative hypothesis,
-must be one of \code{"two.sided"} (default), \code{"greater"} or \code{"less"}.}
+must be one of \code{"two.sided"} (default), \code{"greater"} or \code{"less"}.
+One-sided alternatives give one-sided confidence intervals, as in
+\code{\link[stats:t.test]{stats::t.test()}}.}
 
 \item{rubin_df_method}{a character string specifying the degrees-of-freedom
 approximation used when pooling with Rubin's rules. \code{"barnard-rubin"} (default)

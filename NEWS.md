@@ -16,11 +16,12 @@
 * Refactored the internal `parametric_ci()` helper to accept confidence
   distribution functions on the parameter scale, shared distribution parameters
   through `...`, and an explicit null value. Added internal location-scale
-  Student t distribution functions. Pooling retains the existing one-sided
-  confidence bound convention; normal pooling with a zero standard error now
+  Student t distribution functions. Normal pooling with a zero standard error now
   follows `qnorm()` and `pnorm()` directly. (#512)
 
 ## Bug Fixes
+
+* **Breaking change:** one-sided confidence intervals from `pool()` now point in the same direction as the hypothesis test, consistent with `stats::t.test()`. With `alternative = "greater"` the interval is now `(lower, Inf)` and with `alternative = "less"` it is `(-Inf, upper)`. Previously the directions were swapped, so that a one-sided interval could contain the null value even though the corresponding one-sided p-value was significant (and vice versa). This affects all pooling methods (Rubin's rules, jackknife and bootstrap). P-values, point estimates, standard errors and two-sided results are unchanged. One-sided confidence limits from previous versions will differ. (#635)
 
 * Bayesian controls now default to `init = "auto"`, preserving the existing model-specific defaults. Count models honour custom Stan initial values and reject explicit `init = "mmrm"`. Draws print the resolved initialisation setting.
 

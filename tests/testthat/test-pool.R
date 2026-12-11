@@ -886,7 +886,7 @@ test_that("Can recover known jackknife with  H0 < 0 & H0 > 0", {
 
     expected <- list(
         est = 7,
-        ci = 7 + c(-1, Inf) * qnorm(0.9) * jest_se,
+        ci = 7 + c(-Inf, 1) * qnorm(0.9) * jest_se,
         se = jest_se,
         pvalue = pnorm(7, sd = jest_se, lower.tail = TRUE)
     )
@@ -904,7 +904,7 @@ test_that("Can recover known jackknife with  H0 < 0 & H0 > 0", {
     )
     expected <- list(
         est = 7,
-        ci = 7 + c(-Inf, 1) * qnorm(0.9) * jest_se,
+        ci = 7 + c(-1, Inf) * qnorm(0.9) * jest_se,
         se = jest_se,
         pvalue = pnorm(7, sd = jest_se, lower.tail = FALSE)
     )
@@ -928,12 +928,12 @@ test_that("Can recover known jackknife with  H0 < 0 & H0 > 0", {
 test_that("Can recover known values using bootstrap percentiles", {
     best <- c(1, -1, -2, 3, 2, 1, -4, 3, 2)
 
-    x <- quantile(best[-1], 0.9, type = 6)[[1]]
+    x <- quantile(best[-1], 0.1, type = 6)[[1]]
     pval <- pval_percentile(best[-1])[1]
     names(pval) <- NULL
     expected <- list(
         est = best[1],
-        ci = c(-Inf, x),
+        ci = c(x, Inf),
         se = NA,
         pvalue = pval
     )
@@ -945,12 +945,12 @@ test_that("Can recover known values using bootstrap percentiles", {
     )
     expect_equal(observed, expected)
 
-    x <- quantile(best[-1], 0.1, type = 6)[[1]]
+    x <- quantile(best[-1], 0.9, type = 6)[[1]]
     pval <- pval_percentile(best[-1])[2]
     names(pval) <- NULL
     expected <- list(
         est = best[1],
-        ci = c(x, Inf),
+        ci = c(-Inf, x),
         se = NA,
         pvalue = pval
     )
@@ -1017,7 +1017,7 @@ test_that("Results of bootstrap percentiles when n_samples = 0 or 1", {
     best <- c(1, 3)
     expected <- list(
         est = best[1],
-        ci = c(-Inf, 3),
+        ci = c(3, Inf),
         se = NA,
         pvalue = 0
     )
@@ -1031,7 +1031,7 @@ test_that("Results of bootstrap percentiles when n_samples = 0 or 1", {
 
     expected <- list(
         est = best[1],
-        ci = c(3, Inf),
+        ci = c(-Inf, 3),
         se = NA,
         pvalue = 1
     )
@@ -1099,7 +1099,7 @@ test_that("Can recover known values using bootstrap Normal", {
 
     expected <- list(
         est = best[1],
-        ci = best[1] + c(-1, Inf) * qnorm(0.92) * se,
+        ci = best[1] + c(-Inf, 1) * qnorm(0.92) * se,
         se = se,
         pvalue = pnorm(best[1], sd = se, lower.tail = TRUE)
     )
@@ -1113,7 +1113,7 @@ test_that("Can recover known values using bootstrap Normal", {
 
     expected <- list(
         est = best[1],
-        ci = best[1] + c(-Inf, 1) * qnorm(0.92) * se,
+        ci = best[1] + c(-1, Inf) * qnorm(0.92) * se,
         se = se,
         pvalue = pnorm(best[1], sd = se, lower.tail = FALSE)
     )
