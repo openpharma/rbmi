@@ -23,19 +23,19 @@ covars <- tibble(
 
 dat <- tibble(
     subjid = rep.int(1:n, nv)
-) %>%
-    left_join(covars, by = "subjid") %>%
+) |>
+    left_join(covars, by = "subjid") |>
     mutate(
         outcome = rnorm(
             n(),
             age * 3 + (as.numeric(sex) - 1) * 3 + (as.numeric(group) - 1) * 4,
             sd = 3
         )
-    ) %>%
-    arrange(subjid) %>%
-    group_by(subjid) %>%
-    mutate(visit = factor(paste0("Visit ", seq_len(n())))) %>%
-    ungroup() %>%
+    ) |>
+    arrange(subjid) |>
+    group_by(subjid) |>
+    mutate(visit = factor(paste0("Visit ", seq_len(n())))) |>
+    ungroup() |>
     mutate(subjid = factor(subjid))
 
 dat[c(1, 2, 3, 4, 5, 7), "outcome"] <- NA
@@ -51,7 +51,7 @@ vars <- set_vars(
     covariates = c("sex", "age")
 )
 
-dat_period <- dat %>%
+dat_period <- dat |>
     mutate(
         period = factor(as.integer(visit)),
         duration = rep(c(2, 0, 1), times = n)
@@ -431,7 +431,7 @@ test_that("validate_datalong_complete", {
     expect_error(validate_datalong_complete(dat2, vars))
 
     ### Completely remove 1 visit (should check against the levels)
-    dat2 <- dat %>% dplyr::filter(visit != "Visit 1")
+    dat2 <- dat |> dplyr::filter(visit != "Visit 1")
     expect_error(validate_datalong_complete(dat2, vars))
 
     dat2 <- dat_period[-1, ]

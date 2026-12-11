@@ -24,17 +24,17 @@ test_that("scaler", {
     mod_scaled <- lm(outcome ~ . - 1, data = sdat)
 
     expect_equal(
-        coef(mod_original) %>% strip_names(),
-        scaler$unscale_beta(coef(mod_scaled)) %>% strip_names()
+        coef(mod_original) |> strip_names(),
+        scaler$unscale_beta(coef(mod_scaled)) |> strip_names()
     )
 
     expect_true(
-        (ncol(sdat) - 1) == length(coef(mod_original) %>% strip_names())
+        (ncol(sdat) - 1) == length(coef(mod_original) |> strip_names())
     )
 
     expect_equal(
-        summary(mod_original)$sigma^2 %>% strip_names(),
-        scaler$unscale_sigma(summary(mod_scaled)$sigma^2) %>% strip_names()
+        summary(mod_original)$sigma^2 |> strip_names(),
+        scaler$unscale_sigma(summary(mod_scaled)$sigma^2) |> strip_names()
     )
 
     ######## Multivariate via GLS
@@ -64,18 +64,18 @@ test_that("scaler", {
     )
 
     expect_equal(
-        coef(mod_original) %>% strip_names() %>% trunctate(5),
-        scaler$unscale_beta(coef(mod_scaled)) %>% strip_names() %>% trunctate(5)
+        coef(mod_original) |> strip_names() |> trunctate(5),
+        scaler$unscale_beta(coef(mod_scaled)) |> strip_names() |> trunctate(5)
     )
 
     expect_true(
-        (ncol(sdat) - 3) == length(coef(mod_original) %>% strip_names())
+        (ncol(sdat) - 3) == length(coef(mod_original) |> strip_names())
     )
 
     expect_equal(
-        nlme::getVarCov(mod_original) %>% strip_names() %>% trunctate(2),
-        scaler$unscale_sigma(nlme::getVarCov(mod_scaled)) %>%
-            strip_names() %>%
+        nlme::getVarCov(mod_original) |> strip_names() |> trunctate(2),
+        scaler$unscale_sigma(nlme::getVarCov(mod_scaled)) |>
+            strip_names() |>
             trunctate(2)
     )
 })

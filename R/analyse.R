@@ -434,7 +434,7 @@ extract_imputed_dfs <- function(
     x <- imputations$imputations[index]
     lapply(
         x,
-        function(x) extract_imputed_df(x, imputations$data, delta, idmap)
+        \(x) extract_imputed_df(x, imputations$data, delta, idmap)
     )
 }
 
@@ -772,13 +772,13 @@ validate_analyse_pars <- function(results, pars) {
         length(names(results[[1]])) != 0,
         all(vapply(
             results,
-            function(x) !is.null(names(x)) & all(names(x) != ""),
+            \(x) !is.null(names(x)) & all(names(x) != ""),
             logical(1)
         )),
         msg = "Individual analysis results must be named lists"
     )
 
-    results_names <- lapply(results, function(x) unique(names(x)))
+    results_names <- lapply(results, \(x) unique(names(x)))
     results_names_flat <- unlist(results_names, use.names = FALSE)
     results_names_count <- table(results_names_flat)
 
@@ -809,7 +809,7 @@ validate_analyse_pars <- function(results, pars) {
                 all(
                     !is.na(vapply(
                         results_unnested,
-                        function(x) x[[par]],
+                        \(x) x[[par]],
                         numeric(1)
                     ))
                 ),
@@ -820,13 +820,13 @@ validate_analyse_pars <- function(results, pars) {
                 all(
                     !is.na(vapply(
                         results_unnested,
-                        function(x) x[[par]],
+                        \(x) x[[par]],
                         numeric(1)
                     ))
                 ) ||
                     all(is.na(vapply(
                         results_unnested,
-                        function(x) x[[par]],
+                        \(x) x[[par]],
                         numeric(1)
                     ))),
                 msg = sprintf(

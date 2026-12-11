@@ -4,7 +4,7 @@ library(scales)
 
 
 get_plot <- function(d1, d2, title) {
-    dat <- bind_rows(d1, d2) %>%
+    dat <- bind_rows(d1, d2) |>
         mutate(type = factor(type, labels = c("Observed", "Missing")))
 
     ggplot(dat, aes(x = x, y = y, linetype = type, col = group)) +

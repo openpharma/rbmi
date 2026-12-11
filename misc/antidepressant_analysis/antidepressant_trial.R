@@ -9,14 +9,14 @@ set.seed(101)
 # double check whether patient in the control arm are imputed under MAR or ref-based
 # it should not make any difference since all post-ICE data are missing
 create_data_ice <- function(data, imp_drug, imp_placebo) {
-    data_NA <- data %>%
-        group_by(PATIENT) %>%
-        mutate(allNA = any(is.na(change))) %>%
-        filter(allNA) %>%
+    data_NA <- data |>
+        group_by(PATIENT) |>
+        mutate(allNA = any(is.na(change))) |>
+        filter(allNA) |>
         select(-allNA)
 
-    data_ice <- data_NA %>%
-        group_by(PATIENT) %>%
+    data_ice <- data_NA |>
+        group_by(PATIENT) |>
         summarise(
             "strategy" = ifelse(THERAPY[1] == "DRUG", imp_drug, imp_placebo),
             "VISIT" = as.character(levels(data$VISIT)[is.na(change)][1])

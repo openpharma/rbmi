@@ -20,10 +20,10 @@ get_na_prob <- function(x) {
     )
 }
 
-dat2 <- dat %>%
-    mutate(mprob = get_na_prob(visit)) %>%
-    mutate(naact = runif(n())) %>%
-    filter(naact > mprob) %>%
+dat2 <- dat |>
+    mutate(mprob = get_na_prob(visit)) |>
+    mutate(naact = runif(n())) |>
+    filter(naact > mprob) |>
     select(-mprob, -naact)
 
 dat3 <- expand_locf(
@@ -34,8 +34,8 @@ dat3 <- expand_locf(
     fill_group = "id"
 )
 
-dat3 %>% filter(is.na(outcome))
-dat3 %>% summarise(m = mean(is.na(outcome)) * 100)
+dat3 |> filter(is.na(outcome))
+dat3 |> summarise(m = mean(is.na(outcome)) * 100)
 
 vrs <- list(
     subjid = "id",
@@ -46,13 +46,13 @@ vrs <- list(
     group = "group"
 )
 
-dat_ice <- dat3 %>%
-    arrange(id, visit) %>%
-    group_by(id) %>%
-    filter(row_number() == 1, is.na(outcome)) %>%
-    ungroup() %>%
-    select(id, visit) %>%
-    mutate(strategy = "JR") %>%
+dat_ice <- dat3 |>
+    arrange(id, visit) |>
+    group_by(id) |>
+    filter(row_number() == 1, is.na(outcome)) |>
+    ungroup() |>
+    select(id, visit) |>
+    mutate(strategy = "JR") |>
     mutate(as.character(visit))
 
 
