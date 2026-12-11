@@ -310,4 +310,50 @@ test_that("count MCMC returns named group-specific dispersion draws", {
         function(x) identical(names(x$phi), levels(dat$TreatLab)),
         logical(1)
     )))
+
+    # Thinning after the fit keeps all draws but imputes from the thinned ones
+    run_thinned <- function(thin_after_fit) {
+        method <- method_bayes(
+            same_cov = FALSE,
+            n_samples = 3,
+            control = control_bayes(
+                warmup = 30,
+                thin = 2,
+                chains = 1,
+                seed = 1821,
+                thin_after_fit = thin_after_fit
+            )
+        )
+        suppressWarnings(draws(
+            outcome = "count",
+            data = dat,
+            data_ice = dat_ice,
+            vars = vars,
+            method = method,
+            quiet = TRUE
+        ))
+    }
+    res_stan <- run_thinned(FALSE)
+    res_post <- run_thinned(TRUE)
+    expect_equal(dim(as.array(res_stan$fit))[1], 3)
+    expect_equal(dim(as.array(res_post$fit))[1], 6)
+    # rstan::extract() permutes the draws, so compare ignoring order
+    key <- function(res) {
+        sort(vapply(
+            res$samples,
+            function(x) paste(signif(c(x$beta, x$phi), 8), collapse = ","),
+            character(1)
+        ))
+    }
+    expect_identical(key(res_post), key(res_stan))
+    # The returned fit's summary describes all of its draws
+    expect_equal(
+        rstan::summary(res_post$fit)$summary,
+        rstan::summary(res_post$fit, use_cache = FALSE)$summary
+    )
+    expect_true(all(vapply(
+        res_post$samples,
+        function(x) identical(names(x$phi), levels(dat$TreatLab)),
+        logical(1)
+    )))
 })

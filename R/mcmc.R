@@ -373,10 +373,12 @@ fit_mcmc <- function(
     }
 
     fit <- stan_fit$results
-    check_mcmc(fit, method$n_samples)
+    # Draws used for imputation; identical to `fit` unless thinning after the fit.
+    fit_imp <- thin_stanfit(fit, attr(control, "post_thin"))
+    check_mcmc(fit, method$n_samples, ess_fit = fit_imp)
 
     if (outcome_type == "continuous") {
-        draws <- extract_draws(fit, method$n_samples)
+        draws <- extract_draws(fit_imp, method$n_samples)
 
         # set names of covariance matrices
         draws$sigma <- lapply(
@@ -399,7 +401,7 @@ fit_mcmc <- function(
             lapply(covs, scaler$unscale_sigma)
         })
     } else {
-        draws <- extract_draws_count(fit, method$n_samples)
+        draws <- extract_draws_count(fit_imp, method$n_samples)
 
         if (!method$same_cov) {
             group_levels <- levels(group)
@@ -541,6 +543,62 @@ extract_draws <- function(stan_fit, n_samples) {
 }
 
 
+#' Thin the draws of a `stanfit` object
+#'
+#' @description
+#' Returns a copy of `stan_fit` keeping only every `thin`-th post-warmup draw
+#' of each chain, starting with the first. These are the draws Stan itself
+#' retains when sampling with the same number of iterations and `thin`.
+#' The thinned object can then be used with `rstan::extract()` and
+#' `rstan::summary()` exactly as one sampled with `thin`.
+#'
+#' @details
+#' As in `rstan::sampling()`, a new random permutation of the retained draws is
+#' generated for each chain and used by `rstan::extract(permuted = TRUE)`. It is
+#' generated with the R random number generator without altering its state.
+#'
+#' @param stan_fit A `stanfit` object.
+#' @param thin Positive integer, the thinning to apply. If `1`, `stan_fit` is
+#'   returned unchanged.
+#'
+#' @return A `stanfit` object.
+#'
+#' @keywords internal
+thin_stanfit <- function(stan_fit, thin) {
+    assertthat::assert_that(assertthat::is.count(thin))
+    if (thin == 1) {
+        return(stan_fit)
+    }
+    sim <- stan_fit@sim
+    n_kept <- integer(sim$chains)
+    for (ic in seq_len(sim$chains)) {
+        n_warmup <- sim$warmup2[ic]
+        keep_post <- seq(1, sim$n_save[ic] - n_warmup, by = thin)
+        keep <- c(seq_len(n_warmup), n_warmup + keep_post)
+        samples <- sim$samples[[ic]]
+        sampler_params <- attr(samples, "sampler_params")
+        # `[]<-` keeps the attributes of the per-chain samples list.
+        samples[] <- lapply(samples, `[`, keep)
+        if (!is.null(sampler_params)) {
+            sampler_params[] <- lapply(sampler_params, `[`, keep)
+            attr(samples, "sampler_params") <- sampler_params
+        }
+        sim$samples[[ic]] <- samples
+        sim$n_save[ic] <- length(keep)
+        n_kept[ic] <- length(keep_post)
+    }
+    sim$thin <- sim$thin * thin
+    restore_seed <- preserve_seed()
+    on.exit(restore_seed())
+    sim$permutation <- lapply(n_kept, sample.int)
+    stan_fit@sim <- sim
+    # `rstan::summary()` caches its results in the `.MISC` environment, which
+    # would otherwise be shared (by reference) with the original fit.
+    stan_fit@.MISC <- new.env(parent = emptyenv())
+    stan_fit
+}
+
+
 #' Extract the Effective Sample Size (ESS) from a `stanfit` object
 #'
 #' @param stan_fit A `stanfit` object.
@@ -635,6 +693,8 @@ check_hmc_diagn <- function(stan_fit) {
 #' @param n_draws Number of MCMC draws.
 #' @param threshold_lowESS A number in `[0,1]` indicating the minimum acceptable
 #' value of the relative ESS. See details.
+#' @param ess_fit A `stanfit` object containing the draws used for imputation,
+#'   on which the ESS is assessed. See [thin_stanfit()].
 #'
 #' @details
 #' Performs checks of the quality of the MCMC. See [check_ESS()] and [check_hmc_diagn()]
@@ -643,9 +703,14 @@ check_hmc_diagn <- function(stan_fit) {
 #' @returns
 #' A warning message in case of detected problems.
 #'
-check_mcmc <- function(stan_fit, n_draws, threshold_lowESS = 0.4) {
+check_mcmc <- function(
+    stan_fit,
+    n_draws,
+    threshold_lowESS = 0.4,
+    ess_fit = stan_fit
+) {
     check_ESS(
-        stan_fit = stan_fit,
+        stan_fit = ess_fit,
         n_draws = n_draws,
         threshold_lowESS = threshold_lowESS
     )

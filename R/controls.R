@@ -12,6 +12,11 @@
 #'
 #' @param chains a numeric, the number of chains to run in parallel.
 #'
+#' @param thin_after_fit a logical. If `FALSE` (default) thinning is performed by Stan
+#' so that the retained `stanfit` object only contains the thinned draws. If `TRUE`,
+#' Stan retains every post-warmup draw and the thinning is applied afterwards, when
+#' extracting the draws used for imputation. See the details.
+#'
 #' @param init Initialisation policy or Stan initial values; see the details.
 #'
 #' @param seed a numeric, the seed used to initialise the MCMC sampler.
@@ -51,6 +56,16 @@
 #' `n_samples` or `iter`. Instead, the number of samples must only be provided directly via the
 #' `n_samples` argument of [method_bayes()]. Similarly, the `refresh` argument is also not allowed
 #' here, instead use the `quiet` argument directly in [draws()].
+#' - With `thin_after_fit = TRUE` the sampler runs the same number of iterations, but the
+#' `stanfit` object returned in the `fit` element of [draws()] contains all
+#' `thin * ceiling(n_samples / chains)` post-warmup draws per chain, e.g. for posterior
+#' inference or convergence diagnostics on the full chains. The imputation uses every
+#' `thin`-th draw of each chain (starting with the first), i.e. the draws that Stan would
+#' have retained with `thin_after_fit = FALSE`. If `n_samples` is not a multiple of
+#' `chains`, the surplus draws of the last chain are discarded at random in both cases,
+#' so the imputation draws can then differ slightly between the two settings. The
+#' effective sample size check is performed on the draws used for imputation. Note that
+#' the `stanfit` object can be up to `thin` times larger in memory.
 #'
 #' @note For full reproducibility of the imputation results, it is recommended to both:
 #' 1. explicitly set the `seed` argument in `control_bayes()`, and
@@ -72,7 +87,7 @@
 #'
 #' @return
 #' A named list of control parameters (`warmup`, `thin`, `chains`, `init`,
-#' `seed` and any additional arguments passed via `...`) that control the MCMC
+#' `seed`, `thin_after_fit` and any additional arguments passed via `...`) that control the MCMC
 #' sampler used by [method_bayes()].
 #'
 #' @examples
@@ -95,8 +110,13 @@ control_bayes <- function(
     chains = 1,
     init = "auto",
     seed = sample.int(.Machine$integer.max, 1),
+    thin_after_fit = FALSE,
     ...
 ) {
+    assertthat::assert_that(
+        assertthat::is.flag(thin_after_fit),
+        !is.na(thin_after_fit)
+    )
     additional_pars <- names(list(...))
 
     if (any(c("n_samples", "iter") %in% additional_pars)) {
@@ -128,6 +148,7 @@ control_bayes <- function(
         chains = chains,
         init = init,
         seed = seed,
+        thin_after_fit = thin_after_fit,
         ...
     )
 }
@@ -255,12 +276,21 @@ complete_control_bayes_common <- function(
     }
     assertthat::assert_that(
         assertthat::is.number(control$warmup),
-        assertthat::is.number(control$thin),
+        assertthat::is.count(control$thin),
         assertthat::is.number(control$chains),
         assertthat::is.number(n_samples)
     )
     n_samples_per_chain <- ceiling(n_samples / control$chains)
     control$iter <- control$warmup + control$thin * n_samples_per_chain
+    # `thin_after_fit` is an rbmi option, not an rstan::sampling() argument.
+    # If requested, let Stan keep every draw and thin afterwards (see thin_stanfit()).
+    thin_after_fit <- isTRUE(control$thin_after_fit)
+    control$thin_after_fit <- NULL
+    post_thin <- 1
+    if (thin_after_fit) {
+        post_thin <- control$thin
+        control$thin <- 1
+    }
     if ("refresh" %in% control_pars) {
         stop(
             "`method$control$refresh` must not be specified directly, please use `quiet`"
@@ -292,6 +322,8 @@ complete_control_bayes_common <- function(
     }
     # Keep the policy before model-specific code expands MMRM starting values.
     attr(control, "initialisation") <- control$init
+    # Thinning still to be applied to the Stan draws (1 = none).
+    attr(control, "post_thin") <- post_thin
     control
 }
 

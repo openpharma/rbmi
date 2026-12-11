@@ -4,7 +4,7 @@
 \alias{check_mcmc}
 \title{Diagnostics of the MCMC}
 \usage{
-check_mcmc(stan_fit, n_draws, threshold_lowESS = 0.4)
+check_mcmc(stan_fit, n_draws, threshold_lowESS = 0.4, ess_fit = stan_fit)
 }
 \arguments{
 \item{stan_fit}{A \code{stanfit} object.}
@@ -13,6 +13,9 @@ check_mcmc(stan_fit, n_draws, threshold_lowESS = 0.4)
 
 \item{threshold_lowESS}{A number in \verb{[0,1]} indicating the minimum acceptable
 value of the relative ESS. See details.}
+
+\item{ess_fit}{A \code{stanfit} object containing the draws used for imputation,
+on which the ESS is assessed. See \code{\link[=thin_stanfit]{thin_stanfit()}}.}
 }
 \value{
 A warning message in case of detected problems.

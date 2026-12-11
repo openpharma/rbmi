@@ -263,6 +263,7 @@
           chains: 1
           init: custom (function)
           seed: 791990519
+          thin_after_fit: FALSE
           control: list(adapt_delta = 0.95, max_treedepth = 15)
       
 
