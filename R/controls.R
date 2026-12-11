@@ -38,8 +38,12 @@
 #' For continuous outcomes, initial values use `theta` and covariance-specific
 #' parameters. Note that these are not coefficients on the original data scale.
 #' - The `seed` argument is used to set the seed for the MCMC sampler. By default, a random seed
-#' is generated, such that outside invocation of the `set.seed()` call can effectively set the
-#' seed.
+#' is generated from R's random number generator, such that outside invocation of the `set.seed()`
+#' call can effectively set the seed. Note that this means that calling `control_bayes()` (or
+#' `method_bayes()`, which calls `control_bayes()` by default) without an explicit `seed` advances
+#' R's random number stream. Due to R's lazy evaluation this may happen at a different point than
+#' expected, e.g. `draws(..., method = method_bayes())` only generates the Stan seed once
+#' `draws()` has started. See the note below for how to ensure reproducibility.
 #' - The samples are split across the chains, such that each chain produces `n_samples / chains`
 #' (rounded up) samples. The total number of samples that will be returned across all chains is `n_samples`
 #' as specified in [method_bayes()].
@@ -48,9 +52,23 @@
 #' `n_samples` argument of [method_bayes()]. Similarly, the `refresh` argument is also not allowed
 #' here, instead use the `quiet` argument directly in [draws()].
 #'
-#' @note For full reproducibility of the imputation results, it is required to use a `set.seed()` call
-#' before defining the `control` list, and calling the `draws()` function. It is not sufficient to
-#' merely set the `seed` argument in the `control` list.
+#' @note For full reproducibility of the imputation results, it is recommended to both:
+#' 1. explicitly set the `seed` argument in `control_bayes()`, and
+#' 2. use a `set.seed()` call immediately before calling the `draws()` function.
+#'
+#' It is not sufficient to merely set the `seed` argument in the `control` list, as other
+#' parts of [draws()] and the downstream [impute()] step may also rely on R's random number generator.
+#' Conversely, relying on `set.seed()` alone without an explicit `seed` can be surprising: the
+#' following calls all produce different results because the default Stan seed is drawn at
+#' different points of R's random number stream:
+#'
+#' ```
+#' set.seed(101); method <- method_bayes(); draws(..., method = method)
+#' set.seed(101); method <- method_bayes(); set.seed(101); draws(..., method = method)
+#' set.seed(101); draws(..., method = method_bayes())
+#' ```
+#'
+#' Setting an explicit `seed` in `control_bayes()` avoids this ambiguity.
 #'
 #' @return
 #' A named list of control parameters (`warmup`, `thin`, `chains`, `init`,

@@ -441,7 +441,7 @@ We expect that conditional mean imputation is also valid if a general MMRM model
 <h2><span class="header-section-number">1.6</span> How can I analyse the change-from-baseline in the analysis model when imputation was done on the original outcomes?</h2>
 <p>This can be achieved using custom analysis functions as outlined in Section 7 of the Advanced Vignette. e.g.</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>ancova_modified <span class="ot">&lt;-</span> <span class="cf">function</span>(data, ...) {</span>
-<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>    data2 <span class="ot">&lt;-</span> data <span class="sc">%&gt;%</span> <span class="fu">mutate</span>(<span class="at">ENDPOINT =</span> ENDPOINT <span class="sc">-</span> BASELINE)</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>    data2 <span class="ot">&lt;-</span> data <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">ENDPOINT =</span> ENDPOINT <span class="sc">-</span> BASELINE)</span>
 <span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>    rbmi<span class="sc">::</span><span class="fu">ancova</span>(data2, ...)</span>
 <span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a>}</span>
 <span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a></span>

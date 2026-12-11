@@ -73,12 +73,9 @@
 #' combinations of the group main-effect coefficients. The least square means (`lsm_*`)
 #' are computed according to the requested `weights`.
 #'
-#' For treatment contrasts, numeric covariates are set to their observed means
-#' within each visit, excluding missing values, before formula transformations
-#' are applied (e.g. `log(mean(age, na.rm = TRUE))` for `log(age)`). Factor
-#' covariates are set to their first level and logical covariates to `FALSE`.
-#' With treatment-group interactions excluded, these reference values do not
-#' affect the treatment contrasts, provided the transformed values are finite.
+#' As treatment-group interactions are excluded, the treatment contrasts depend only
+#' on the group main-effect coefficients and do not require any reference values
+#' for the covariates.
 #'
 #' @inheritSection lsmeans Weighting
 #'
@@ -402,11 +399,11 @@ ancova_single <- function(
     vcov_mod <- vcov(mod)
     df_res <- df.residual(mod)
 
-    contrast_design <- ancova_contrast_design(mod, data2, outcome)
+    contrast_design <- ancova_contrast_design(mod)
 
     # Least square means for every group level
     lsm <- lapply(intcode, function(code) {
-        args <- list(model = mod, .weights = weights)
+        args <- list(model = mod, .weights = weights, .data = data2)
         args[["rbmiGroup"]] <- code
         do.call(lsmeans, args)
     })
@@ -426,7 +423,7 @@ ancova_single <- function(
     })
     names(trt) <- vapply(
         contrasts,
-        function(ct) ct[["parameter"]],
+        \(ct) ct[["parameter"]],
         character(1)
     )
 
@@ -438,17 +435,17 @@ ancova_single <- function(
         estimate_type = "contrast",
         contrast_label = vapply(
             contrasts,
-            function(ct) ct[["label"]],
+            \(ct) ct[["label"]],
             character(1)
         ),
         group_level_1 = vapply(
             contrasts,
-            function(ct) ct[["level_1"]],
+            \(ct) ct[["level_1"]],
             character(1)
         ),
         group_level_2 = vapply(
             contrasts,
-            function(ct) ct[["level_2"]],
+            \(ct) ct[["level_2"]],
             character(1)
         ),
         stringsAsFactors = FALSE
@@ -685,21 +682,17 @@ resolve_contrast_weights <- function(x, orig_levels) {
 
 #' Build the ANCOVA contrast design matrix
 #'
-#' Creates one complete model-matrix row per treatment-group level. Numeric
-#' covariates are set to their means in `data`, excluding missing values, logical
-#' covariates to `FALSE`, and factor covariates
-#' to their first level. The fitted model's contrast coding is retained so that
-#' differences between rows include all required interaction coefficients.
-#' Means are calculated on the raw covariate scale before applying formula
-#' transformations, using all non-missing values in the supplied visit data.
+#' Creates one row per treatment-group level containing the coding of the
+#' `rbmiGroup` main effect, using the contrast coding of the fitted model. As
+#' `rbmiGroup` must only enter the model as a main effect, the intercept and all
+#' covariate columns are identical across group levels and cancel in any
+#' sum-to-zero contrast, so they are omitted.
 #'
 #' @param model A fitted `lm` model containing the internal `rbmiGroup` factor.
-#' @param data The raw model data used to fit `model`, including the untransformed
-#'   predictor columns required to evaluate transformed terms.
-#' @param outcome Character, the outcome variable name.
-#' @return A numeric model matrix with one row per `rbmiGroup` level.
+#' @return A numeric matrix with one row per `rbmiGroup` level and one column per
+#'   `rbmiGroup` coefficient.
 #' @keywords internal
-ancova_contrast_design <- function(model, data, outcome) {
+ancova_contrast_design <- function(model) {
     group_levels <- model$xlevels[["rbmiGroup"]]
     assert_that(
         !is.null(group_levels),
@@ -707,61 +700,38 @@ ancova_contrast_design <- function(model, data, outcome) {
         msg = "`model` must contain an `rbmiGroup` factor with at least two levels"
     )
 
-    reference_data <- data[
-        rep(1, length(group_levels)),
-        setdiff(names(data), outcome),
-        drop = FALSE
-    ]
-    rownames(reference_data) <- NULL
-    for (var in setdiff(names(reference_data), "rbmiGroup")) {
-        if (var %in% names(model$xlevels)) {
-            reference_data[[var]] <- factor(
-                model$xlevels[[var]][[1]],
-                levels = model$xlevels[[var]],
-                ordered = is.ordered(reference_data[[var]])
-            )
-        } else if (is.logical(reference_data[[var]])) {
-            reference_data[[var]] <- FALSE
-        } else if (is.numeric(reference_data[[var]])) {
-            reference_data[[var]] <- mean(data[[var]], na.rm = TRUE)
-        }
-    }
-    reference_data[["rbmiGroup"]] <- factor(
-        group_levels,
-        levels = group_levels
+    term_factors <- attr(stats::terms(model), "factors")
+    group_terms <- colnames(term_factors)[term_factors["rbmiGroup", ] != 0]
+    assert_that(
+        identical(group_terms, "rbmiGroup"),
+        msg = "`rbmiGroup` must only enter the model as a main effect"
     )
 
-    stats::model.matrix(
-        stats::delete.response(stats::terms(model)),
-        data = reference_data,
-        contrasts.arg = model$contrasts,
-        xlev = model$xlevels
+    design <- stats::model.matrix(
+        ~rbmiGroup,
+        data = data.frame(rbmiGroup = factor(group_levels, levels = group_levels)),
+        contrasts.arg = model$contrasts["rbmiGroup"]
     )
+    design[, colnames(design) != "(Intercept)", drop = FALSE]
 }
 
 
 #' Compute a single ANCOVA linear contrast
 #'
 #' Evaluates a linear contrast over the group levels as a linear combination of the
-#' model coefficients. The group-level weights are applied to complete model design
-#' rows evaluated at the covariate reference point, so interactions are included and
-#' the result is independent of the active `contrasts` coding.
+#' model coefficients. The group-level weights are applied to the `rbmiGroup` coding
+#' rows, so the result is independent of the active `contrasts` coding.
 #'
 #' @param weights Numeric weight vector over the group levels (factor order), summing
 #'   to zero.
 #' @param beta Numeric vector of model coefficients.
 #' @param vcov_mod Variance-covariance matrix of the model coefficients.
 #' @param df_res Residual degrees of freedom.
-#' @param contrast_design Numeric model matrix with one row per group level, evaluated
-#'   at the covariate reference point, and one column per model coefficient.
+#' @param contrast_design Numeric matrix with one row per group level and one column
+#'   per `rbmiGroup` coefficient, as returned by [ancova_contrast_design()].
 #' @return A list with elements `est`, `se` and `df`.
 #'
 #' @details
-#' The contrast is evaluated at the reference values defined by
-#' [ancova_contrast_design()]. Finite columns involving only non-group covariates
-#' are identical across group rows and cancel for a sum-to-zero contrast.
-#' Group-by-covariate interaction columns are included when they are non-zero at
-#' that reference point, although [ancova()] currently rejects such interactions.
 #' A required coefficient that is missing,
 #' aliased (`NA`) or absent from the
 #' variance-covariance matrix indicates a rank-deficient design and triggers an error

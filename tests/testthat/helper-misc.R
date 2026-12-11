@@ -64,21 +64,21 @@ get_sim_data <- function(n, sigma, trt = 4) {
         )
     )
 
-    dat <- mvtnorm::rmvnorm(n, sigma = sigma) %>%
-        set_col_names(paste0("visit_", 1:nv)) %>%
-        dplyr::as_tibble() %>%
-        dplyr::mutate(id = seq_len(dplyr::n())) %>%
-        tidyr::gather("visit", "outcome", -id) %>%
-        dplyr::mutate(visit = factor(.data$visit)) %>%
-        dplyr::arrange(id, .data$visit) %>%
-        dplyr::left_join(covars, by = "id") %>%
+    dat <- mvtnorm::rmvnorm(n, sigma = sigma) |>
+        set_col_names(paste0("visit_", 1:nv)) |>
+        dplyr::as_tibble() |>
+        dplyr::mutate(id = seq_len(dplyr::n())) |>
+        tidyr::gather("visit", "outcome", -id) |>
+        dplyr::mutate(visit = factor(.data$visit)) |>
+        dplyr::arrange(id, .data$visit) |>
+        dplyr::left_join(covars, by = "id") |>
         dplyr::mutate(
             outcome = .data$outcome +
                 5 +
                 3 * .data$age +
                 3 * f2n(.data$sex) +
                 trt * f2n(.data$group)
-        ) %>%
+        ) |>
         dplyr::mutate(id = as.factor(id))
 
     return(dat)
@@ -193,4 +193,25 @@ toep_matrix <- function(rhos) {
         }
     }
     corr_matrix
+}
+
+
+# Simulated single-visit data with a variety of covariate types, used to test
+# covariates that are transformed within the model formula
+make_tc_data <- function(n = 200, n_grp = 2, seed = 4101) {
+    set.seed(seed)
+    grp_levels <- c("A", "B", "C")[seq_len(n_grp)]
+    dat <- data.frame(
+        visit = "v1",
+        age = rnorm(n, 50, 10),
+        region = sample(1:3, n, replace = TRUE),
+        site = sample(c(10, 20, 30, 40), n, replace = TRUE),
+        sex = factor(sample(c("M", "F"), n, replace = TRUE)),
+        flag = sample(c(TRUE, FALSE), n, replace = TRUE),
+        country = sample(c("UK", "US", "DE"), n, replace = TRUE),
+        grp = factor(sample(grp_levels, n, replace = TRUE), levels = grp_levels),
+        stringsAsFactors = FALSE
+    )
+    dat$y <- rnorm(n, 2 * (dat$grp == "B") + 0.1 * dat$age + dat$region)
+    dat
 }
