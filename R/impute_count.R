@@ -345,6 +345,13 @@ impute.draws_count <- function(
         strategy_specs_by_id = strategy_specs_by_id
     )
 
+    missing_rows_by_id <- split(
+        which(prepared$is_missing),
+        factor(
+            prepared$id[prepared$is_missing],
+            levels = unique(prepared$id)
+        )
+    )
     lambda_ratio <- 0
     imputations <- lapply(draws$samples, function(sample) {
         imputed_values <- sample_count_outcomes(prepared, sample)
@@ -352,11 +359,16 @@ impute.draws_count <- function(
             lambda_ratio,
             lambda_max_ratio(prepared, sample)
         )
-        imputation_df(lapply(sample$ids, function(id) {
-            subject_rows <- prepared$id == id
+        id_index <- match(sample$ids, names(missing_rows_by_id))
+        imputation_df(lapply(seq_along(sample$ids), function(i) {
+            missing_rows <- if (is.na(id_index[[i]])) {
+                integer(0)
+            } else {
+                missing_rows_by_id[[id_index[[i]]]]
+            }
             imputation_single(
-                id = id,
-                values = imputed_values[subject_rows & prepared$is_missing]
+                id = sample$ids[[i]],
+                values = imputed_values[missing_rows]
             )
         }))
     })

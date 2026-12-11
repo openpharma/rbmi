@@ -4,26 +4,20 @@
 \alias{ancova_contrast_design}
 \title{Build the ANCOVA contrast design matrix}
 \usage{
-ancova_contrast_design(model, data, outcome)
+ancova_contrast_design(model)
 }
 \arguments{
 \item{model}{A fitted \code{lm} model containing the internal \code{rbmiGroup} factor.}
-
-\item{data}{The raw model data used to fit \code{model}, including the untransformed
-predictor columns required to evaluate transformed terms.}
-
-\item{outcome}{Character, the outcome variable name.}
 }
 \value{
-A numeric model matrix with one row per \code{rbmiGroup} level.
+A numeric matrix with one row per \code{rbmiGroup} level and one column per
+\code{rbmiGroup} coefficient.
 }
 \description{
-Creates one complete model-matrix row per treatment-group level. Numeric
-covariates are set to their means in \code{data}, excluding missing values, logical
-covariates to \code{FALSE}, and factor covariates
-to their first level. The fitted model's contrast coding is retained so that
-differences between rows include all required interaction coefficients.
-Means are calculated on the raw covariate scale before applying formula
-transformations, using all non-missing values in the supplied visit data.
+Creates one row per treatment-group level containing the coding of the
+\code{rbmiGroup} main effect, using the contrast coding of the fitted model. As
+\code{rbmiGroup} must only enter the model as a main effect, the intercept and all
+covariate columns are identical across group levels and cancel in any
+sum-to-zero contrast, so they are omitted.
 }
 \keyword{internal}

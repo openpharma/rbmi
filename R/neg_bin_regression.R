@@ -90,45 +90,45 @@ neg_bin_regression <- function(data, vars) {
     )
 
     subject_vars <- unique(c(group, covariate_vars))
-    rows_by_subject <- split(seq_len(nrow(data)), data[[subjid]], drop = TRUE)
-    is_constant <- vapply(
-        rows_by_subject,
-        function(rows) {
-            all(vapply(
-                subject_vars,
-                function(var) length(unique(data[[var]][rows])) == 1,
-                logical(1)
-            ))
-        },
-        logical(1)
-    )
+    subject_factor <- droplevels(as.factor(data[[subjid]]))
+    subject_index <- as.integer(subject_factor)
+    number_subjects <- nlevels(subject_factor)
+    is_constant <- rep(TRUE, number_subjects)
+    for (var in subject_vars) {
+        is_first_value <- !duplicated(data.frame(subject_index, data[[var]]))
+        number_values <- tabulate(
+            subject_index[is_first_value],
+            nbins = number_subjects
+        )
+        is_constant <- is_constant & number_values == 1
+    }
     assert_that(
         all(is_constant),
         msg = paste(
             "`vars$group` and all analysis covariates must be constant within subject;",
             sprintf(
                 "this is not true for subject(s): `%s`",
-                paste0(names(rows_by_subject)[!is_constant], collapse = "`, `")
+                paste0(levels(subject_factor)[!is_constant], collapse = "`, `")
             )
         )
     )
 
-    first_rows <- vapply(rows_by_subject, `[[`, integer(1), 1)
+    first_rows <- match(seq_len(number_subjects), subject_index)
     subject_data <- data[
         first_rows,
         unique(c(subjid, subject_vars)),
         drop = FALSE
     ]
-    subject_data[[outcome]] <- vapply(
-        rows_by_subject,
-        function(rows) sum(data[[outcome]][rows]),
-        numeric(1)
+    subject_totals <- rowsum(
+        cbind(
+            as.numeric(data[[outcome]]),
+            as.numeric(data[[duration]])
+        ),
+        subject_index,
+        reorder = TRUE
     )
-    subject_data[[duration]] <- vapply(
-        rows_by_subject,
-        function(rows) sum(data[[duration]][rows]),
-        numeric(1)
-    )
+    subject_data[[outcome]] <- subject_totals[, 1]
+    subject_data[[duration]] <- subject_totals[, 2]
     assert_that(
         all(subject_data[[duration]] > 0),
         msg = "Total `vars$duration` must be greater than zero for every subject"
