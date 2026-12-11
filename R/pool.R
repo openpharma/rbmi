@@ -7,6 +7,8 @@
 #'
 #' @param alternative a character string specifying the alternative hypothesis,
 #' must be one of `"two.sided"` (default), `"greater"` or `"less"`.
+#' One-sided alternatives give one-sided confidence intervals, as in
+#' [stats::t.test()].
 #'
 #' @param type a character string of either `"percentile"` (default) or
 #' `"normal"`. Determines what method should be used to calculate the bootstrap confidence
@@ -809,8 +811,8 @@ pool_bootstrap_percentile <- function(est, conf.level, alternative) {
     ci <- switch(
         alternative,
         two.sided = quant_2_side,
-        greater = c(-Inf, quant_1_side[2]),
-        less = c(quant_1_side[1], Inf)
+        greater = c(quant_1_side[1], Inf),
+        less = c(-Inf, quant_1_side[2])
     )
 
     ret <- list(
@@ -951,9 +953,10 @@ pool_bootstrap_normal <- function(est, conf.level, alternative) {
 #' value under the confidence distribution, rather than at the observed estimate
 #' under a null-centred sampling distribution.
 #'
-#' For compatibility, `"greater"` returns an upper confidence bound and `"less"`
-#' returns a lower confidence bound. This is the existing pooling convention,
-#' opposite to the usual one-sided confidence interval convention.
+#' Consistent with the p-value and with functions such as [stats::t.test()],
+#' `"greater"` returns a lower confidence bound (the interval is
+#' `(lower, Inf)`) and `"less"` returns an upper confidence bound (the interval
+#' is `(-Inf, upper)`).
 #'
 #' @return A list with elements `est` (the supplied point estimate), `ci` (the
 #' ordered lower and upper confidence limits), `se` (the supplied standard error)
@@ -1021,8 +1024,8 @@ parametric_ci <- function(
     probs <- switch(
         alternative,
         two.sided = c(alpha / 2, 1 - alpha / 2),
-        greater = c(0, 1 - alpha),
-        less = c(alpha, 1)
+        greater = c(alpha, 1),
+        less = c(0, 1 - alpha)
     )
 
     ci <- qfun(probs, ...)
