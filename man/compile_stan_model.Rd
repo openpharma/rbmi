@@ -20,4 +20,14 @@ filenames include a hash of the model code and relevant package versions so
 stale compiled models are not reused. The random-number-generator state is
 restored after compilation because Stan compilation can modify it.
 }
+\details{
+When the cache is enabled, compiled models are also kept in
+\code{stan_model_memory} for the rest of the session, keyed by the cache file
+path, and returned directly on later calls. Without this, \code{rstan} would
+recompile a model compiled earlier in the session whenever it is requested
+again while a copy is still alive outside the global environment, because
+the \code{.so} file recorded in the cached \code{.rds} still exists. The store is not
+used when the cache is disabled. See \code{?rbmi-settings} for the user-facing
+consequences.
+}
 \keyword{internal}

@@ -973,6 +973,15 @@ stan_model_memory <- new.env(parent = emptyenv())
 #' stale compiled models are not reused. The random-number-generator state is
 #' restored after compilation because Stan compilation can modify it.
 #'
+#' When the cache is enabled, compiled models are also kept in
+#' `stan_model_memory` for the rest of the session, keyed by the cache file
+#' path, and returned directly on later calls. Without this, `rstan` would
+#' recompile a model compiled earlier in the session whenever it is requested
+#' again while a copy is still alive outside the global environment, because
+#' the `.so` file recorded in the cached `.rds` still exists. The store is not
+#' used when the cache is disabled. See `?rbmi-settings` for the user-facing
+#' consequences.
+#'
 #' @param model_string Rendered Stan model code.
 #' @param model_name Name passed to [rstan::stan_model()].
 #'
@@ -1118,6 +1127,22 @@ get_stan_model <- function(covariance, prior_cov) {
 #' same cache folder at the same time. To avoid this potential issue it is recommended
 #' to leave this value at the default which will result in a unique cache for each
 #' process
+#'
+#' Once a Stan model has been compiled or loaded from the cache, rbmi keeps it
+#' in memory for the rest of the R session and re-uses it, keyed by the model's
+#' full path in the cache directory. This avoids `rstan` recompiling a model
+#' that is already loaded ("recompiling to avoid crashing R session"). Note that:
+#' * Changing `rbmi.cache_dir` during a session means models are looked up
+#'   again under the new directory. They are compiled again if that directory
+#'   has no cached copy.
+#' * Models kept in memory are used even if the cache files are deleted or
+#'   modified during the session. The cache is only read again in a new R
+#'   session or for a different `rbmi.cache_dir`.
+#' * Each R process has its own in-memory store. Another R process using the
+#'   same cache directory while the session that compiled a model is still
+#'   running, or a copy of that cache made during that time, will make
+#'   `rstan` recompile the model. A cache filled by a session that has since
+#'   ended can be re-used without recompiling.
 #'
 #' ## `rbmi.enable_cache`
 #'
