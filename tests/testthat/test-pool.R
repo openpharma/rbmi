@@ -773,7 +773,7 @@ test_that("pool BMLMI estimates", {
                 return(x)
             })
         }
-    ) %>%
+    ) |>
         unlist(recursive = FALSE)
 
     runanalysis <- function(x) {
@@ -1225,8 +1225,8 @@ test_that("condmean doesn't use first element in CI", {
 })
 
 test_that("mcse works as expected", {
-    dat <- simulate_test_data(100) %>%
-        as_tibble() %>%
+    dat <- simulate_test_data(100) |>
+        as_tibble() |>
         mutate(outcome = if_else(rbinom(n(), 1, 0.2) == 1, NA_real_, outcome))
 
     dat <- expand_locf(
@@ -1238,13 +1238,13 @@ test_that("mcse works as expected", {
         order = c("id", "visit")
     )
 
-    dat_ice <- dat %>%
-        arrange(id, visit) %>%
-        dplyr::filter(is.na(outcome)) %>%
-        group_by(id) %>%
-        slice(1) %>%
-        ungroup() %>%
-        select(id, visit) %>%
+    dat_ice <- dat |>
+        arrange(id, visit) |>
+        dplyr::filter(is.na(outcome)) |>
+        group_by(id) |>
+        slice(1) |>
+        ungroup() |>
+        select(id, visit) |>
         mutate(strategy = "JR")
 
     vars <- set_vars(

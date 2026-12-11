@@ -70,13 +70,13 @@ simul_data <- function(n = 100, H0 = TRUE) {
         stop_slope_change1 = stop_slope_change1
     )
     # Reorganize data slightly
-    d <- d3 %>%
+    d <- d3 |>
         mutate(
             y_bl = x_bl,
             y_noICE = x,
             y_noDropout = y,
             y = ifelse(visit <= dropout_visit, y, NA)
-        ) %>%
+        ) |>
         dplyr::select(
             patnum,
             group,
@@ -152,8 +152,8 @@ calc_discontinue_dropout <- function(data, model, model_coef, prob_dropout) {
     lp <- c(model.matrix(model, data) %*% model_coef) # linear predictor
     prob_stop_trt <- binomial(link = "logit")$linkinv(lp)
     data$stop_trt <- rbinom(n = length(lp), size = 1, prob = prob_stop_trt)
-    d_stop <- data %>%
-        group_by(patnum) %>%
+    d_stop <- data |>
+        group_by(patnum) |>
         summarise(
             trt_stop_visit = ifelse(
                 any(stop_trt == 1),
@@ -161,8 +161,8 @@ calc_discontinue_dropout <- function(data, model, model_coef, prob_dropout) {
                 Inf
             ),
             .groups = "keep"
-        ) %>%
-        ungroup() %>%
+        ) |>
+        ungroup() |>
         mutate(
             dropout_visit = ifelse(
                 sample(
@@ -178,8 +178,8 @@ calc_discontinue_dropout <- function(data, model, model_coef, prob_dropout) {
     data$stop_trt <- NULL # drop variable again ("relevant" variable is trt_stop_visit)
     # Merge d_stop back to data and add and derive time since treatment stop
     data <- inner_join(data, d_stop, by = "patnum")
-    data <- data %>%
-        group_by(patnum) %>%
+    data <- data |>
+        group_by(patnum) |>
         mutate(
             time_off_trt = ifelse(
                 trt_stop_visit <= max(visit),
@@ -204,8 +204,8 @@ adjust_trajectories <- function(
     # calculate adjusted trajectory y
     data$control <- (data$group == "Control")
     data$intervention <- (data$group == "Intervention")
-    data <- data %>%
-        group_by(patnum) %>%
+    data <- data |>
+        group_by(patnum) |>
         mutate(
             y = x +
                 control *
