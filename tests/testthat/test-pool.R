@@ -49,8 +49,8 @@ test_that("Rubin's rules", {
         rubin_rules(ests, ses, v_com, method = "barnard-rubin"),
         list(
             est_point = mean(ests),
-            var_t = NA,
-            df = NA
+            var_t = NA_real_,
+            df = NA_real_
         )
     )
 })
@@ -103,7 +103,8 @@ test_that("Rubin pooling uses pooled t inference for count and continuous outcom
             est = rubin$est_point,
             ci = rubin$est_point + c(-1, 1) * qt(0.975, rubin$df) * expected_se,
             se = expected_se,
-            pvalue = 2 * pt(-abs(rubin$est_point / expected_se), df = rubin$df)
+            pvalue = 2 * pt(-abs(rubin$est_point / expected_se), df = rubin$df),
+            df = rubin$df
         )
 
         for (outcome_type in c("count", "continuous")) {
@@ -126,7 +127,8 @@ test_that("Rubin pooling has the normal limit when pooled df is infinite", {
         est = 0.5,
         ci = 0.5 + c(-1, 1) * qnorm(0.975) * 0.2,
         se = 0.2,
-        pvalue = 2 * pnorm(-abs(0.5 / 0.2))
+        pvalue = 2 * pnorm(-abs(0.5 / 0.2)),
+        df = Inf
     )
 
     for (df_method in c("barnard-rubin", "rubin")) {
@@ -162,7 +164,8 @@ test_that("Rubin pooling retains t inference for finite complete-data df", {
         pvalue = 2 * pt(
             -abs(rubin$est_point / expected_se),
             df = rubin$df
-        )
+        ),
+        df = rubin$df
     )
 
     observed <- pool_internal(
@@ -531,7 +534,8 @@ test_that("Pool (Rubin) works as expected when se = NA in analysis model", {
             est = real_mu,
             ci = as.numeric(c(NA, NA)),
             se = as.numeric(NA),
-            pvalue = as.numeric(NA)
+            pvalue = as.numeric(NA),
+            df = as.numeric(NA)
         ),
         tolerance = 1e-2
     )
@@ -542,7 +546,8 @@ test_that("Pool (Rubin) works as expected when se = NA in analysis model", {
             est = real_mu,
             ci = as.numeric(c(NA, NA)),
             se = as.numeric(NA),
-            pvalue = as.numeric(NA)
+            pvalue = as.numeric(NA),
+            df = as.numeric(NA)
         ),
         tolerance = 1e-2
     )
@@ -553,7 +558,8 @@ test_that("Pool (Rubin) works as expected when se = NA in analysis model", {
             est = real_mu,
             ci = as.numeric(c(NA, NA)),
             se = as.numeric(NA),
-            pvalue = as.numeric(NA)
+            pvalue = as.numeric(NA),
+            df = as.numeric(NA)
         ),
         tolerance = 1e-2
     )
@@ -579,7 +585,8 @@ test_that("Pool (Rubin) works as expected when se = NA in analysis model", {
             est = real_mu,
             ci = as.numeric(c(NA, NA)),
             se = as.numeric(NA),
-            pvalue = as.numeric(NA)
+            pvalue = as.numeric(NA),
+            df = as.numeric(NA)
         ),
         tolerance = 1e-2
     )
@@ -590,7 +597,8 @@ test_that("Pool (Rubin) works as expected when se = NA in analysis model", {
             est = real_mu,
             ci = as.numeric(c(NA, NA)),
             se = as.numeric(NA),
-            pvalue = as.numeric(NA)
+            pvalue = as.numeric(NA),
+            df = as.numeric(NA)
         ),
         tolerance = 1e-2
     )
@@ -601,7 +609,8 @@ test_that("Pool (Rubin) works as expected when se = NA in analysis model", {
             est = real_mu,
             ci = as.numeric(c(NA, NA)),
             se = as.numeric(NA),
-            pvalue = as.numeric(NA)
+            pvalue = as.numeric(NA),
+            df = as.numeric(NA)
         ),
         tolerance = 1e-2
     )
@@ -698,6 +707,8 @@ test_that("pool_internal.rubin passes on the Rubin method", {
 
     expect_equal(modern$se, sqrt(modern_rules$var_t))
     expect_equal(original$se, sqrt(original_rules$var_t))
+    expect_equal(modern$df, modern_rules$df)
+    expect_equal(original$df, original_rules$df)
     expect_equal(
         modern$ci,
         modern$est + c(-1, 1) * qt(0.975, modern_rules$df) * modern$se
@@ -850,7 +861,8 @@ test_that("Can recover known jackknife with  H0 < 0 & H0 > 0", {
         est = 7,
         ci = 7 + c(-1, Inf) * qnorm(0.9) * jest_se,
         se = jest_se,
-        pvalue = pnorm(7, sd = jest_se, lower.tail = TRUE)
+        pvalue = pnorm(7, sd = jest_se, lower.tail = TRUE),
+        df = NA_real_
     )
     observed <- pool_internal.jackknife(
         list(est = jest),
@@ -868,7 +880,8 @@ test_that("Can recover known jackknife with  H0 < 0 & H0 > 0", {
         est = 7,
         ci = 7 + c(-Inf, 1) * qnorm(0.9) * jest_se,
         se = jest_se,
-        pvalue = pnorm(7, sd = jest_se, lower.tail = FALSE)
+        pvalue = pnorm(7, sd = jest_se, lower.tail = FALSE),
+        df = NA_real_
     )
     expect_equal(observed, expected)
 
@@ -881,7 +894,8 @@ test_that("Can recover known jackknife with  H0 < 0 & H0 > 0", {
         est = 7,
         ci = 7 + c(-1, 1) * qnorm(0.95) * jest_se,
         se = jest_se,
-        pvalue = pnorm(7, sd = jest_se, lower.tail = FALSE) * 2
+        pvalue = pnorm(7, sd = jest_se, lower.tail = FALSE) * 2,
+        df = NA_real_
     )
     expect_equal(observed, expected)
 })
@@ -897,7 +911,8 @@ test_that("Can recover known values using bootstrap percentiles", {
         est = best[1],
         ci = c(-Inf, x),
         se = NA,
-        pvalue = pval
+        pvalue = pval,
+        df = NA_real_
     )
     observed <- pool_internal.bootstrap(
         list(est = best),
@@ -914,7 +929,8 @@ test_that("Can recover known values using bootstrap percentiles", {
         est = best[1],
         ci = c(x, Inf),
         se = NA,
-        pvalue = pval
+        pvalue = pval,
+        df = NA_real_
     )
     observed <- pool_internal.bootstrap(
         list(est = best),
@@ -932,7 +948,8 @@ test_that("Can recover known values using bootstrap percentiles", {
         est = best[1],
         ci = c(x1, x2),
         se = NA,
-        pvalue = min(pval) * 2
+        pvalue = min(pval) * 2,
+        df = NA_real_
     )
     observed <- pool_internal.bootstrap(
         list(est = best),
@@ -950,7 +967,8 @@ test_that("Results of bootstrap percentiles when n_samples = 0 or 1", {
         est = best[1],
         ci = c(NA, NA),
         se = NA,
-        pvalue = NA
+        pvalue = NA,
+        df = NA_real_
     )
     observed <- pool_internal.bootstrap(
         list(est = best),
@@ -981,7 +999,8 @@ test_that("Results of bootstrap percentiles when n_samples = 0 or 1", {
         est = best[1],
         ci = c(-Inf, 3),
         se = NA,
-        pvalue = 0
+        pvalue = 0,
+        df = NA_real_
     )
     observed <- pool_internal.bootstrap(
         list(est = best),
@@ -995,7 +1014,8 @@ test_that("Results of bootstrap percentiles when n_samples = 0 or 1", {
         est = best[1],
         ci = c(3, Inf),
         se = NA,
-        pvalue = 1
+        pvalue = 1,
+        df = NA_real_
     )
     observed <- pool_internal.bootstrap(
         list(est = best),
@@ -1009,7 +1029,8 @@ test_that("Results of bootstrap percentiles when n_samples = 0 or 1", {
         est = best[1],
         ci = c(3, 3),
         se = NA,
-        pvalue = 0
+        pvalue = 0,
+        df = NA_real_
     )
     observed <- pool_internal.bootstrap(
         list(est = best),
@@ -1029,7 +1050,8 @@ test_that("Bootstrap percentile does not return two-sided p-value larger than 1 
         est = best[1],
         ci = c(x1, x2),
         se = NA,
-        pvalue = 1
+        pvalue = 1,
+        df = NA_real_
     )
     observed <- pool_internal.bootstrap(
         list(est = best),
@@ -1049,7 +1071,8 @@ test_that("Can recover known values using bootstrap Normal", {
         est = best[1],
         ci = best[1] + c(-1, 1) * qnorm(0.96) * se,
         se = se,
-        pvalue = pnorm(best[1], sd = se, lower.tail = FALSE) * 2
+        pvalue = pnorm(best[1], sd = se, lower.tail = FALSE) * 2,
+        df = NA_real_
     )
     observed <- pool_internal.bootstrap(
         list(est = best),
@@ -1063,7 +1086,8 @@ test_that("Can recover known values using bootstrap Normal", {
         est = best[1],
         ci = best[1] + c(-1, Inf) * qnorm(0.92) * se,
         se = se,
-        pvalue = pnorm(best[1], sd = se, lower.tail = TRUE)
+        pvalue = pnorm(best[1], sd = se, lower.tail = TRUE),
+        df = NA_real_
     )
     observed <- pool_internal.bootstrap(
         list(est = best),
@@ -1077,7 +1101,8 @@ test_that("Can recover known values using bootstrap Normal", {
         est = best[1],
         ci = best[1] + c(-Inf, 1) * qnorm(0.92) * se,
         se = se,
-        pvalue = pnorm(best[1], sd = se, lower.tail = FALSE)
+        pvalue = pnorm(best[1], sd = se, lower.tail = FALSE),
+        df = NA_real_
     )
     observed <- pool_internal.bootstrap(
         list(est = best),
@@ -1095,7 +1120,8 @@ test_that("Results of bootstrap Normal when n_samples = 0 or 1", {
         est = best[1],
         ci = as.numeric(c(NA, NA)),
         se = as.numeric(NA),
-        pvalue = as.numeric(NA)
+        pvalue = as.numeric(NA),
+        df = as.numeric(NA)
     )
     observed <- pool_internal.bootstrap(
         list(est = best),

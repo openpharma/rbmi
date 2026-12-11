@@ -81,7 +81,9 @@
 #' results with the following elements:
 #' - `pars`: a named list with one entry per parameter, each itself a list
 #'   containing the pooled point estimate (`est`), confidence interval (`ci`),
-#'   standard error (`se`) and p-value (`pvalue`).
+#'   standard error (`se`), degrees of freedom (`df`) and p-value (`pvalue`).
+#'   `df` is `NA_real_` for methods without a degrees-of-freedom concept
+#'   (jackknife, bootstrap).
 #' - `transformed_pars`: when `analyse(..., transform = ...)` was used, a named
 #'   list of the corresponding transformed results. Point estimates and
 #'   confidence limits are transformed directly and standard errors use the
@@ -94,12 +96,13 @@
 #' - `method`: the pooling method that was used.
 #'
 #' The `as.data.frame()` method returns a `data.frame` with one row per
-#' parameter (columns `parameter`, `est`, `se`, `lci`, `uci`, `pval`) and the
-#' `print()` method returns its input invisibly. When the analysis function
-#' attached per-parameter metadata (as [ancova()] does), `as.data.frame()`
-#' additionally appends the metadata columns (`estimate_type`, `group`,
-#' `group_level_1`, `group_level_2`, `visit`); the `print()` method still shows
-#' only the six classic columns for a compact display.
+#' parameter (columns `parameter`, `est`, `se`, `df`, `lci`, `uci`, `pval`)
+#' and the `print()` method returns its input invisibly. When the analysis
+#' function attached per-parameter metadata (as [ancova()] does),
+#' `as.data.frame()` additionally appends the metadata columns
+#' (`estimate_type`, `group`, `group_level_1`, `group_level_2`, `visit`);
+#' the `print()` method still shows only the seven classic columns for a
+#' compact display.
 #'
 #' @examples
 #' # Prepare the data: expand to one row per subject and visit
@@ -361,9 +364,9 @@ get_pool_components <- function(x) {
 #'
 #' @return
 #' A list containing the pooled results for a single parameter with elements
-#' `est` (point estimate), `ci` (confidence interval), `se` (standard error)
-#' and `pvalue` (p-value). The specific computation is determined by the class
-#' of `results` via S3 dispatch.
+#' `est` (point estimate), `ci` (confidence interval), `se` (standard error),
+#' `df` (degrees of freedom) and `pvalue` (p-value). The specific computation
+#' is determined by the class of `results` via S3 dispatch.
 #'
 #' @name pool_internal
 #' @keywords internal
@@ -408,6 +411,7 @@ pool_internal.jackknife <- function(
         mean = est_point,
         sd = se_jack
     )
+    ret$df <- NA_real_
     return(ret)
 }
 
@@ -430,6 +434,7 @@ pool_internal.bootstrap <- function(
     )
 
     ret <- bootfun(results$est, conf.level, alternative)
+    ret$df <- NA_real_
     return(ret)
 }
 
@@ -462,6 +467,7 @@ pool_internal.bmlmi <- function(
         scale = se,
         df = pooled_est$df
     )
+    ret$df <- pooled_est$df
 
     return(ret)
 }
@@ -558,7 +564,7 @@ pool_internal.rubin <- function(
     )
     se <- sqrt(res_rubin$var_t)
 
-    parametric_ci(
+    ret <- parametric_ci(
         point = res_rubin$est_point,
         se = se,
         alpha = alpha,
@@ -569,6 +575,9 @@ pool_internal.rubin <- function(
         scale = se,
         df = res_rubin$df
     )
+    ret$df <- res_rubin$df
+
+    return(ret)
 }
 
 
@@ -724,8 +733,8 @@ rubin_rules <- function(
         return(
             list(
                 est_point = est_point,
-                var_t = NA,
-                df = NA
+                var_t = NA_real_,
+                df = NA_real_
             )
         )
     }
@@ -1125,10 +1134,15 @@ as_data_frame_internal <- function(x, pars = x$pars) {
         msg = "`x` must be a pool or mcse object"
     )
 
+    df_col <- vapply(pars, function(p) {
+        if (is.null(p$df)) NA_real_ else p$df
+    }, numeric(1))
+
     df <- data.frame(
         parameter = names(pars),
         est = vapply(pars, function(x) x$est, numeric(1)),
         se = vapply(pars, function(x) x$se, numeric(1)),
+        df = df_col,
         lci = vapply(pars, function(x) x$ci[[1]], numeric(1)),
         uci = vapply(pars, function(x) x$ci[[2]], numeric(1)),
         pval = vapply(pars, function(x) x$pvalue, numeric(1)),
