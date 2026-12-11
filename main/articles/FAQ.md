@@ -148,7 +148,7 @@ Section 7 of the Advanced Vignette. e.g.
 
 \
 `ancova_modified`` ``<-`` ``function``(``data``, ``...``)`` ``{`\
-`    ``data2`` ``<-`` ``data`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``ENDPOINT ``=`` ``ENDPOINT`` ``-`` ``BASELINE``)`\
+`    ``data2`` ``<-`` ``data`` ``|>`` `[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``ENDPOINT ``=`` ``ENDPOINT`` ``-`` ``BASELINE``)`\
 `    ``rbmi``::`[`ancova`](https://openpharma.github.io/rbmi/reference/ancova.md)`(``data2``, ``...``)`\
 `}`\
 \

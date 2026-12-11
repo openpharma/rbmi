@@ -121,13 +121,13 @@ be created.
 \
 `# create data_ice and set the imputation strategy to JR for`\
 `# each patient with at least one missing observation`\
-`dat_ice`` ``<-`` ``dat`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
-`    `[`arrange`](https://dplyr.tidyverse.org/reference/arrange.html)`(``PATIENT``, ``VISIT``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
-`    `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(`[`is.na`](https://rdrr.io/r/base/NA.html)`(``CHANGE``)``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
-`    `[`group_by`](https://dplyr.tidyverse.org/reference/group_by.html)`(``PATIENT``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
-`    `[`slice`](https://dplyr.tidyverse.org/reference/slice.html)`(``1``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
-`    `[`ungroup`](https://dplyr.tidyverse.org/reference/group_by.html)`(``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
-`    `[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``PATIENT``, ``VISIT``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
+`dat_ice`` ``<-`` ``dat`` ``|>`\
+`    `[`arrange`](https://dplyr.tidyverse.org/reference/arrange.html)`(``PATIENT``, ``VISIT``)`` ``|>`\
+`    `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(`[`is.na`](https://rdrr.io/r/base/NA.html)`(``CHANGE``)``)`` ``|>`\
+`    `[`group_by`](https://dplyr.tidyverse.org/reference/group_by.html)`(``PATIENT``)`` ``|>`\
+`    `[`slice`](https://dplyr.tidyverse.org/reference/slice.html)`(``1``)`` ``|>`\
+`    `[`ungroup`](https://dplyr.tidyverse.org/reference/group_by.html)`(``)`` ``|>`\
+`    `[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``PATIENT``, ``VISIT``)`` ``|>`\
 `    `[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``strategy ``=`` ``"JR"``)`\
 \
 `# In this dataset, subject 3618 has an intermittent missing values which does not correspond`\
@@ -219,6 +219,24 @@ the imputation model. Additionally, note that whilst `vars$group` and
 `vars$visit` are added as terms to the imputation model by default,
 their interaction is not, thus the inclusion of `group * visit` in the
 list of covariates.
+
+**Reproducibility:** For Bayesian multiple imputation we strongly
+recommend explicitly setting the Stan seed via
+`control_bayes(seed = ...)` as shown above, in addition to calling
+[`set.seed()`](https://rdrr.io/r/base/Random.html) immediately before
+[`draws()`](https://openpharma.github.io/rbmi/reference/draws.md). If no
+`seed` is provided,
+[`control_bayes()`](https://openpharma.github.io/rbmi/reference/control.md)
+generates one by sampling from R’s random number generator at the point
+[`method_bayes()`](https://openpharma.github.io/rbmi/reference/method.md)
+is evaluated. Due to R’s lazy evaluation, this means that seemingly
+equivalent code such as
+`set.seed(987); draws(..., method = method_bayes())` and
+`method <- method_bayes(); set.seed(987); draws(..., method = method)`
+will give different results. Setting the seed explicitly avoids this
+pitfall. See
+[`?control_bayes`](https://openpharma.github.io/rbmi/reference/control.md)
+for further details.
 
 Available imputation methods include:
 
@@ -475,7 +493,7 @@ the drug arm. That could then be implemented as follows:
 
 \
 `# For reference show the additional meta variables provided`\
-[`delta_template`](https://openpharma.github.io/rbmi/reference/delta_template.md)`(``imputeObj``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `[`as_tibble`](https://tibble.tidyverse.org/reference/as_tibble.html)`(``)`\
+[`delta_template`](https://openpharma.github.io/rbmi/reference/delta_template.md)`(``imputeObj``)`` ``|>`` `[`as_tibble`](https://tibble.tidyverse.org/reference/as_tibble.html)`(``)`\
 `#> ``# A tibble: 688 × 8`\
 `#>    PATIENT VISIT THERAPY is_mar is_missing is_post_ice strategy delta`\
 `#>    ``<fct>``   ``<fct>`` ``<fct>``   ``<lgl>``  ``<lgl>``      ``<lgl>``       ``<chr>``    ``<dbl>`\
@@ -491,9 +509,9 @@ the drug arm. That could then be implemented as follows:
 `#> ``10`` 1509    5     DRUG    TRUE   FALSE      FALSE       ``NA``           0`\
 `#> ``# ℹ 678 more rows`\
 \
-`delta_df`` ``<-`` `[`delta_template`](https://openpharma.github.io/rbmi/reference/delta_template.md)`(``imputeObj``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
-`    `[`as_tibble`](https://tibble.tidyverse.org/reference/as_tibble.html)`(``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
-`    `[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``delta ``=`` `[`if_else`](https://dplyr.tidyverse.org/reference/if_else.html)`(``THERAPY`` ``==`` ``"DRUG"`` ``&`` ``is_missing`` , ``5``, ``0``)``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
+`delta_df`` ``<-`` `[`delta_template`](https://openpharma.github.io/rbmi/reference/delta_template.md)`(``imputeObj``)`` ``|>`\
+`    `[`as_tibble`](https://tibble.tidyverse.org/reference/as_tibble.html)`(``)`` ``|>`\
+`    `[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``delta ``=`` `[`if_else`](https://dplyr.tidyverse.org/reference/if_else.html)`(``THERAPY`` ``==`` ``"DRUG"`` ``&`` ``is_missing`` , ``5``, ``0``)``)`` ``|>`\
 `    `[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``PATIENT``, ``VISIT``, ``delta``)`\
 `    `\
 `delta_df`\
@@ -653,13 +671,13 @@ We report below all the code presented in this vignette.
 \
 `# Create data_ice and set the imputation strategy to JR for`\
 `# each patient with at least one missing observation`\
-`dat_ice`` ``<-`` ``dat`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
-`    `[`arrange`](https://dplyr.tidyverse.org/reference/arrange.html)`(``PATIENT``, ``VISIT``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
-`    `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(`[`is.na`](https://rdrr.io/r/base/NA.html)`(``CHANGE``)``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
-`    `[`group_by`](https://dplyr.tidyverse.org/reference/group_by.html)`(``PATIENT``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
-`    `[`slice`](https://dplyr.tidyverse.org/reference/slice.html)`(``1``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
-`    `[`ungroup`](https://dplyr.tidyverse.org/reference/group_by.html)`(``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
-`    `[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``PATIENT``, ``VISIT``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
+`dat_ice`` ``<-`` ``dat`` ``|>`\
+`    `[`arrange`](https://dplyr.tidyverse.org/reference/arrange.html)`(``PATIENT``, ``VISIT``)`` ``|>`\
+`    `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(`[`is.na`](https://rdrr.io/r/base/NA.html)`(``CHANGE``)``)`` ``|>`\
+`    `[`group_by`](https://dplyr.tidyverse.org/reference/group_by.html)`(``PATIENT``)`` ``|>`\
+`    `[`slice`](https://dplyr.tidyverse.org/reference/slice.html)`(``1``)`` ``|>`\
+`    `[`ungroup`](https://dplyr.tidyverse.org/reference/group_by.html)`(``)`` ``|>`\
+`    `[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``PATIENT``, ``VISIT``)`` ``|>`\
 `    `[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``strategy ``=`` ``"JR"``)`\
 \
 `# In this dataset, subject 3618 has an intermittent missing values which does not correspond`\
@@ -721,9 +739,9 @@ We report below all the code presented in this vignette.
 \
 `# Add a delta-value of 5 to all imputed values (i.e. those values`\
 `# which were missing in the original dataset) in the drug arm.`\
-`delta_df`` ``<-`` `[`delta_template`](https://openpharma.github.io/rbmi/reference/delta_template.md)`(``imputeObj``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
-`    `[`as_tibble`](https://tibble.tidyverse.org/reference/as_tibble.html)`(``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
-`    `[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``delta ``=`` `[`if_else`](https://dplyr.tidyverse.org/reference/if_else.html)`(``THERAPY`` ``==`` ``"DRUG"`` ``&`` ``is_missing`` , ``5``, ``0``)``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
+`delta_df`` ``<-`` `[`delta_template`](https://openpharma.github.io/rbmi/reference/delta_template.md)`(``imputeObj``)`` ``|>`\
+`    `[`as_tibble`](https://tibble.tidyverse.org/reference/as_tibble.html)`(``)`` ``|>`\
+`    `[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``delta ``=`` `[`if_else`](https://dplyr.tidyverse.org/reference/if_else.html)`(``THERAPY`` ``==`` ``"DRUG"`` ``&`` ``is_missing`` , ``5``, ``0``)``)`` ``|>`\
 `    `[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``PATIENT``, ``VISIT``, ``delta``)`\
 \
 `# Repeat the analyses with the adjusted values`\

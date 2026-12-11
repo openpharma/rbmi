@@ -2,9 +2,8 @@
 
 Evaluates a linear contrast over the group levels as a linear
 combination of the model coefficients. The group-level weights are
-applied to complete model design rows evaluated at the covariate
-reference point, so interactions are included and the result is
-independent of the active `contrasts` coding.
+applied to the `rbmiGroup` coding rows, so the result is independent of
+the active `contrasts` coding.
 
 ## Usage
 
@@ -33,8 +32,9 @@ ancova_linear_contrast(weights, beta, vcov_mod, df_res, contrast_design)
 
 - contrast_design:
 
-  Numeric model matrix with one row per group level, evaluated at the
-  covariate reference point, and one column per model coefficient.
+  Numeric matrix with one row per group level and one column per
+  `rbmiGroup` coefficient, as returned by
+  [`ancova_contrast_design()`](https://openpharma.github.io/rbmi/reference/ancova_contrast_design.md).
 
 ## Value
 
@@ -42,14 +42,6 @@ A list with elements `est`, `se` and `df`.
 
 ## Details
 
-The contrast is evaluated at the reference values defined by
-[`ancova_contrast_design()`](https://openpharma.github.io/rbmi/reference/ancova_contrast_design.md).
-Finite columns involving only non-group covariates are identical across
-group rows and cancel for a sum-to-zero contrast. Group-by-covariate
-interaction columns are included when they are non-zero at that
-reference point, although
-[`ancova()`](https://openpharma.github.io/rbmi/reference/ancova.md)
-currently rejects such interactions. A required coefficient that is
-missing, aliased (`NA`) or absent from the variance-covariance matrix
-indicates a rank-deficient design and triggers an error rather than a
-silently dropped term.
+A required coefficient that is missing, aliased (`NA`) or absent from
+the variance-covariance matrix indicates a rank-deficient design and
+triggers an error rather than a silently dropped term.

@@ -130,7 +130,25 @@
   e.g. `getStrategies(MYMAR = ...)`.
   ([\#620](https://github.com/openpharma/rbmi/issues/620))
 
+- [`ancova()`](https://openpharma.github.io/rbmi/reference/ancova.md)
+  now works with covariates that are transformed in the model formula,
+  such as `factor(region)`, `cut(age, 3)`, `log(age)` or `poly(age, 2)`.
+  Previously, a term that turns a numeric variable into a factor
+  (e.g. `factor(region)`) always failed, and with `weights = "equal"` or
+  `weights = "proportional_em"` any transformed or logical covariate
+  failed. In addition, for a covariate factor with custom contrasts
+  (e.g. set with
+  [`contrasts()`](https://rdrr.io/r/stats/contrasts.html)),
+  `weights = "equal"` gave wrong least squares means and
+  `weights = "proportional_em"` failed. Results of all other models are
+  unchanged. ([\#626](https://github.com/openpharma/rbmi/issues/626),
+  [\#627](https://github.com/openpharma/rbmi/issues/627))
+
 ### Miscellaneous
+
+- The minimum required R version is now 4.3.0. Examples, tests and
+  scripts use the native pipe instead of magrittr pipes.
+  ([\#630](https://github.com/openpharma/rbmi/issues/630))
 
 - Fixed minor reproducibility issue with vignettes
 

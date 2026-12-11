@@ -75,9 +75,18 @@ uses a control function:
   that these are not coefficients on the original data scale.
 
 - The `seed` argument is used to set the seed for the MCMC sampler. By
-  default, a random seed is generated, such that outside invocation of
-  the [`set.seed()`](https://rdrr.io/r/base/Random.html) call can
-  effectively set the seed.
+  default, a random seed is generated from R's random number generator,
+  such that outside invocation of the
+  [`set.seed()`](https://rdrr.io/r/base/Random.html) call can
+  effectively set the seed. Note that this means that calling
+  `control_bayes()` (or
+  [`method_bayes()`](https://openpharma.github.io/rbmi/reference/method.md),
+  which calls `control_bayes()` by default) without an explicit `seed`
+  advances R's random number stream. Due to R's lazy evaluation this may
+  happen at a different point than expected, e.g.
+  `draws(..., method = method_bayes())` only generates the Stan seed
+  once [`draws()`](https://openpharma.github.io/rbmi/reference/draws.md)
+  has started. See the note below for how to ensure reproducibility.
 
 - The samples are split across the chains, such that each chain produces
   `n_samples / chains` (rounded up) samples. The total number of samples
@@ -95,12 +104,32 @@ uses a control function:
 
 ## Note
 
-For full reproducibility of the imputation results, it is required to
-use a [`set.seed()`](https://rdrr.io/r/base/Random.html) call before
-defining the `control` list, and calling the
-[`draws()`](https://openpharma.github.io/rbmi/reference/draws.md)
-function. It is not sufficient to merely set the `seed` argument in the
-`control` list.
+For full reproducibility of the imputation results, it is recommended to
+both:
+
+1.  explicitly set the `seed` argument in `control_bayes()`, and
+
+2.  use a [`set.seed()`](https://rdrr.io/r/base/Random.html) call
+    immediately before calling the
+    [`draws()`](https://openpharma.github.io/rbmi/reference/draws.md)
+    function.
+
+It is not sufficient to merely set the `seed` argument in the `control`
+list, as other parts of
+[`draws()`](https://openpharma.github.io/rbmi/reference/draws.md) and
+the downstream
+[`impute()`](https://openpharma.github.io/rbmi/reference/impute.md) step
+may also rely on R's random number generator. Conversely, relying on
+[`set.seed()`](https://rdrr.io/r/base/Random.html) alone without an
+explicit `seed` can be surprising: the following calls all produce
+different results because the default Stan seed is drawn at different
+points of R's random number stream:
+
+    set.seed(101); method <- method_bayes(); draws(..., method = method)
+    set.seed(101); method <- method_bayes(); set.seed(101); draws(..., method = method)
+    set.seed(101); draws(..., method = method_bayes())
+
+Setting an explicit `seed` in `control_bayes()` avoids this ambiguity.
 
 ## Examples
 

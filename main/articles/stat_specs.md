@@ -626,16 +626,26 @@ results an external [`set.seed()`](https://rdrr.io/r/base/Random.html)
 call is required before running
 [`draws()`](https://openpharma.github.io/rbmi/reference/draws.md). In
 particular, please note that it is not sufficient to just set the `seed`
-option in the `control` list. If more than one chain is being run, the
-chains are by default initialized at `"random"` values as per `rstan`
-default. With `init = "mmrm"`, all chains start at the REML estimates,
-and a warning is given because convergence diagnostics such as R-hat
-then become less reliable. Note that for consistency with `rstan`, the
-burn-in can be customized via the `warmup` argument, and the
-burn-between can be customized via the `thin` argument. Independent of
-the number of chains used, the total number of returned samples is
-always `n_samples`. In the case that more than one chain is used, these
-samples are distributed across the multiple chains appropriately.
+option in the `control` list. Conversely, we recommend always setting
+the `seed` option explicitly: if it is omitted, a random seed is drawn
+from R’s random number generator when
+[`control_bayes()`](https://openpharma.github.io/rbmi/reference/control.md)
+is evaluated which, due to R’s lazy evaluation, can make results depend
+on exactly where
+[`method_bayes()`](https://openpharma.github.io/rbmi/reference/method.md)
+is called relative to [`set.seed()`](https://rdrr.io/r/base/Random.html)
+(see
+[`?control_bayes`](https://openpharma.github.io/rbmi/reference/control.md)).
+If more than one chain is being run, the chains are by default
+initialized at `"random"` values as per `rstan` default. With
+`init = "mmrm"`, all chains start at the REML estimates, and a warning
+is given because convergence diagnostics such as R-hat then become less
+reliable. Note that for consistency with `rstan`, the burn-in can be
+customized via the `warmup` argument, and the burn-between can be
+customized via the `thin` argument. Independent of the number of chains
+used, the total number of returned samples is always `n_samples`. In the
+case that more than one chain is used, these samples are distributed
+across the multiple chains appropriately.
 
 #### 3.3.4 Approximate Bayesian posterior draws via the bootstrap
 

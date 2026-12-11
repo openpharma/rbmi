@@ -268,11 +268,6 @@
 - [`locf()`](https://openpharma.github.io/rbmi/reference/locf.md) : Last
   Observation Carried Forward
 
-- [`ls_design_equal()`](https://openpharma.github.io/rbmi/reference/ls_design.md)
-  [`ls_design_counterfactual()`](https://openpharma.github.io/rbmi/reference/ls_design.md)
-  [`ls_design_proportional()`](https://openpharma.github.io/rbmi/reference/ls_design.md)
-  : Calculate design vector for the lsmeans
-
 - [`lsmeans()`](https://openpharma.github.io/rbmi/reference/lsmeans.md)
   : Least Square Means
 

@@ -39,7 +39,7 @@ analysis, although they are set to missing in the observed outcome.
 `dat_count_raw`` ``<-`` `[`read.csv`](https://rdrr.io/r/utils/read.table.html)`(`\
 `    `[`system.file`](https://rdrr.io/r/base/system.file.html)`(``"extdata"``, ``"sim_rogeretal.csv"``, package ``=`` ``"rbmi"``)`\
 `)`\
-`dat_count`` ``<-`` ``dat_count_raw`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`dat_count`` ``<-`` ``dat_count_raw`` ``|>`\
 `    ``dplyr``::`[`select`](https://dplyr.tidyverse.org/reference/select.html)`(`\
 `        ``patient``,`\
 `        ``period``,`\
@@ -48,13 +48,13 @@ analysis, although they are set to missing in the observed outcome.
 `        ``Length``,`\
 `        ``BaseCount``,`\
 `        ``Observed_Count`\
-`    ``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
+`    ``)`` ``|>`\
 `    `[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(`\
 `        patient ``=`` `[`factor`](https://rdrr.io/r/base/factor.html)`(``patient``)``,`\
 `        period ``=`` `[`factor`](https://rdrr.io/r/base/factor.html)`(``period``, levels ``=`` ``1``:``3``)``,`\
 `        TreatLab ``=`` `[`factor`](https://rdrr.io/r/base/factor.html)`(``TreatLab``, levels ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"Placebo"``, ``"100mg"``, ``"300mg"``)``)``,`\
 `        OnOff ``=`` `[`factor`](https://rdrr.io/r/base/factor.html)`(``OnOff``, levels ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"On"``, ``"Off"``)``)`\
-`    ``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
+`    ``)`` ``|>`\
 `    `[`arrange`](https://dplyr.tidyverse.org/reference/arrange.html)`(``patient``, ``period``)`\
 [`head`](https://rdrr.io/r/utils/head.html)`(``dat_count``)`\
 `#>   patient period TreatLab OnOff Length BaseCount Observed_Count`\
@@ -95,14 +95,14 @@ and any custom contrasts. To model a continuous trend, include a
 separate numeric period column as a covariate.
 
 \
-`dat_count_filled`` ``<-`` ``dat_count`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`dat_count_filled`` ``<-`` ``dat_count`` ``|>`\
 `    `[`expand_locf`](https://openpharma.github.io/rbmi/reference/expand.md)`(`\
 `        patient ``=`` `[`levels`](https://rdrr.io/r/base/levels.html)`(``dat_count``$``patient``)``,`\
 `        period ``=`` `[`levels`](https://rdrr.io/r/base/levels.html)`(``dat_count``$``period``)``,`\
 `        vars ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"TreatLab"``, ``"BaseCount"``)``,`\
 `        group ``=`` ``"patient"``,`\
 `        order ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"patient"``, ``"period"``)`\
-`    ``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
+`    ``)`` ``|>`\
 `    `[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(`\
 `        OnOff ``=`` `[`factor`](https://rdrr.io/r/base/factor.html)`(`\
 `            `[`ifelse`](https://rdrr.io/r/base/ifelse.html)`(``period`` ``==`` ``"1"``, ``"On"``, ``"Off"``)``,`\
@@ -135,11 +135,11 @@ resolve the discrepancy.
 `sas_results`` ``<-`` `[`read.csv`](https://rdrr.io/r/utils/read.table.html)`(`\
 `    `[`system.file`](https://rdrr.io/r/base/system.file.html)`(``"extdata"``, ``"results.csv"``, package ``=`` ``"rbmi"``)``,`\
 `    check.names ``=`` ``FALSE`\
-`)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`)`` ``|>`\
 `    ``dplyr``::`[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(`\
 `        ``(``TreatLab`` ``==`` ``"100mg"`` ``&`` ``` `_TreatLab` ``` ``==`` ``"Placebo"``)`` ``|`\
 `            ``(``TreatLab`` ``==`` ``"300mg"`` ``&`` ``` `_TreatLab` ``` ``==`` ``"Placebo"``)`\
-`    ``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`    ``)`` ``|>`\
 `    ``dplyr``::`[`transmute`](https://dplyr.tidyverse.org/reference/transmute.html)`(`\
 `        model ``=`` ``Label``,`\
 `        comparison ``=`` `[`paste`](https://rdrr.io/r/base/paste.html)`(``TreatLab``, ``"vs"``, ``` `_TreatLab` ```)``,`\
@@ -235,10 +235,10 @@ model in the “Another case with three periods” analysis, where the
 period-3 design matrix retains each patient’s randomized treatment arm:
 
 \
-`dat_ice`` ``<-`` ``dat_count_filled`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
-`    `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(``period`` ``==`` ``"3"``, ``Length`` ``>`` ``0``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
-`    ``dplyr``::`[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``patient``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
-`    `[`distinct`](https://dplyr.tidyverse.org/reference/distinct.html)`(``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
+`dat_ice`` ``<-`` ``dat_count_filled`` ``|>`\
+`    `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(``period`` ``==`` ``"3"``, ``Length`` ``>`` ``0``)`` ``|>`\
+`    ``dplyr``::`[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``patient``)`` ``|>`\
+`    `[`distinct`](https://dplyr.tidyverse.org/reference/distinct.html)`(``)`` ``|>`\
 `    `[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(`\
 `        strategy ``=`` ``"MAR"`\
 `    ``)`
@@ -468,8 +468,8 @@ The corresponding SAS results are labelled
 `NM_Reg: Treat*OnOff BaseCount`.
 
 \
-`rate_ratios_shared`` ``<-`` `[`as.data.frame`](https://rdrr.io/r/base/as.data.frame.html)`(``poolObj``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
-`    ``dplyr``::`[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(``parameter`` `[`%in%`](https://rdrr.io/r/base/match.html)` `[`c`](https://rdrr.io/r/base/c.html)`(``"TreatLab100mg"``, ``"TreatLab300mg"``)``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`rate_ratios_shared`` ``<-`` `[`as.data.frame`](https://rdrr.io/r/base/as.data.frame.html)`(``poolObj``)`` ``|>`\
+`    ``dplyr``::`[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(``parameter`` `[`%in%`](https://rdrr.io/r/base/match.html)` `[`c`](https://rdrr.io/r/base/c.html)`(``"TreatLab100mg"``, ``"TreatLab300mg"``)``)`` ``|>`\
 `    ``dplyr``::`[`transmute`](https://dplyr.tidyverse.org/reference/transmute.html)`(`\
 `        comparison ``=`` ``dplyr``::`[`recode`](https://dplyr.tidyverse.org/reference/recode.html)`(`\
 `            ``parameter``,`\
@@ -490,8 +490,8 @@ The corresponding SAS results are labelled
 `    ``rate_ratios_shared``,`\
 `    ``dplyr``::`[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(``sas_results``, ``model`` ``==`` ``"NM_Reg: Treat*OnOff BaseCount"``)``,`\
 `    by ``=`` ``"comparison"`\
-`)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
-`    ``dplyr``::`[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``-``model``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
+`)`` ``|>`\
+`    ``dplyr``::`[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``-``model``)`` ``|>`\
 `    ``dplyr``::`[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``dplyr``::`[`across`](https://dplyr.tidyverse.org/reference/across.html)`(``dplyr``::`[`where`](https://tidyselect.r-lib.org/reference/where.html)`(``is.numeric``)``, ``~`` `[`round`](https://rdrr.io/r/base/Round.html)`(``.x``, ``4``)``)``)`\
 `#>         comparison rbmi_rate_ratio rbmi_lower_95 rbmi_upper_95 rbmi_p_value`\
 `#> 1 100mg vs Placebo          0.7639        0.6136        0.9511       0.0160`\
@@ -500,7 +500,7 @@ The corresponding SAS results are labelled
 `#> 1         0.7663       0.6150       0.9548      0.0177`\
 `#> 2         0.8382       0.6792       1.0344      0.1000`
 
-Runtime: draw 55.06 seconds, impute 15.60 seconds, analyse 54.41
+Runtime: draw 57.42 seconds, impute 10.79 seconds, analyse 41.18
 seconds, and pool 0.09 seconds.
 
 ## 7 Additional modeling options
@@ -637,8 +637,8 @@ For comparison with implementations that report treatment effects as
 rate ratios, extract the transformed pooled results:
 
 \
-`rate_ratios_by_arm`` ``<-`` `[`as.data.frame`](https://rdrr.io/r/base/as.data.frame.html)`(``poolObj_by_arm``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
-`    `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(``parameter`` `[`%in%`](https://rdrr.io/r/base/match.html)` `[`c`](https://rdrr.io/r/base/c.html)`(``"TreatLab100mg"``, ``"TreatLab300mg"``)``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`rate_ratios_by_arm`` ``<-`` `[`as.data.frame`](https://rdrr.io/r/base/as.data.frame.html)`(``poolObj_by_arm``)`` ``|>`\
+`    `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(``parameter`` `[`%in%`](https://rdrr.io/r/base/match.html)` `[`c`](https://rdrr.io/r/base/c.html)`(``"TreatLab100mg"``, ``"TreatLab300mg"``)``)`` ``|>`\
 `    `[`transmute`](https://dplyr.tidyverse.org/reference/transmute.html)`(`\
 `        comparison ``=`` `[`recode`](https://dplyr.tidyverse.org/reference/recode.html)`(`\
 `            ``parameter``,`\
@@ -666,7 +666,7 @@ The corresponding SAS results are labelled
 
 \
 `dplyr``::`[`left_join`](https://dplyr.tidyverse.org/reference/mutate-joins.html)`(`\
-`    ``rate_ratios_by_arm`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`    ``rate_ratios_by_arm`` ``|>`\
 `        ``dplyr``::`[`rename`](https://dplyr.tidyverse.org/reference/rename.html)`(`\
 `            rbmi_rate_ratio ``=`` ``rate_ratio``,`\
 `            rbmi_lower_95 ``=`` ``lower_95``,`\
@@ -675,8 +675,8 @@ The corresponding SAS results are labelled
 `        ``)``,`\
 `    ``dplyr``::`[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(``sas_results``, ``model`` ``==`` ``"NM_Reg: Separate for each Treat."``)``,`\
 `    by ``=`` ``"comparison"`\
-`)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
-`    ``dplyr``::`[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``-``model``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
+`)`` ``|>`\
+`    ``dplyr``::`[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``-``model``)`` ``|>`\
 `    ``dplyr``::`[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``dplyr``::`[`across`](https://dplyr.tidyverse.org/reference/across.html)`(``dplyr``::`[`where`](https://tidyselect.r-lib.org/reference/where.html)`(``is.numeric``)``, ``~`` `[`round`](https://rdrr.io/r/base/Round.html)`(``.x``, ``4``)``)``)`\
 `#>         comparison rbmi_rate_ratio rbmi_lower_95 rbmi_upper_95 rbmi_p_value`\
 `#> 1 100mg vs Placebo          0.7671        0.6170        0.9538       0.0171`\
@@ -685,8 +685,8 @@ The corresponding SAS results are labelled
 `#> 1         0.7668       0.6164       0.9539      0.0172`\
 `#> 2         0.8362       0.6786       1.0305      0.0933`
 
-Runtime: draw 54.65 seconds, impute 15.96 seconds, analyse 53.64
-seconds, and pool 0.07 seconds.
+Runtime: draw 61.34 seconds, impute 12.84 seconds, analyse 40.50
+seconds, and pool 0.09 seconds.
 
 ### 7.2 Treatment interaction terms on all model covariates
 
@@ -810,8 +810,8 @@ The corresponding SAS results are labelled
 \
 `rate_ratios_all_treatment_interactions`` ``<-`` `[`as.data.frame`](https://rdrr.io/r/base/as.data.frame.html)`(`\
 `    ``poolObj_all_treatment_interactions`\
-`)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
-`    ``dplyr``::`[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(``parameter`` `[`%in%`](https://rdrr.io/r/base/match.html)` `[`c`](https://rdrr.io/r/base/c.html)`(``"TreatLab100mg"``, ``"TreatLab300mg"``)``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`)`` ``|>`\
+`    ``dplyr``::`[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(``parameter`` `[`%in%`](https://rdrr.io/r/base/match.html)` `[`c`](https://rdrr.io/r/base/c.html)`(``"TreatLab100mg"``, ``"TreatLab300mg"``)``)`` ``|>`\
 `    ``dplyr``::`[`transmute`](https://dplyr.tidyverse.org/reference/transmute.html)`(`\
 `        comparison ``=`` ``dplyr``::`[`recode`](https://dplyr.tidyverse.org/reference/recode.html)`(`\
 `            ``parameter``,`\
@@ -835,8 +835,8 @@ The corresponding SAS results are labelled
 `        ``model`` ``==`` ``"Separate each Treat. Shared frai"`\
 `    ``)``,`\
 `    by ``=`` ``"comparison"`\
-`)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
-`    ``dplyr``::`[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``-``model``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
+`)`` ``|>`\
+`    ``dplyr``::`[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``-``model``)`` ``|>`\
 `    ``dplyr``::`[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``dplyr``::`[`across`](https://dplyr.tidyverse.org/reference/across.html)`(``dplyr``::`[`where`](https://tidyselect.r-lib.org/reference/where.html)`(``is.numeric``)``, ``~`` `[`round`](https://rdrr.io/r/base/Round.html)`(``.x``, ``4``)``)``)`\
 `#>         comparison rbmi_rate_ratio rbmi_lower_95 rbmi_upper_95 rbmi_p_value`\
 `#> 1 100mg vs Placebo          0.7665        0.6153        0.9548       0.0177`\
@@ -845,8 +845,8 @@ The corresponding SAS results are labelled
 `#> 1         0.7656       0.6138       0.9549      0.0178`\
 `#> 2         0.8351       0.6761       1.0315      0.0945`
 
-Runtime: draw 56.80 seconds, impute 63.16 seconds, analyse 212.47
-seconds, and pool 0.38 seconds.
+Runtime: draw 64.53 seconds, impute 47.02 seconds, analyse 168.26
+seconds, and pool 0.35 seconds.
 
 ### 7.3 More complex model which also splits time by season
 
@@ -876,13 +876,13 @@ SAS example. For other applications, `interval` can instead be `"week"`,
 years require a `Date` start variable.
 
 \
-`dat_count_season`` ``<-`` ``dat_count_raw`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`dat_count_season`` ``<-`` ``dat_count_raw`` ``|>`\
 `    `[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(`\
 `        patient ``=`` `[`factor`](https://rdrr.io/r/base/factor.html)`(``patient``)``,`\
 `        TreatLab ``=`` `[`factor`](https://rdrr.io/r/base/factor.html)`(``TreatLab``, levels ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"Placebo"``, ``"100mg"``, ``"300mg"``)``)``,`\
 `        OnOff ``=`` `[`factor`](https://rdrr.io/r/base/factor.html)`(``OnOff``, levels ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"On"``, ``"Off"``)``)``,`\
 `        cell_start ``=`` ``StartDate`` ``+`` ``Lengthsofar`\
-`    ``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`    ``)`` ``|>`\
 `    `[`split_time`](https://openpharma.github.io/rbmi/reference/split_time.md)`(`\
 `        start ``=`` ``"cell_start"``,`\
 `        duration ``=`` ``"Length"``,`\
@@ -891,7 +891,7 @@ years require a `Date` start variable.
 `        interval ``=`` ``91``,`\
 `        origin ``=`` ``0``,`\
 `        period ``=`` ``"period"`\
-`    ``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`    ``)`` ``|>`\
 `    `[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(`\
 `        Quarter ``=`` `[`factor`](https://rdrr.io/r/base/factor.html)`(``1`` ``+`` ``split_interval`` `[`%%`](https://rdrr.io/r/base/Arithmetic.html)` ``4``, levels ``=`` ``1``:``4``)`\
 `    ``)`\
@@ -910,8 +910,8 @@ count, and the 83 withdrawn patients contribute 204 missing
 positive-duration cells.
 
 \
-`season_check`` ``<-`` ``dat_count_season`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
-`    `[`group_by`](https://dplyr.tidyverse.org/reference/group_by.html)`(``patient``, ``period``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`season_check`` ``<-`` ``dat_count_season`` ``|>`\
+`    `[`group_by`](https://dplyr.tidyverse.org/reference/group_by.html)`(``patient``, ``period``)`` ``|>`\
 `    `[`summarise`](https://dplyr.tidyverse.org/reference/summarise.html)`(`\
 `        split_length ``=`` `[`sum`](https://rdrr.io/r/base/sum.html)`(``split_duration``)``,`\
 `        split_count ``=`` ``if`` ``(`[`all`](https://rdrr.io/r/base/all.html)`(`[`is.na`](https://rdrr.io/r/base/NA.html)`(``split_outcome``)``)``)`` ``{`\
@@ -952,9 +952,9 @@ identifies the original period crossed with the absolute 91-day interval
 and supplies the within-patient ordering used for sequential imputation.
 
 \
-`dat_ice_season`` ``<-`` ``dat_count_season`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
-`    `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(`[`is.na`](https://rdrr.io/r/base/NA.html)`(``split_outcome``)``, ``split_duration`` ``>`` ``0``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
-`    `[`distinct`](https://dplyr.tidyverse.org/reference/distinct.html)`(``patient``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`dat_ice_season`` ``<-`` ``dat_count_season`` ``|>`\
+`    `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(`[`is.na`](https://rdrr.io/r/base/NA.html)`(``split_outcome``)``, ``split_duration`` ``>`` ``0``)`` ``|>`\
+`    `[`distinct`](https://dplyr.tidyverse.org/reference/distinct.html)`(``patient``)`` ``|>`\
 `    `[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``strategy ``=`` ``"MAR"``)`\
 \
 `vars_season`` ``<-`` `[`set_vars`](https://openpharma.github.io/rbmi/reference/set_vars.md)`(`\
@@ -1093,8 +1093,8 @@ The corresponding SAS results are labelled
 `4 Seasons: Treat*OnOff BaseCount`.
 
 \
-`rate_ratios_season`` ``<-`` `[`as.data.frame`](https://rdrr.io/r/base/as.data.frame.html)`(``poolObj_season``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
-`    `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(``parameter`` `[`%in%`](https://rdrr.io/r/base/match.html)` `[`c`](https://rdrr.io/r/base/c.html)`(``"TreatLab100mg"``, ``"TreatLab300mg"``)``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`rate_ratios_season`` ``<-`` `[`as.data.frame`](https://rdrr.io/r/base/as.data.frame.html)`(``poolObj_season``)`` ``|>`\
+`    `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(``parameter`` `[`%in%`](https://rdrr.io/r/base/match.html)` `[`c`](https://rdrr.io/r/base/c.html)`(``"TreatLab100mg"``, ``"TreatLab300mg"``)``)`` ``|>`\
 `    `[`transmute`](https://dplyr.tidyverse.org/reference/transmute.html)`(`\
 `        comparison ``=`` `[`recode`](https://dplyr.tidyverse.org/reference/recode.html)`(`\
 `            ``parameter``,`\
@@ -1115,8 +1115,8 @@ The corresponding SAS results are labelled
 `    ``rate_ratios_season``,`\
 `    `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(``sas_results``, ``model`` ``==`` ``"4 Seasons: Treat*OnOff BaseCount"``)``,`\
 `    by ``=`` ``"comparison"`\
-`)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
-`    `[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``-``model``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
+`)`` ``|>`\
+`    `[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``-``model``)`` ``|>`\
 `    ``dplyr``::`[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``dplyr``::`[`across`](https://dplyr.tidyverse.org/reference/across.html)`(``dplyr``::`[`where`](https://tidyselect.r-lib.org/reference/where.html)`(``is.numeric``)``, ``~`` `[`round`](https://rdrr.io/r/base/Round.html)`(``.x``, ``4``)``)``)`\
 `#>         comparison rbmi_rate_ratio rbmi_lower_95 rbmi_upper_95 rbmi_p_value`\
 `#> 1 100mg vs Placebo          0.7652        0.6137        0.9541       0.0175`\
@@ -1125,8 +1125,8 @@ The corresponding SAS results are labelled
 `#> 1         0.7642       0.6131       0.9525      0.0167`\
 `#> 2         0.8345       0.6756       1.0306      0.0929`
 
-Runtime: draw 58.29 seconds, impute 31.54 seconds, analyse 56.48
-seconds, and pool 0.08 seconds.
+Runtime: draw 65.76 seconds, impute 20.57 seconds, analyse 41.90
+seconds, and pool 0.10 seconds.
 
 ### 7.4 Fixed rate model for the active arms
 
@@ -1184,13 +1184,13 @@ update only their imputation strategy. Placebo patients retain MAR
 imputation using the estimated placebo off-treatment rate.
 
 \
-`active_period3_strategy`` ``<-`` ``dat_count_filled`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`active_period3_strategy`` ``<-`` ``dat_count_filled`` ``|>`\
 `    `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(`\
 `        ``period`` ``==`` ``"3"``,`\
 `        ``Length`` ``>`` ``0``,`\
 `        ``TreatLab`` ``!=`` ``"Placebo"`\
-`    ``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
-`    `[`distinct`](https://dplyr.tidyverse.org/reference/distinct.html)`(``patient``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`    ``)`` ``|>`\
+`    `[`distinct`](https://dplyr.tidyverse.org/reference/distinct.html)`(``patient``)`` ``|>`\
 `    `[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``strategy ``=`` ``"FIXED_LAMBDA"``)`\
 \
 `fixed_lambda_strategies`` ``<-`` `[`get_count_strategies`](https://openpharma.github.io/rbmi/reference/count_strategy.md)`(`\
@@ -1227,8 +1227,8 @@ The treatment-policy analysis and pooling steps are unchanged.
 `)`
 
 \
-`rate_ratios_fixed_lambda`` ``<-`` `[`as.data.frame`](https://rdrr.io/r/base/as.data.frame.html)`(``poolObj_fixed_lambda``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
-`    `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(``parameter`` `[`%in%`](https://rdrr.io/r/base/match.html)` `[`c`](https://rdrr.io/r/base/c.html)`(``"TreatLab100mg"``, ``"TreatLab300mg"``)``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`rate_ratios_fixed_lambda`` ``<-`` `[`as.data.frame`](https://rdrr.io/r/base/as.data.frame.html)`(``poolObj_fixed_lambda``)`` ``|>`\
+`    `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(``parameter`` `[`%in%`](https://rdrr.io/r/base/match.html)` `[`c`](https://rdrr.io/r/base/c.html)`(``"TreatLab100mg"``, ``"TreatLab300mg"``)``)`` ``|>`\
 `    `[`transmute`](https://dplyr.tidyverse.org/reference/transmute.html)`(`\
 `        comparison ``=`` `[`recode`](https://dplyr.tidyverse.org/reference/recode.html)`(`\
 `            ``parameter``,`\
@@ -1249,8 +1249,8 @@ The treatment-policy analysis and pooling steps are unchanged.
 `    ``rate_ratios_fixed_lambda``,`\
 `    `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(``sas_results``, ``model`` ``==`` ``"Fixed 0.01 active imputed"``)``,`\
 `    by ``=`` ``"comparison"`\
-`)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
-`    `[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``-``model``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`)`` ``|>`\
+`    `[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``-``model``)`` ``|>`\
 `    ``dplyr``::`[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``dplyr``::`[`across`](https://dplyr.tidyverse.org/reference/across.html)`(``dplyr``::`[`where`](https://tidyselect.r-lib.org/reference/where.html)`(``is.numeric``)``, ``~`` `[`round`](https://rdrr.io/r/base/Round.html)`(``.x``, ``4``)``)``)`\
 `#>         comparison rbmi_rate_ratio rbmi_lower_95 rbmi_upper_95 rbmi_p_value`\
 `#> 1 100mg vs Placebo          0.7837        0.6287        0.9769       0.0302`\
@@ -1259,8 +1259,8 @@ The treatment-policy analysis and pooling steps are unchanged.
 `#> 1         0.7850       0.6291       0.9794      0.0320`\
 `#> 2         0.8531       0.6906       1.0538      0.1405`
 
-Runtime: draw 55.06 seconds (reusing the original draws), impute 12.83
-seconds, analyse 57.16 seconds, and pool 0.08 seconds.
+Runtime: draw 57.42 seconds (reusing the original draws), impute 10.75
+seconds, analyse 43.38 seconds, and pool 0.09 seconds.
 
 ### 7.5 Off-treatment estimate is doubled for the active arms
 
@@ -1276,7 +1276,7 @@ active-arm patient retains their randomized arm’s modeled off-treatment
 trajectory and dispersion parameter before the multiplier is applied.
 
 \
-`active_period3_double_strategy`` ``<-`` ``active_period3_strategy`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`active_period3_double_strategy`` ``<-`` ``active_period3_strategy`` ``|>`\
 `    `[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``strategy ``=`` ``"DOUBLE_RATE"``)`\
 \
 `double_rate_strategies`` ``<-`` `[`get_count_strategies`](https://openpharma.github.io/rbmi/reference/count_strategy.md)`(`\
@@ -1310,8 +1310,8 @@ trajectory and dispersion parameter before the multiplier is applied.
 `)`
 
 \
-`rate_ratios_double_rate`` ``<-`` `[`as.data.frame`](https://rdrr.io/r/base/as.data.frame.html)`(``poolObj_double_rate``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
-`    `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(``parameter`` `[`%in%`](https://rdrr.io/r/base/match.html)` `[`c`](https://rdrr.io/r/base/c.html)`(``"TreatLab100mg"``, ``"TreatLab300mg"``)``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`rate_ratios_double_rate`` ``<-`` `[`as.data.frame`](https://rdrr.io/r/base/as.data.frame.html)`(``poolObj_double_rate``)`` ``|>`\
+`    `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(``parameter`` `[`%in%`](https://rdrr.io/r/base/match.html)` `[`c`](https://rdrr.io/r/base/c.html)`(``"TreatLab100mg"``, ``"TreatLab300mg"``)``)`` ``|>`\
 `    `[`transmute`](https://dplyr.tidyverse.org/reference/transmute.html)`(`\
 `        comparison ``=`` `[`recode`](https://dplyr.tidyverse.org/reference/recode.html)`(`\
 `            ``parameter``,`\
@@ -1332,8 +1332,8 @@ trajectory and dispersion parameter before the multiplier is applied.
 `    ``rate_ratios_double_rate``,`\
 `    `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(``sas_results``, ``model`` ``==`` ``"Delta Active double rate off"``)``,`\
 `    by ``=`` ``"comparison"`\
-`)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
-`    `[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``-``model``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`)`` ``|>`\
+`    `[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``-``model``)`` ``|>`\
 `    ``dplyr``::`[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``dplyr``::`[`across`](https://dplyr.tidyverse.org/reference/across.html)`(``dplyr``::`[`where`](https://tidyselect.r-lib.org/reference/where.html)`(``is.numeric``)``, ``~`` `[`round`](https://rdrr.io/r/base/Round.html)`(``.x``, ``4``)``)``)`\
 `#>         comparison rbmi_rate_ratio rbmi_lower_95 rbmi_upper_95 rbmi_p_value`\
 `#> 1 100mg vs Placebo          0.7911        0.6333        0.9882       0.0389`\
@@ -1342,5 +1342,5 @@ trajectory and dispersion parameter before the multiplier is applied.
 `#> 1         0.7931       0.6344       0.9915      0.0419`\
 `#> 2         0.8606       0.6957       1.0647      0.1667`
 
-Runtime: draw 55.06 seconds (reusing the original draws), impute 13.04
-seconds, analyse 54.17 seconds, and pool 0.08 seconds.
+Runtime: draw 57.42 seconds (reusing the original draws), impute 9.76
+seconds, analyse 40.06 seconds, and pool 0.09 seconds.

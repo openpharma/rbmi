@@ -146,7 +146,7 @@ simulated with function
 `    pars_c ``=`` ``parsC``,`\
 `    pars_t ``=`` ``parsT``,`\
 `    post_ice1_traj ``=`` ``"CIR"`` ``# Assumption about post-ice trajectory`\
-`)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`)`` ``|>`\
 `  `[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``-`[`c`](https://rdrr.io/r/base/c.html)`(``outcome_noICE``, ``ind_ice2``)``)`` ``# remove unncessary columns`\
 `  `\
 \
@@ -172,16 +172,16 @@ who withdrew from the simulated study is summarized below:
 
 \
 `# Compute endpoint of interest: change from baseline`\
-`data`` ``<-`` ``data`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
-`  `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(``visit`` ``!=`` ``"0"``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`data`` ``<-`` ``data`` ``|>`\
+`  `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(``visit`` ``!=`` ``"0"``)`` ``|>`\
 `  `[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(`\
 `    change ``=`` ``outcome`` ``-`` ``outcome_bl``,`\
 `    visit ``=`` `[`factor`](https://rdrr.io/r/base/factor.html)`(``visit``, levels ``=`` `[`unique`](https://rdrr.io/r/base/unique.html)`(``visit``)``)`\
 `  ``)`\
 `      `\
 \
-`data`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
-`  `[`group_by`](https://dplyr.tidyverse.org/reference/group_by.html)`(``visit``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
+`data`` ``|>`\
+`  `[`group_by`](https://dplyr.tidyverse.org/reference/group_by.html)`(``visit``)`` ``|>`\
 `  `[`summarise`](https://dplyr.tidyverse.org/reference/summarise.html)`(`\
 `    freq_disc_ctrl ``=`` `[`mean`](https://rdrr.io/r/base/mean.html)`(``ind_ice1``[``group`` ``==`` ``"Control"``]`` ``==`` ``1``)``,`\
 `    freq_dropout_ctrl ``=`` `[`mean`](https://rdrr.io/r/base/mean.html)`(``dropout_ice1``[``group`` ``==`` ``"Control"``]`` ``==`` ``1``)``,`\
@@ -329,8 +329,8 @@ combined with the jackknife.
 
 \
 `# derive variable "time_since_ice1" (time since ICE in months)`\
-`data`` ``<-`` ``data`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
-`  `[`group_by`](https://dplyr.tidyverse.org/reference/group_by.html)`(``id``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
+`data`` ``<-`` ``data`` ``|>`\
+`  `[`group_by`](https://dplyr.tidyverse.org/reference/group_by.html)`(``id``)`` ``|>`\
 `  `[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``time_since_ice1 ``=`` `[`cumsum`](https://rdrr.io/r/base/cumsum.html)`(``ind_ice1``)``*``3``)`\
 \
 `vars``$``covariates`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``"outcome_bl*visit"``, ``"group*visit"``, ``"time_since_ice1*group"``)`\

@@ -120,6 +120,26 @@ approach is equivalent to:
 Note that this is not to be confused with `weights = "proportional"`
 which is an alias for `weights = "counterfactual"`.
 
+### Variables used as both continuous and categorical
+
+For `weights = "equal"` and `weights = "proportional_em"`, a numeric
+variable that enters the model both directly and via a categorical
+transformation (e.g. `age + cut(age, ...)`) does not have a well-defined
+reference value, so an error is thrown. Note that this differs from
+`emmeans`, which instead treats every unique observed value of such a
+variable as a separate level. In this case either create the derived
+variable in the data before fitting the model or use
+`weights = "counterfactual"`.
+
+A numeric variable that is only used inside a categorical transformation
+(e.g. `age` in `cut(age, 3)`) is treated as categorical: the reference
+grid contains each of its distinct observed values. With
+`weights = "equal"`, each distinct value therefore gets the same weight,
+rather than each category of [`cut()`](https://rdrr.io/r/base/cut.html).
+This matches `emmeans(..., nesting = NULL)`; plain `emmeans()` can give
+different results here because it also assumes that such a variable is
+nested within the other factors.
+
 ## See also
 
 [`ancova()`](https://openpharma.github.io/rbmi/reference/ancova.md)

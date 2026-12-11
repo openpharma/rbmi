@@ -145,13 +145,13 @@ dataset and all leave-one-subject-out samples.
 \
 `# create data_ice and set the imputation strategy to JR for`\
 `# each patient with at least one missing observation`\
-`dat_ice`` ``<-`` ``dat`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
-`  `[`arrange`](https://dplyr.tidyverse.org/reference/arrange.html)`(``PATIENT``, ``VISIT``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
-`  `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(`[`is.na`](https://rdrr.io/r/base/NA.html)`(``CHANGE``)``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
-`  `[`group_by`](https://dplyr.tidyverse.org/reference/group_by.html)`(``PATIENT``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
-`  `[`slice`](https://dplyr.tidyverse.org/reference/slice.html)`(``1``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
-`  `[`ungroup`](https://dplyr.tidyverse.org/reference/group_by.html)`(``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
-`  `[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``PATIENT``, ``VISIT``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
+`dat_ice`` ``<-`` ``dat`` ``|>`\
+`  `[`arrange`](https://dplyr.tidyverse.org/reference/arrange.html)`(``PATIENT``, ``VISIT``)`` ``|>`\
+`  `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(`[`is.na`](https://rdrr.io/r/base/NA.html)`(``CHANGE``)``)`` ``|>`\
+`  `[`group_by`](https://dplyr.tidyverse.org/reference/group_by.html)`(``PATIENT``)`` ``|>`\
+`  `[`slice`](https://dplyr.tidyverse.org/reference/slice.html)`(``1``)`` ``|>`\
+`  `[`ungroup`](https://dplyr.tidyverse.org/reference/group_by.html)`(``)`` ``|>`\
+`  `[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``PATIENT``, ``VISIT``)`` ``|>`\
 `  `[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``strategy ``=`` ``"JR"``)`\
 \
 `# In this dataset, subject 3618 has an intermittent missing values which`\
@@ -340,13 +340,13 @@ refer to [that section](#draws) for details about this step.
 \
 `# create data_ice and set the imputation strategy to JR for`\
 `# each patient with at least one missing observation`\
-`dat_ice`` ``<-`` ``dat`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
-`  `[`arrange`](https://dplyr.tidyverse.org/reference/arrange.html)`(``PATIENT``, ``VISIT``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
-`  `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(`[`is.na`](https://rdrr.io/r/base/NA.html)`(``CHANGE``)``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
-`  `[`group_by`](https://dplyr.tidyverse.org/reference/group_by.html)`(``PATIENT``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
-`  `[`slice`](https://dplyr.tidyverse.org/reference/slice.html)`(``1``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
-`  `[`ungroup`](https://dplyr.tidyverse.org/reference/group_by.html)`(``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
-`  `[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``PATIENT``, ``VISIT``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
+`dat_ice`` ``<-`` ``dat`` ``|>`\
+`  `[`arrange`](https://dplyr.tidyverse.org/reference/arrange.html)`(``PATIENT``, ``VISIT``)`` ``|>`\
+`  `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(`[`is.na`](https://rdrr.io/r/base/NA.html)`(``CHANGE``)``)`` ``|>`\
+`  `[`group_by`](https://dplyr.tidyverse.org/reference/group_by.html)`(``PATIENT``)`` ``|>`\
+`  `[`slice`](https://dplyr.tidyverse.org/reference/slice.html)`(``1``)`` ``|>`\
+`  `[`ungroup`](https://dplyr.tidyverse.org/reference/group_by.html)`(``)`` ``|>`\
+`  `[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``PATIENT``, ``VISIT``)`` ``|>`\
 `  `[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``strategy ``=`` ``"JR"``)`\
 \
 `# In this dataset, subject 3618 has an intermittent missing values which`\

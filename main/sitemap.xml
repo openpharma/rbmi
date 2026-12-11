@@ -125,6 +125,10 @@
 <url><loc>https://openpharma.github.io/rbmi/reference/locf.html</loc></url>
 <url><loc>https://openpharma.github.io/rbmi/reference/longDataConstructor.html</loc></url>
 <url><loc>https://openpharma.github.io/rbmi/reference/ls_design.html</loc></url>
+<url><loc>https://openpharma.github.io/rbmi/reference/ls_grid_design.html</loc></url>
+<url><loc>https://openpharma.github.io/rbmi/reference/ls_grid_values.html</loc></url>
+<url><loc>https://openpharma.github.io/rbmi/reference/ls_model_data.html</loc></url>
+<url><loc>https://openpharma.github.io/rbmi/reference/ls_model_matrix.html</loc></url>
 <url><loc>https://openpharma.github.io/rbmi/reference/lsmeans.html</loc></url>
 <url><loc>https://openpharma.github.io/rbmi/reference/make_rbmi_cluster.html</loc></url>
 <url><loc>https://openpharma.github.io/rbmi/reference/mcse_internal.html</loc></url>

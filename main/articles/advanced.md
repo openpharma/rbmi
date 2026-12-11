@@ -150,13 +150,13 @@ simulated with function
 `#> 6       NA`\
 \
 `# As a simple descriptive of the simulated data, summarize the number of subjects with ICEs and missing data `\
-`data`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
-`  `[`group_by`](https://dplyr.tidyverse.org/reference/group_by.html)`(``id``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`data`` ``|>`\
+`  `[`group_by`](https://dplyr.tidyverse.org/reference/group_by.html)`(``id``)`` ``|>`\
 `  `[`summarise`](https://dplyr.tidyverse.org/reference/summarise.html)`(`\
 `    group ``=`` ``group``[``1``]``,`\
 `    any_ICE ``=`` ``(`[`any`](https://rdrr.io/r/base/any.html)`(``ind_ice1`` ``==`` ``1``)``)``,`\
-`    any_NA ``=`` `[`any`](https://rdrr.io/r/base/any.html)`(`[`is.na`](https://rdrr.io/r/base/NA.html)`(``outcome``)``)``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
-`  `[`group_by`](https://dplyr.tidyverse.org/reference/group_by.html)`(``group``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`    any_NA ``=`` `[`any`](https://rdrr.io/r/base/any.html)`(`[`is.na`](https://rdrr.io/r/base/NA.html)`(``outcome``)``)``)`` ``|>`\
+`  `[`group_by`](https://dplyr.tidyverse.org/reference/group_by.html)`(``group``)`` ``|>`\
 `  `[`summarise`](https://dplyr.tidyverse.org/reference/summarise.html)`(`\
 `      subjects_with_ICE ``=`` `[`sum`](https://rdrr.io/r/base/sum.html)`(``any_ICE``)``,`\
 `      subjects_with_missings ``=`` `[`sum`](https://rdrr.io/r/base/sum.html)`(``any_NA``)`\
@@ -245,10 +245,10 @@ recommend that you first check the “quickstart” vignette
 `# Imputation strategy for post-ICE data is CIR in the intervention group and MAR for the control group `\
 `# (note that ICEs which are handled using MAR are optional and do not impact the analysis`\
 `#  because imputation of missing data under MAR is the default)`\
-`data_ice_CIR`` ``<-`` ``data`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
-`    `[`group_by`](https://dplyr.tidyverse.org/reference/group_by.html)`(``id``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
-`    `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(``ind_ice1`` ``==`` ``1``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` ``# select visits with ICEs`\
-`    `[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``strategy ``=`` `[`ifelse`](https://rdrr.io/r/base/ifelse.html)`(``group`` ``==`` ``"Intervention"``, ``"CIR"``, ``"MAR"``)``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`data_ice_CIR`` ``<-`` ``data`` ``|>`\
+`    `[`group_by`](https://dplyr.tidyverse.org/reference/group_by.html)`(``id``)`` ``|>`\
+`    `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(``ind_ice1`` ``==`` ``1``)`` ``|>`` ``# select visits with ICEs`\
+`    `[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``strategy ``=`` `[`ifelse`](https://rdrr.io/r/base/ifelse.html)`(``group`` ``==`` ``"Intervention"``, ``"CIR"``, ``"MAR"``)``)`` ``|>`\
 `    `[`summarise`](https://dplyr.tidyverse.org/reference/summarise.html)`(`\
 `        visit ``=`` ``visit``[``1``]``, ``# Select first visit affected by the ICE`\
 `        strategy ``=`` ``strategy``[``1``]`\
@@ -256,8 +256,8 @@ recommend that you first check the “quickstart” vignette
 \
 `# Compute endpoint of interest: change from baseline and`\
 `# remove rows corresponding to baseline visits`\
-`data`` ``<-`` ``data`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
-`    `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(``visit`` ``!=`` ``0``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
+`data`` ``<-`` ``data`` ``|>`\
+`    `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(``visit`` ``!=`` ``0``)`` ``|>`\
 `    `[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(`\
 `        change ``=`` ``outcome`` ``-`` ``outcome_bl``,`\
 `        visit ``=`` `[`factor`](https://rdrr.io/r/base/factor.html)`(``visit``, levels ``=`` `[`unique`](https://rdrr.io/r/base/unique.html)`(``visit``)``)`\
@@ -389,7 +389,7 @@ sensitivity analysis. This can be efficiently implemented using
 
 \
 `# Change ICE strategy from CIR to JR`\
-`data_ice_JR`` ``<-`` ``data_ice_CIR`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
+`data_ice_JR`` ``<-`` ``data_ice_CIR`` ``|>`\
 `    `[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``strategy ``=`` `[`ifelse`](https://rdrr.io/r/base/ifelse.html)`(``strategy`` ``==`` ``"CIR"``, ``"JR"``, ``strategy``)``)`\
 \
 `impute_obj_JR`` ``<-`` `[`impute`](https://openpharma.github.io/rbmi/reference/impute.md)`(`\
@@ -563,7 +563,7 @@ the
 function as shown below:
 
 \
-`data_ice_AVG`` ``<-`` ``data_ice_CIR`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)` `\
+`data_ice_AVG`` ``<-`` ``data_ice_CIR`` ``|>`\
 `    `[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``strategy ``=`` `[`ifelse`](https://rdrr.io/r/base/ifelse.html)`(``strategy`` ``==`` ``"CIR"``, ``"AVG"``, ``strategy``)``)`\
 \
 \
@@ -706,7 +706,7 @@ following basic analysis function:
 `#>       trt     0.349  0.109  0.189  0.646  0.001 `\
 `#>   ----------------------------------------------`\
 \
-`tmp`` ``<-`` `[`as.data.frame`](https://rdrr.io/r/base/as.data.frame.html)`(``pool_obj_prop``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`tmp`` ``<-`` `[`as.data.frame`](https://rdrr.io/r/base/as.data.frame.html)`(``pool_obj_prop``)`` ``|>`\
 `    `[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``parameter``, OR ``=`` ``est``, OR.lci ``=`` ``lci``, OR.uci ``=`` ``uci``)`\
 `tmp`\
 `#>   parameter        OR   OR.lci    OR.uci`\
@@ -825,7 +825,7 @@ could be programmed as follows:
 
 \
 `# Set delta-value to 5 for all imputed (previously missing) outcomes and 0 for all other outcomes`\
-`dat_delta`` ``<-`` `[`delta_template`](https://openpharma.github.io/rbmi/reference/delta_template.md)`(``imputations ``=`` ``impute_obj_CIR``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`dat_delta`` ``<-`` `[`delta_template`](https://openpharma.github.io/rbmi/reference/delta_template.md)`(``imputations ``=`` ``impute_obj_CIR``)`` ``|>`\
 `    `[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``delta ``=`` ``is_missing`` ``*`` ``5``)`\
 \
 `# Repeat the analyses with the delta-adjusted values and pool results`\
@@ -885,7 +885,7 @@ result, defined here as an analysis p-value \\(\geq 0.05\\).
 `perform_tipp_analysis`` ``<-`` ``function``(``delta_control``, ``delta_intervention``, ``cl``)`` ``{`\
 \
 `    ``# Derive delta offset based on control and intervention specific deltas`\
-`    ``delta_df`` ``<-``  ``delta_df_init`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`    ``delta_df`` ``<-``  ``delta_df_init`` ``|>`\
 `        `[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(`\
 `            delta_ctl ``=`` ``(``group`` ``==`` ``"Control"``)`` ``*`` ``is_missing`` ``*`` ``delta_control``,`\
 `            delta_int ``=`` ``(``group`` ``==`` ``"Intervention"``)`` ``*`` ``is_missing`` ``*`` ``delta_intervention``,`\
@@ -914,19 +914,19 @@ result, defined here as an analysis p-value \\(\geq 0.05\\).
 `tipp_frame_grid`` ``<-`` `[`expand.grid`](https://rdrr.io/r/base/expand.grid.html)`(`\
 `    delta_control ``=`` `[`seq`](https://rdrr.io/r/base/seq.html)`(``-``5``, ``15``, by ``=`` ``2``)``,`\
 `    delta_intervention ``=`` `[`seq`](https://rdrr.io/r/base/seq.html)`(``-``5``, ``15``, by ``=`` ``2``)`\
-`)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`)`` ``|>`\
 `    `[`as_tibble`](https://tibble.tidyverse.org/reference/as_tibble.html)`(``)`\
 \
 `# parallelise to speed up computation`\
 `cl`` ``<-`` `[`make_rbmi_cluster`](https://openpharma.github.io/rbmi/reference/make_rbmi_cluster.md)`(``2``)`\
 \
-`tipp_frame`` ``<-`` ``tipp_frame_grid`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`tipp_frame`` ``<-`` ``tipp_frame_grid`` ``|>`\
 `    `[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(`\
 `        results_list ``=`` `[`map2`](https://purrr.tidyverse.org/reference/map2.html)`(``delta_control``, ``delta_intervention``, ``perform_tipp_analysis``, cl ``=`` ``cl``)``,`\
 `        trt_effect_6 ``=`` `[`map_dbl`](https://purrr.tidyverse.org/reference/map.html)`(``results_list``, ``"trt_effect_6"``)``,`\
 `        pval_6 ``=`` `[`map_dbl`](https://purrr.tidyverse.org/reference/map.html)`(``results_list``, ``"pval_6"``)`\
-`    ``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
-`    `[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``-``results_list``)`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`    ``)`` ``|>`\
+`    `[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``-``results_list``)`` ``|>`\
 `    `[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(`\
 `        pval ``=`` `[`cut`](https://rdrr.io/r/base/cut.html)`(`\
 `            ``pval_6``,`\
@@ -940,7 +940,7 @@ result, defined here as an analysis p-value \\(\geq 0.05\\).
 `parallel``::`[`stopCluster`](https://rdrr.io/r/parallel/makeCluster.html)`(``cl``)`\
 \
 `# Show delta values which lead to non-significant analysis results`\
-`tipp_frame`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`tipp_frame`` ``|>`\
 `    `[`filter`](https://dplyr.tidyverse.org/reference/filter.html)`(``pval_6`` ``>=`` ``0.05``)`\
 `#> ``# A tibble: 3 × 5`\
 `#>   delta_control delta_intervention trt_effect_6 pval_6 pval        `\
@@ -1081,7 +1081,7 @@ Next, we can use the additional metadata variables provided by
 to manually reset the delta values for the control group back to 0:
 
 \
-`delta_df2`` ``<-`` ``delta_df`` `[`%>%`](https://magrittr.tidyverse.org/reference/pipe.html)\
+`delta_df2`` ``<-`` ``delta_df`` ``|>`\
 `    `[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``delta ``=`` `[`if_else`](https://dplyr.tidyverse.org/reference/if_else.html)`(``group`` ``==`` ``"Control"``, ``0``, ``delta``)``)`\
 \
 [`head`](https://rdrr.io/r/utils/head.html)`(``delta_df2``)`\
