@@ -592,6 +592,9 @@ thin_stanfit <- function(stan_fit, thin) {
     on.exit(restore_seed())
     sim$permutation <- lapply(n_kept, sample.int)
     stan_fit@sim <- sim
+    # `rstan::summary()` caches its results in the `.MISC` environment, which
+    # would otherwise be shared (by reference) with the original fit.
+    stan_fit@.MISC <- new.env(parent = emptyenv())
     stan_fit
 }
 

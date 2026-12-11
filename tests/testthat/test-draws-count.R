@@ -346,6 +346,11 @@ test_that("count MCMC returns named group-specific dispersion draws", {
         ))
     }
     expect_identical(key(res_post), key(res_stan))
+    # The returned fit's summary describes all of its draws
+    expect_equal(
+        rstan::summary(res_post$fit)$summary,
+        rstan::summary(res_post$fit, use_cache = FALSE)$summary
+    )
     expect_true(all(vapply(
         res_post$samples,
         function(x) identical(names(x$phi), levels(dat$TreatLab)),

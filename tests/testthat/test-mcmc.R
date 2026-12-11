@@ -1785,6 +1785,42 @@ test_that("thin_stanfit returns the draws Stan retains with the same thinning", 
 
     expect_identical(thin_stanfit(fit_post$fit, 1), fit_post$fit)
 
+    # The fit returned by fit_mcmc() was used to derive the thinned draws for
+    # the ESS check; its cached summary must still describe all of its draws
+    expect_equal(
+        rstan::summary(fit_post$fit)$summary,
+        rstan::summary(fit_post$fit, use_cache = FALSE)$summary
+    )
+
+    # Summary caches are not shared between the full and thinned objects,
+    # whichever object is summarised first
+    clone_fit <- function(fit) {
+        fit@.MISC <- new.env(parent = emptyenv())
+        fit
+    }
+    for (full_first in c(TRUE, FALSE)) {
+        full <- clone_fit(fit_post$fit)
+        if (full_first) {
+            invisible(rstan::summary(full))
+        }
+        thinned <- thin_stanfit(full, 3)
+        invisible(rstan::summary(thinned))
+        invisible(rstan::summary(full))
+        expect_false(identical(full@.MISC, thinned@.MISC))
+        expect_equal(
+            rstan::summary(full)$summary,
+            rstan::summary(full, use_cache = FALSE)$summary
+        )
+        expect_equal(
+            rstan::summary(thinned)$summary,
+            rstan::summary(thinned, use_cache = FALSE)$summary
+        )
+        expect_equal(
+            rstan::summary(thinned)$summary,
+            rstan::summary(fit_stan$fit, use_cache = FALSE)$summary
+        )
+    }
+
     # The R random number generator state is not altered
     set.seed(1)
     before <- .Random.seed
