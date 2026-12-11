@@ -16,13 +16,13 @@ dat <- expand_locf(
 
 # Create data_ice and set the imputation strategy to JR for
 # each patient with at least one missing observation
-dat_ice <- dat %>%
-    arrange(PATIENT, VISIT) %>%
-    filter(is.na(CHANGE)) %>%
-    group_by(PATIENT) %>%
-    slice(1) %>%
-    ungroup() %>%
-    dplyr::select(PATIENT, VISIT) %>%
+dat_ice <- dat |>
+    arrange(PATIENT, VISIT) |>
+    filter(is.na(CHANGE)) |>
+    group_by(PATIENT) |>
+    slice(1) |>
+    ungroup() |>
+    dplyr::select(PATIENT, VISIT) |>
     mutate(strategy = "JR")
 
 # In this dataset, subject 3618 has an intermittent missing values which does not correspond

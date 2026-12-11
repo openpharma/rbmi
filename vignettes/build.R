@@ -5,50 +5,22 @@
 
 devtools::install(dependencies = FALSE)
 
-rmarkdown::render(
-    input = "./vignettes/quickstart.Rmd",
-    output_dir = "./vignettes/",
-    output_file = "quickstart.html"
-)
+render_timed <- function(vignette) {
+    start <- proc.time()[["elapsed"]]
+    on.exit(cat(sprintf("\n%s: %.2f seconds\n", vignette,
+                        proc.time()[["elapsed"]] - start)))
+    rmarkdown::render(
+        input = file.path("./vignettes", paste0(vignette, ".Rmd")),
+        output_dir = "./vignettes/",
+        output_file = paste0(vignette, ".html")
+    )
+}
 
-rmarkdown::render(
-    input = "./vignettes/stat_specs.Rmd",
-    output_dir = "./vignettes/",
-    output_file = "stat_specs.html"
-)
-
-rmarkdown::render(
-    input = "./vignettes/count.Rmd",
-    output_dir = "./vignettes/",
-    output_file = "count.html"
-)
-
-rmarkdown::render(
-    input = "./vignettes/stat_specs_counts.Rmd",
-    output_dir = "./vignettes/",
-    output_file = "stat_specs_counts.html"
-)
-
-rmarkdown::render(
-    input = "./vignettes/advanced.Rmd",
-    output_dir = "./vignettes/",
-    output_file = "advanced.html"
-)
-
-rmarkdown::render(
-    input = "./vignettes/CondMean_Inference.Rmd",
-    output_dir = "./vignettes/",
-    output_file = "CondMean_Inference.html"
-)
-
-rmarkdown::render(
-    input = "./vignettes/FAQ.Rmd",
-    output_dir = "./vignettes/",
-    output_file = "FAQ.html"
-)
-
-rmarkdown::render(
-    input = "./vignettes/retrieved_dropout.Rmd",
-    output_dir = "./vignettes/",
-    output_file = "retrieved_dropout.html"
-)
+render_timed("quickstart")
+render_timed("stat_specs")
+render_timed("count")
+render_timed("stat_specs_counts")
+render_timed("advanced")
+render_timed("CondMean_Inference")
+render_timed("FAQ")
+render_timed("retrieved_dropout")

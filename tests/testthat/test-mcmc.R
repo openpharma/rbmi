@@ -20,21 +20,21 @@ get_mcmc_sim_dat <- function(n, mcoefs, sigma) {
         )
     )
 
-    dat <- mvtnorm::rmvnorm(n, sigma = sigma) %>%
-        set_col_names(paste0("visit_", 1:nv)) %>%
-        dplyr::as_tibble() %>%
-        dplyr::mutate(id = paste0("P", seq_len(n))) %>%
-        tidyr::gather("visit", "outcome", -id) %>%
-        dplyr::mutate(visit = factor(visit)) %>%
-        dplyr::arrange(id, visit) %>%
-        dplyr::left_join(covars, by = "id") %>%
+    dat <- mvtnorm::rmvnorm(n, sigma = sigma) |>
+        set_col_names(paste0("visit_", 1:nv)) |>
+        dplyr::as_tibble() |>
+        dplyr::mutate(id = paste0("P", seq_len(n))) |>
+        tidyr::gather("visit", "outcome", -id) |>
+        dplyr::mutate(visit = factor(visit)) |>
+        dplyr::arrange(id, visit) |>
+        dplyr::left_join(covars, by = "id") |>
         dplyr::mutate(
             outcome = outcome +
                 mcoefs[["int"]] +
                 mcoefs[["age"]] * age +
                 mcoefs[["sex"]] * f2n(sex) +
                 mcoefs[["trtslope"]] * f2n(group) * as.numeric(visit)
-        ) %>%
+        ) |>
         dplyr::mutate(id = as.factor(id))
 
     return(dat)
@@ -44,14 +44,14 @@ get_within <- function(x, real) {
     x2 <- matrix(unlist(as.list(x)), nrow = length(x), byrow = TRUE)
     colnames(x2) <- sprintf("B%02d", seq_len(ncol(x2)))
 
-    as_tibble(x2) %>%
-        tidyr::gather(var, val) %>%
-        group_by(var) %>%
+    as_tibble(x2) |>
+        tidyr::gather(var, val) |>
+        group_by(var) |>
         summarise(
             lci = quantile(val, 0.0025),
             uci = quantile(val, 0.9975)
-        ) %>%
-        mutate(real = real) %>%
+        ) |>
+        mutate(real = real) |>
         mutate(inside = real >= lci & real <= uci)
 }
 
@@ -414,11 +414,11 @@ test_that("Verbose suppression works", {
     sigma <- as_vcov(c(6, 4, 4), c(0.5, 0.2, 0.3))
     dat <- get_sim_data(50, sigma)
 
-    dat_ice <- dat %>%
-        group_by(id) %>%
-        arrange(desc(visit)) %>%
-        slice(1) %>%
-        ungroup() %>%
+    dat_ice <- dat |>
+        group_by(id) |>
+        arrange(desc(visit)) |>
+        slice(1) |>
+        ungroup() |>
         mutate(strategy = "MAR")
 
     vars <- set_vars(
@@ -520,7 +520,7 @@ test_that("get_pattern_groups", {
         group = c(1, 1, 1, 1, 1, 1),
         is_avail = c(1, 1, 0, 1, 0, 1)
     )
-    results_actual <- get_pattern_groups(dat) %>% as_tibble()
+    results_actual <- get_pattern_groups(dat) |> as_tibble()
     results_expected <- tibble(
         subjid = c("1", "2"),
         group = c(1, 1),
@@ -535,7 +535,7 @@ test_that("get_pattern_groups", {
         group = c(1, 1, 2, 2, 3, 3),
         is_avail = c(1, 1, 1, 1, 1, 1)
     )
-    results_actual <- get_pattern_groups(dat) %>% as_tibble()
+    results_actual <- get_pattern_groups(dat) |> as_tibble()
     results_expected <- tibble(
         subjid = c("1", "2", "3"),
         group = c(1, 2, 3),
@@ -550,7 +550,7 @@ test_that("get_pattern_groups", {
         group = c(1, 1, 2, 2, 2, 2),
         is_avail = c(1, 1, 1, 1, 1, 1)
     )
-    results_actual <- get_pattern_groups(dat) %>% as_tibble()
+    results_actual <- get_pattern_groups(dat) |> as_tibble()
     results_expected <- tibble(
         subjid = c("1", "2", "3"),
         group = c(1, 2, 2),
@@ -565,7 +565,7 @@ test_that("get_pattern_groups", {
         group = c(1, 2, 2, 1, 2, 2),
         is_avail = c(1, 1, 1, 1, 0, 1)
     )
-    results_actual <- get_pattern_groups(dat) %>% as_tibble()
+    results_actual <- get_pattern_groups(dat) |> as_tibble()
     results_expected <- tibble(
         subjid = c("1", "2", "3"),
         group = c(1, 2, 2),
@@ -583,7 +583,7 @@ test_that("get_pattern_groups_unique", {
         pattern = c("11", "11", "11", "11"),
         pgroup = c(1, 1, 1, 1)
     )
-    results_actual <- get_pattern_groups_unique(dat) %>% as_tibble()
+    results_actual <- get_pattern_groups_unique(dat) |> as_tibble()
     results_expected <- tibble(
         pgroup = c(1),
         pattern = c("11"),
@@ -599,7 +599,7 @@ test_that("get_pattern_groups_unique", {
         pattern = c("11", "11", "11", "10"),
         pgroup = c(1, 1, 1, 2)
     )
-    results_actual <- get_pattern_groups_unique(dat) %>% as_tibble()
+    results_actual <- get_pattern_groups_unique(dat) |> as_tibble()
     results_expected <- tibble(
         pgroup = c(1, 2),
         pattern = c("11", "10"),
@@ -615,7 +615,7 @@ test_that("get_pattern_groups_unique", {
         pattern = c("11", "11", "11", "10"),
         pgroup = c(1, 1, 2, 3)
     )
-    results_actual <- get_pattern_groups_unique(dat) %>% as_tibble()
+    results_actual <- get_pattern_groups_unique(dat) |> as_tibble()
     results_expected <- tibble(
         pgroup = c(1, 2, 3),
         pattern = c("11", "11", "10"),
@@ -631,7 +631,7 @@ test_that("get_pattern_groups_unique", {
         pattern = c("00", "11", "11", "10"),
         pgroup = c(3, 1, 1, 2)
     )
-    results_actual <- get_pattern_groups_unique(dat) %>% as_tibble()
+    results_actual <- get_pattern_groups_unique(dat) |> as_tibble()
     results_expected <- tibble(
         pgroup = c(1, 2, 3),
         pattern = c("11", "10", "00"),
@@ -879,7 +879,7 @@ test_that("fit_mcmc can recover known values with same_cov = TRUE", {
 
     ### Random missingness patterns
     set.seed(3190)
-    dat2 <- dat %>%
+    dat2 <- dat |>
         mutate(outcome = if_else(rbinom(n(), 1, 0.3) == 1, NA_real_, outcome))
 
     fit <- fit_mcmc(
@@ -911,7 +911,7 @@ test_that("fit_mcmc can recover known values with same_cov = TRUE", {
 
     ### Missingness affecting specific groups
     set.seed(3190)
-    dat2 <- dat %>%
+    dat2 <- dat |>
         mutate(
             outcome = if_else(
                 rbinom(n(), 1, 0.5) == 1 &
@@ -1071,12 +1071,12 @@ test_that("fit_mcmc can recover known values with same_cov = FALSE", {
     sigma_b <- as_vcov(c(6, 9, 3), c(0.8, 0.2, 0.5))
 
     dat <- bind_rows(
-        get_mcmc_sim_dat(1200, mcoefs, sigma_a) %>%
-            dplyr::filter(group == "A") %>%
+        get_mcmc_sim_dat(1200, mcoefs, sigma_a) |>
+            dplyr::filter(group == "A") |>
             mutate(id = paste0(id, "A")),
 
-        get_mcmc_sim_dat(1200, mcoefs, sigma_b) %>%
-            dplyr::filter(group == "B") %>%
+        get_mcmc_sim_dat(1200, mcoefs, sigma_b) |>
+            dplyr::filter(group == "B") |>
             mutate(id = paste0(id, "B"))
     )
 
@@ -1126,7 +1126,7 @@ test_that("fit_mcmc can recover known values with same_cov = FALSE", {
 
     ### Random missingness patterns
     set.seed(4812)
-    dat2 <- dat %>%
+    dat2 <- dat |>
         mutate(outcome = if_else(rbinom(n(), 1, 0.2) == 1, NA_real_, outcome))
 
     fit <- fit_mcmc(

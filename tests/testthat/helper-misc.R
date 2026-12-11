@@ -64,21 +64,21 @@ get_sim_data <- function(n, sigma, trt = 4) {
         )
     )
 
-    dat <- mvtnorm::rmvnorm(n, sigma = sigma) %>%
-        set_col_names(paste0("visit_", 1:nv)) %>%
-        dplyr::as_tibble() %>%
-        dplyr::mutate(id = seq_len(dplyr::n())) %>%
-        tidyr::gather("visit", "outcome", -id) %>%
-        dplyr::mutate(visit = factor(.data$visit)) %>%
-        dplyr::arrange(id, .data$visit) %>%
-        dplyr::left_join(covars, by = "id") %>%
+    dat <- mvtnorm::rmvnorm(n, sigma = sigma) |>
+        set_col_names(paste0("visit_", 1:nv)) |>
+        dplyr::as_tibble() |>
+        dplyr::mutate(id = seq_len(dplyr::n())) |>
+        tidyr::gather("visit", "outcome", -id) |>
+        dplyr::mutate(visit = factor(.data$visit)) |>
+        dplyr::arrange(id, .data$visit) |>
+        dplyr::left_join(covars, by = "id") |>
         dplyr::mutate(
             outcome = .data$outcome +
                 5 +
                 3 * .data$age +
                 3 * f2n(.data$sex) +
                 trt * f2n(.data$group)
-        ) %>%
+        ) |>
         dplyr::mutate(id = as.factor(id))
 
     return(dat)
@@ -115,6 +115,30 @@ is_envvar_true <- function(var) {
         return(TRUE)
     }
     FALSE
+}
+
+# Remove all compiled Stan models from the in-session store
+# (see `compile_stan_model()`). Prefer `local_empty_stan_model_memory()` in
+# tests so the store is restored for later tests.
+clear_stan_model_memory <- function() {
+    rm(list = ls(stan_model_memory), envir = stan_model_memory)
+    invisible(NULL)
+}
+
+# Empty the in-session store of compiled Stan models for the calling test,
+# restoring the original contents afterwards so that later tests keep re-using
+# the already loaded models (see `compile_stan_model()`).
+local_empty_stan_model_memory <- function(env = parent.frame()) {
+    saved <- as.list(stan_model_memory)
+    clear_stan_model_memory()
+    withr::defer(
+        {
+            clear_stan_model_memory()
+            list2env(saved, envir = stan_model_memory)
+        },
+        envir = env
+    )
+    invisible(NULL)
 }
 
 is_core_test <- function() {

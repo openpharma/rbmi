@@ -334,7 +334,7 @@ test_that("transformation supports estimate-only results and retains df", {
 test_that("pval_percentile", {
     est <- c(0, rep(1, 3))
     pvals <- pval_percentile(est)
-    expected <- c("pval_greater" = 0.2, "pval_less" = 0.8)
+    expected <- c("pval_greater" = 0.2, "pval_less" = 1)
     expect_equal(pvals, expected)
 
     est <- rep(0, 4)
@@ -344,7 +344,7 @@ test_that("pval_percentile", {
 
     est <- c(0, rep(-1, 3))
     pvals <- pval_percentile(est)
-    expected <- c("pval_greater" = 0.8, "pval_less" = 0.2)
+    expected <- c("pval_greater" = 1, "pval_less" = 0.2)
     expect_equal(pvals, expected)
 
     est <- rep(1, 4)
@@ -356,6 +356,44 @@ test_that("pval_percentile", {
     pvals <- pval_percentile(est)
     expected <- c("pval_greater" = 1, "pval_less" = 0)
     expect_equal(pvals, expected)
+
+    # Multiple tied zeros: return the largest alpha with q_alpha = 0
+    # (and analogously for pval_less)
+    est <- c(-1, 0, 0, 0, 1)
+    pvals <- pval_percentile(est)
+    expected <- c("pval_greater" = 4 / 6, "pval_less" = 4 / 6)
+    expect_equal(pvals, expected)
+
+    est <- c(0, 0, 1, 1)
+    pvals <- pval_percentile(est)
+    expected <- c("pval_greater" = 2 / 5, "pval_less" = 1)
+    expect_equal(pvals, expected)
+
+    est <- c(-1, -1, 0, 0)
+    pvals <- pval_percentile(est)
+    expected <- c("pval_greater" = 1, "pval_less" = 2 / 5)
+
+    # Boundary side is 1, other side follows the ranks of the zeros
+    est <- c(0, 0, 0, 1, 2)
+    pvals <- pval_percentile(est)
+    expected <- c("pval_greater" = 0.5, "pval_less" = 1)
+    expect_equal(pvals, expected)
+
+    est <- c(-1, -1, 0, 0, 0)
+    pvals <- pval_percentile(est)
+    expected <- c("pval_greater" = 1, "pval_less" = 0.5)
+    expect_equal(pvals, expected)
+
+    # Heavily zero-tied symmetric draws must not yield a significant p-value
+    best <- c(0, -1, rep(0, 98), 1)
+    res_two <- pool_internal.bootstrap(
+        list(est = best),
+        conf.level = 0.95,
+        alternative = "two.sided",
+        type = "percentile"
+    )
+    expect_equal(res_two$ci, c(0, 0))
+    expect_equal(res_two$pvalue, 1)
 
     set.seed(101)
     est <- rnorm(10000)
@@ -735,7 +773,7 @@ test_that("pool BMLMI estimates", {
                 return(x)
             })
         }
-    ) %>%
+    ) |>
         unlist(recursive = FALSE)
 
     runanalysis <- function(x) {
@@ -1187,8 +1225,8 @@ test_that("condmean doesn't use first element in CI", {
 })
 
 test_that("mcse works as expected", {
-    dat <- simulate_test_data(100) %>%
-        as_tibble() %>%
+    dat <- simulate_test_data(100) |>
+        as_tibble() |>
         mutate(outcome = if_else(rbinom(n(), 1, 0.2) == 1, NA_real_, outcome))
 
     dat <- expand_locf(
@@ -1200,13 +1238,13 @@ test_that("mcse works as expected", {
         order = c("id", "visit")
     )
 
-    dat_ice <- dat %>%
-        arrange(id, visit) %>%
-        dplyr::filter(is.na(outcome)) %>%
-        group_by(id) %>%
-        slice(1) %>%
-        ungroup() %>%
-        select(id, visit) %>%
+    dat_ice <- dat |>
+        arrange(id, visit) |>
+        dplyr::filter(is.na(outcome)) |>
+        group_by(id) |>
+        slice(1) |>
+        ungroup() |>
+        select(id, visit) |>
         mutate(strategy = "JR")
 
     vars <- set_vars(

@@ -248,7 +248,7 @@ test_that("sort_by", {
     expect_equal(x, sort_by(x))
     expect_equal(x, sort_by(x, "z"))
 
-    x2 <- x %>% sample_frac(1)
+    x2 <- x |> sample_frac(1)
 
     expect_equal(x, sort_by(x2, "z"))
     expect_equal(x, sort_by(x2, c("x", "y")))
