@@ -2,9 +2,6 @@
 
 S3method(as.data.frame,mcse)
 S3method(as.data.frame,pool)
-S3method(collapse_values,default)
-S3method(collapse_values,factor)
-S3method(collapse_values,numeric)
 S3method(draws,approxbayes)
 S3method(draws,bayes)
 S3method(draws,bmlmi)
@@ -104,13 +101,11 @@ importFrom(assertthat,
 importFrom(lifecycle,deprecated)
 importFrom(mmrm,VarCorr)
 importFrom(stats,
-  aggregate,
   as.formula,
   binomial,
   coef,
   df.residual,
   lm,
-  model.frame,
   model.matrix,
   plogis,
   pnorm,
@@ -119,13 +114,11 @@ importFrom(stats,
   qt,
   quantile,
   rbinom,
-  reformulate,
   rnorm,
   sd,
   setNames,
   terms,
   uniroot,
-  update,
   var,
   vcov
 )

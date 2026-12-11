@@ -945,49 +945,40 @@ test_that("ancova_linear_contrast fails loudly on invalid arguments", {
 })
 
 
-test_that("ancova_contrast_design builds complete reference rows", {
+test_that("ancova_contrast_design builds rbmiGroup coding rows", {
+    set.seed(948)
     dat <- data.frame(
-        out = seq_len(8),
-        rbmiGroup = factor(rep(c("L1", "L2"), each = 4)),
-        sex = factor(rep(c("Female", "Male"), 4)),
-        age = c(NA, 20, 30, 40, 50, 60, 70, 80)
-    )
-    expected_data <- data.frame(
-        rbmiGroup = factor(c("L1", "L2"), levels = c("L1", "L2")),
-        sex = factor(c("Female", "Female"), levels = c("Female", "Male")),
-        age = c(50, 50)
+        out = rnorm(12),
+        rbmiGroup = factor(rep(c("L1", "L2", "L3"), each = 4)),
+        sex = factor(rep(c("Female", "Male"), 6)),
+        region = rep(1:3, 4),
+        age = c(NA, seq(20, 120, length.out = 11))
     )
 
-    mod_treatment <- lm(out ~ rbmiGroup * sex + I(age^2), data = dat)
-    design_treatment <- ancova_contrast_design(mod_treatment, dat, "out")
-    expected_treatment <- model.matrix(
-        delete.response(terms(mod_treatment)),
-        expected_data,
-        contrasts.arg = mod_treatment$contrasts,
-        xlev = mod_treatment$xlevels
-    )
-
-    expect_equal(design_treatment, expected_treatment)
-    expect_equal(unname(design_treatment[, "I(age^2)"]), c(2500, 2500))
+    mod_treatment <- lm(out ~ rbmiGroup + sex + factor(region) + I(age^2), data = dat)
+    design_treatment <- ancova_contrast_design(mod_treatment)
     expect_equal(
-        unname(design_treatment[, "rbmiGroupL2:sexMale"]),
-        c(0, 0)
+        design_treatment,
+        matrix(
+            c(0, 1, 0, 0, 0, 1),
+            nrow = 3,
+            dimnames = list(c("1", "2", "3"), c("rbmiGroupL2", "rbmiGroupL3"))
+        ),
+        ignore_attr = c("assign", "contrasts")
     )
 
-    contrasts(dat$rbmiGroup) <- contr.sum(2)
-    contrasts(dat$sex) <- contr.sum(2)
-    mod_sum <- lm(out ~ rbmiGroup * sex + I(age^2), data = dat)
-    design_sum <- ancova_contrast_design(mod_sum, dat, "out")
-    expected_sum <- model.matrix(
-        delete.response(terms(mod_sum)),
-        expected_data,
-        contrasts.arg = mod_sum$contrasts,
-        xlev = mod_sum$xlevels
-    )
+    contrasts(dat$rbmiGroup) <- contr.sum(3)
+    mod_sum <- lm(out ~ rbmiGroup + sex + I(age^2), data = dat)
+    design_sum <- ancova_contrast_design(mod_sum)
+    expect_equal(colnames(design_sum), c("rbmiGroup1", "rbmiGroup2"))
+    expect_equal(unname(design_sum), unname(contr.sum(3)), ignore_attr = c("assign", "contrasts"))
+    expect_true(all(colnames(design_sum) %in% names(coef(mod_sum))))
 
-    expect_equal(design_sum, expected_sum)
-    expect_equal(unname(design_sum[, "I(age^2)"]), c(2500, 2500))
-    expect_equal(unname(design_sum[, "rbmiGroup1:sex1"]), c(1, -1))
+    mod_int <- lm(out ~ rbmiGroup * sex, data = dat)
+    expect_error(ancova_contrast_design(mod_int), regexp = "main effect")
+
+    mod_int2 <- lm(out ~ rbmiGroup + rbmiGroup:age, data = dat)
+    expect_error(ancova_contrast_design(mod_int2), regexp = "main effect")
 })
 
 
