@@ -200,6 +200,14 @@ test_that("count Stan model is reused from the model cache", {
     expect_identical(expect_silent(get_stan_model_count()), first_model)
     expect_equal(file.info(rds_file)$mtime, rds_mtime)
 
+    # An in-memory hit must not create `.Random.seed` (as NULL) when it did
+    # not exist beforehand
+    withr::local_preserve_seed()
+    rm(".Random.seed", envir = globalenv())
+    get_stan_model_count()
+    expect_false(exists(".Random.seed", envir = globalenv(), inherits = FALSE))
+    expect_silent(stats::runif(1))
+
     # Drop every reference to the first model (including the in-session copy)
     # so rstan can unload its DSO and safely restore the serialized model on
     # the next call.

@@ -996,20 +996,18 @@ compile_stan_model <- function(model_string, model_name) {
     # non-reproducibility as compiling is conditional on whether a cached model
     # is available. Restore the state so both paths behave identically.
     # See https://github.com/openpharma/rbmi/issues/469
+    seed_existed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
     current_seed_state <- globalenv()$.Random.seed
     on.exit({
-        if (
-            is.null(current_seed_state) &&
-                exists(".Random.seed", envir = globalenv())
-        ) {
-            rm(".Random.seed", envir = globalenv(), inherits = FALSE)
-        } else {
+        if (seed_existed) {
             assign(
                 ".Random.seed",
                 value = current_seed_state,
                 envir = globalenv(),
                 inherits = FALSE
             )
+        } else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
+            rm(".Random.seed", envir = globalenv(), inherits = FALSE)
         }
     })
 
