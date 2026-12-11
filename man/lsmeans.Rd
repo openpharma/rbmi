@@ -7,7 +7,8 @@
 lsmeans(
   model,
   ...,
-  .weights = c("counterfactual", "equal", "proportional_em", "proportional")
+  .weights = c("counterfactual", "equal", "proportional_em", "proportional"),
+  .data = NULL
 )
 }
 \arguments{
@@ -21,6 +22,10 @@ of the variable within the dataset.}
 \code{"proportional_em"} or \code{"proportional"}.
 Specifies the weighting strategy to be used when calculating the lsmeans.
 See the weighting section for more details.}
+
+\item{.data}{Optional data.frame containing the raw (untransformed) variables
+used to fit \code{model}. Required when the model formula contains transformed
+covariates (e.g. \code{log(age)} or \code{factor(region)}). Defaults to \code{model$model}.}
 }
 \description{
 Estimates the least square means from a linear model. The exact implementation
@@ -76,6 +81,25 @@ In comparison to \code{emmeans} this approach is equivalent to:
 
 Note that this is not to be confused with \code{weights = "proportional"} which is an alias
 for \code{weights = "counterfactual"}.
+}
+
+\subsection{Variables used as both continuous and categorical}{
+
+For \code{weights = "equal"} and \code{weights = "proportional_em"}, a numeric variable that
+enters the model both directly and via a categorical transformation (e.g.
+\code{age + cut(age, ...)}) does not have a well-defined reference value, so an error is
+thrown. Note that this differs from \code{emmeans}, which instead treats every unique
+observed value of such a variable as a separate level. In this case either create
+the derived variable in the data before fitting the model or use
+\code{weights = "counterfactual"}.
+
+A numeric variable that is only used inside a categorical transformation
+(e.g. \code{age} in \code{cut(age, 3)}) is treated as categorical: the reference grid
+contains each of its distinct observed values. With \code{weights = "equal"}, each
+distinct value therefore gets the same weight, rather than each category of
+\code{cut()}. This matches \code{emmeans(..., nesting = NULL)}; plain \code{emmeans()} can
+give different results here because it also assumes that such a variable is
+nested within the other factors.
 }
 }
 

@@ -5,9 +5,6 @@
 
 devtools::install(dependencies = FALSE)
 
-options("rbmi.enable_cache" = FALSE)
-
-
 rmarkdown::render(
     input = "./vignettes/quickstart.Rmd",
     output_dir = "./vignettes/",
@@ -18,6 +15,18 @@ rmarkdown::render(
     input = "./vignettes/stat_specs.Rmd",
     output_dir = "./vignettes/",
     output_file = "stat_specs.html"
+)
+
+rmarkdown::render(
+    input = "./vignettes/count.Rmd",
+    output_dir = "./vignettes/",
+    output_file = "count.html"
+)
+
+rmarkdown::render(
+    input = "./vignettes/stat_specs_counts.Rmd",
+    output_dir = "./vignettes/",
+    output_file = "stat_specs_counts.html"
 )
 
 rmarkdown::render(

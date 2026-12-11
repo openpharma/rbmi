@@ -28,7 +28,7 @@ knitr::opts_chunk$set(
 
 # Introduction
 
-The purpose of this vignette is to provide a 15 minute quickstart guide to the core functions of the `rbmi` package.
+The purpose of this vignette is to provide a 15 minute quickstart guide to the core functions of the `rbmi` package. Note that the examples will focus on continuous outcomes; for modeling count outcomes please refer to the [separate vignette](count.html).
 
 The `rbmi` package consists of 4 core functions (plus several helper functions) which are typically called in sequence:
 
@@ -36,7 +36,6 @@ The `rbmi` package consists of 4 core functions (plus several helper functions) 
 - `impute()` - creates multiple imputed datasets
 - `analyse()` - analyses each of the multiple imputed datasets
 - `pool()` - combines the analysis results across imputed datasets into a single statistic
-
 
 This example in this vignette makes use of Bayesian multiple imputation; this functionality
 requires the installation of the suggested package [`rstan`](https://CRAN.R-project.org/package=rstan).
@@ -148,6 +147,17 @@ Note the use of `set_vars()` which specifies the names of the key variables
 within the dataset and the imputation model. Additionally, note that whilst `vars$group` and `vars$visit`
 are added as terms to the imputation model by default, their interaction is not,
 thus the inclusion of `group * visit` in the list of covariates. 
+
+**Reproducibility:** For Bayesian multiple imputation we strongly recommend
+explicitly setting the Stan seed via `control_bayes(seed = ...)` as shown above,
+in addition to calling `set.seed()` immediately before `draws()`.
+If no `seed` is provided, `control_bayes()` generates one by sampling from R's
+random number generator at the point `method_bayes()` is evaluated. Due to R's lazy
+evaluation, this means that seemingly equivalent code such as
+`set.seed(987); draws(..., method = method_bayes())` and
+`method <- method_bayes(); set.seed(987); draws(..., method = method)`
+will give different results. Setting the seed explicitly avoids this pitfall.
+See `?control_bayes` for further details.
 
 Available imputation methods include:
 

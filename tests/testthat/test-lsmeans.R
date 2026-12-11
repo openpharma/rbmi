@@ -306,3 +306,226 @@ test_that("lsmeans correctly handles case when only using 1 categorical (#412)",
     )
     expect_equal(actual, expected)
 })
+
+
+test_that("lsmeans applies fixes to variables used inside transformations", {
+    set.seed(3810)
+    n <- 200
+    dat <- data.frame(
+        age = runif(n, 20, 80),
+        region = sample(1:4, n, replace = TRUE),
+        grp = factor(sample(c("A", "B"), n, replace = TRUE))
+    )
+    dat$out <- 0.5 * log(dat$age) + 0.3 * dat$region + (dat$grp == "B") + rnorm(n)
+
+    counterfactual_mean <- function(mod, ...) {
+        dat2 <- dat
+        fix <- list(...)
+        for (var in names(fix)) {
+            if (is.factor(dat2[[var]])) {
+                dat2[[var]] <- factor(fix[[var]], levels = levels(dat2[[var]]))
+            } else {
+                dat2[[var]] <- fix[[var]]
+            }
+        }
+        mean(predict(mod, newdata = dat2))
+    }
+
+    mod <- lm(out ~ log(age) + factor(region) + grp, data = dat)
+
+    # Counterfactual: fixes of raw variables must flow through the transformation
+    expect_equal(
+        lsmeans(mod, grp = "A", age = 50, .data = dat)$est,
+        counterfactual_mean(mod, grp = "A", age = 50)
+    )
+    expect_equal(
+        lsmeans(mod, grp = "A", region = 3, .data = dat)$est,
+        counterfactual_mean(mod, grp = "A", region = 3)
+    )
+    expect_equal(
+        lsmeans(mod, grp = "A", age = 50, region = 3, .data = dat)$est,
+        counterfactual_mean(mod, grp = "A", age = 50, region = 3)
+    )
+
+    # Without `.data` the raw variables are unavailable so an error must be thrown
+    # rather than silently ignoring the fix
+    expect_error(lsmeans(mod, grp = "A", age = 50), regexp = "`.data`")
+    expect_error(lsmeans(mod, grp = "A", region = 3), regexp = "`.data`")
+    expect_error(lsmeans(mod, grp = "A", age = 50, region = 3), regexp = "`.data`")
+
+    # Treatment variable itself wrapped in a transformation
+    mod2 <- lm(out ~ age + factor(grp), data = dat)
+    expect_equal(
+        lsmeans(mod2, grp = "B", .data = dat)$est,
+        counterfactual_mean(mod2, grp = "B")
+    )
+
+    # Equal / proportional_em: compare against emmeans
+    for (wgt in c("equal", "proportional_em")) {
+        em <- as.data.frame(emmeans::emmeans(
+            mod,
+            "grp",
+            weights = sub("_em$", "", wgt),
+            at = list(age = 50, region = 3)
+        ))
+        actual <- lsmeans(mod, grp = "A", age = 50, region = 3, .weights = wgt, .data = dat)
+        expect_equal(actual$est, em$emmean[em$grp == "A"])
+        expect_equal(actual$se, em$SE[em$grp == "A"])
+    }
+})
+
+
+# For transformed covariates the lsmeans should match emmeans: numeric covariates
+# are set to the mean of the raw variable before being transformed (e.g.
+# `log(mean(age))`) and numeric variables wrapped in `factor()` are treated as factors.
+fit_tc_model <- function(dat, covariates) {
+    lm(
+        as.formula(paste("y ~", paste(c(covariates, "grp"), collapse = " + "))),
+        data = dat
+    )
+}
+
+expect_lsm_matches_emmeans <- function(dat, covariates, weights) {
+    mod <- fit_tc_model(dat, covariates)
+    em <- as.data.frame(
+        switch(
+            weights,
+            counterfactual = emmeans::emmeans(mod, "grp", counterfactual = "grp"),
+            equal = emmeans::emmeans(mod, "grp", weights = "equal"),
+            proportional_em = emmeans::emmeans(mod, "grp", weights = "proportional")
+        )
+    )
+    for (lvl in c("A", "B")) {
+        lsm <- lsmeans(mod, grp = lvl, .weights = weights, .data = dat)
+        expect_equal(lsm$est, em$emmean[em$grp == lvl])
+        expect_equal(lsm$se, em$SE[em$grp == lvl])
+    }
+}
+
+lsm_covariate_cases <- list(
+    "age + sex" = c("age", "sex"),
+    "log(age)" = "log(age)",
+    "I(age^2)" = "I(age^2)",
+    "poly(age, 2)" = "poly(age, 2)",
+    "scale(age)" = "scale(age)",
+    "factor(region)" = "factor(region)",
+    "age + factor(region)" = c("age", "factor(region)"),
+    "interaction(region, sex)" = "interaction(region, sex)",
+    "log(age) + factor(region) + sex" = c("log(age)", "factor(region)", "sex"),
+    "age + I(age > 50)" = c("age", "I(age > 50)")
+)
+
+for (case in names(lsm_covariate_cases)) {
+    for (weights in c("counterfactual", "equal", "proportional_em")) {
+        local({
+            covariates <- lsm_covariate_cases[[case]]
+            w <- weights
+            test_that(sprintf("lsmeans with %s and weights = '%s' matches emmeans", case, w), {
+                expect_lsm_matches_emmeans(make_tc_data(), covariates, w)
+            })
+        })
+    }
+}
+
+
+test_that("lsmeans errors for grid weights if a variable is both continuous and categorical", {
+    dat <- make_tc_data()
+    for (covariates in list(
+        c("age", "cut(age, c(-Inf, 50, Inf))"),
+        c("age", "factor(age > 50)")
+    )) {
+        mod <- fit_tc_model(dat, covariates)
+        for (w in c("equal", "proportional_em")) {
+            expect_error(
+                lsmeans(mod, grp = "A", .weights = w, .data = dat),
+                regexp = "`age` is used both as a continuous and a categorical"
+            )
+        }
+        lsm_a <- lsmeans(mod, grp = "A", .data = dat)
+        lsm_b <- lsmeans(mod, grp = "B", .data = dat)
+        expect_equal(lsm_b$est - lsm_a$est, unname(coef(mod)["grpB"]))
+    }
+})
+
+
+test_that("lsmeans errors for rank-deficient models", {
+    dat <- make_tc_data()
+    mod <- fit_tc_model(dat, c("region", "factor(region)"))
+    expect_error(
+        lsmeans(mod, grp = "A", .data = dat),
+        regexp = "rank-deficient"
+    )
+    for (w in c("equal", "proportional_em")) {
+        expect_error(
+            lsmeans(mod, grp = "A", .weights = w, .data = dat),
+            regexp = "`region` is used both as a continuous and a categorical"
+        )
+    }
+})
+
+
+test_that("lsmeans are invariant to the scale of a covariate", {
+    set.seed(5)
+    n <- 200
+    dat <- data.frame(
+        grp = factor(sample(c("A", "B"), n, replace = TRUE)),
+        insulin = rnorm(n, 60, 15)
+    )
+    dat$out <- 1 + (dat$grp == "B") + 0.02 * dat$insulin + rnorm(n)
+    # Same covariate expressed in a much smaller unit (e.g. pmol/L -> mol/L)
+    dat$insulin_si <- dat$insulin * 1e-12
+
+    mod <- lm(out ~ insulin + grp, data = dat)
+    mod_si <- lm(out ~ insulin_si + grp, data = dat)
+
+    for (w in c("counterfactual", "equal", "proportional_em")) {
+        for (lvl in c("A", "B")) {
+            expect_equal(
+                lsmeans(mod_si, grp = lvl, .weights = w),
+                lsmeans(mod, grp = lvl, .weights = w)
+            )
+        }
+    }
+})
+
+
+test_that("lsmeans support sum and user-defined contrasts on covariates", {
+    dat <- make_tc_data()
+    contrasts(dat$sex) <- contr.sum(2)
+    dat$country <- factor(dat$country, levels = c("DE", "UK", "US"))
+    # DE = (0, 0), UK = (1, 0), US = (1, 1): coefficients are the
+    # adjusted differences UK - DE and US - UK, respectively.
+    contrasts(dat$country) <- matrix(
+        c(0, 0,
+          1, 0,
+          1, 1),
+        nrow = 3,
+        byrow = TRUE,
+        dimnames = list(levels(dat$country), c("UK_vs_DE", "US_vs_UK"))
+    )
+
+    for (covariate in c("sex", "country")) {
+        for (w in c("counterfactual", "equal", "proportional_em")) {
+            expect_no_warning(expect_lsm_matches_emmeans(dat, c("age", covariate), w))
+        }
+    }
+})
+
+
+test_that("lsmeans for cut() of a covariate average over its distinct values", {
+    dat <- make_tc_data()
+    mod <- fit_tc_model(dat, c("cut(age, 3)", "sex"))
+    for (w in c("equal", "proportional_em")) {
+        em <- as.data.frame(suppressMessages(emmeans::emmeans(
+            mod,
+            "grp",
+            weights = sub("_em$", "", w),
+            nesting = NULL
+        )))
+        for (lvl in c("A", "B")) {
+            lsm <- lsmeans(mod, grp = lvl, .weights = w, .data = dat)
+            expect_equal(lsm$est, em$emmean[em$grp == lvl])
+            expect_equal(lsm$se, em$SE[em$grp == lvl])
+        }
+    }
+})

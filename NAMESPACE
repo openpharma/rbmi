@@ -2,14 +2,12 @@
 
 S3method(as.data.frame,mcse)
 S3method(as.data.frame,pool)
-S3method(collapse_values,default)
-S3method(collapse_values,factor)
-S3method(collapse_values,numeric)
 S3method(draws,approxbayes)
 S3method(draws,bayes)
 S3method(draws,bmlmi)
 S3method(draws,condmean)
 S3method(impute,condmean)
+S3method(impute,draws_count)
 S3method(impute,random)
 S3method(pool_internal,bmlmi)
 S3method(pool_internal,bootstrap)
@@ -17,7 +15,9 @@ S3method(pool_internal,jackknife)
 S3method(pool_internal,rubin)
 S3method(print,analysis)
 S3method(print,draws)
+S3method(print,draws_count)
 S3method(print,imputation)
+S3method(print,imputation_count)
 S3method(print,imputation_df)
 S3method(print,imputation_list_df)
 S3method(print,imputation_list_single)
@@ -40,8 +40,10 @@ S3method(validate,references)
 S3method(validate,rubin)
 S3method(validate,sample_list)
 S3method(validate,sample_single)
+S3method(validate,sample_single_count)
 S3method(validate,simul_pars)
-S3method(validate,stan_data)
+S3method(validate,stan_data_continuous)
+S3method(validate,stan_data_count)
 export(Stack)
 export(add_class)
 export(analyse)
@@ -49,6 +51,7 @@ export(ancova)
 export(as_class)
 export(as_vcov)
 export(control_bayes)
+export(count_strategy)
 export(delta_template)
 export(draws)
 export(expand)
@@ -56,6 +59,7 @@ export(expand_locf)
 export(extract_imputed_dfs)
 export(fill_locf)
 export(getStrategies)
+export(get_count_strategies)
 export(get_example_data)
 export(has_class)
 export(impute)
@@ -70,16 +74,20 @@ export(method_approxbayes)
 export(method_bayes)
 export(method_bmlmi)
 export(method_condmean)
+export(neg_bin_regression)
 export(pool)
 export(pool_internal)
 export(set_simul_pars)
 export(set_vars)
+export(simulate_count_data)
 export(simulate_data)
+export(split_time)
 export(strategy_CIR)
 export(strategy_CR)
 export(strategy_JR)
 export(strategy_LMCF)
 export(strategy_MAR)
+export(use_transform)
 export(validate)
 export(validate_analyse_pars)
 import(R6)
@@ -93,13 +101,11 @@ importFrom(assertthat,
 importFrom(lifecycle,deprecated)
 importFrom(mmrm,VarCorr)
 importFrom(stats,
-  aggregate,
   as.formula,
   binomial,
   coef,
   df.residual,
   lm,
-  model.frame,
   model.matrix,
   plogis,
   pnorm,
@@ -108,13 +114,11 @@ importFrom(stats,
   qt,
   quantile,
   rbinom,
-  reformulate,
   rnorm,
   sd,
   setNames,
   terms,
   uniroot,
-  update,
   var,
   vcov
 )

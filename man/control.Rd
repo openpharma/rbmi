@@ -9,7 +9,7 @@ control_bayes(
   warmup = 200,
   thin = 50,
   chains = 1,
-  init = ifelse(chains > 1, "random", "mmrm"),
+  init = "auto",
   seed = sample.int(.Machine$integer.max, 1),
   ...
 )
@@ -21,7 +21,7 @@ control_bayes(
 
 \item{chains}{a numeric, the number of chains to run in parallel.}
 
-\item{init}{a character string, the method used to initialise the MCMC sampler, see the details.}
+\item{init}{Initialisation policy or Stan initial values; see the details.}
 
 \item{seed}{a numeric, the seed used to initialise the MCMC sampler.}
 
@@ -38,13 +38,28 @@ These functions control lower level computational details of the imputation meth
 \details{
 Currently only the Bayesian imputation via \code{\link[=method_bayes]{method_bayes()}} uses a control function:
 \itemize{
-\item The \code{init} argument can be set to \code{"random"} to randomly initialise the sampler with \code{rstan}
-default values or to \code{"mmrm"} to initialise the sampler with the REML estimates
-of the MMRM. With more than one chain, \code{"mmrm"} starts all chains at the same values,
-which makes convergence diagnostics such as R-hat less reliable, so a warning is given.
+\item The default \code{init = "auto"} uses MMRM estimates for continuous outcomes with one chain,
+and random initialisation otherwise. (With more than one chain, \code{"mmrm"} starts
+all chains at the same values, which makes convergence diagnostics such as R-hat
+less reliable, so a warning is given.) Explicit \code{"mmrm"} initialisation
+is only supported for continuous outcomes. Other \code{init} values are passed
+unchanged to \code{\link[rstan:sampling]{rstan::sampling()}}: \code{"random"},
+\code{0} or \code{"0"} (zero on Stan's unconstrained scale), a list of named lists
+(one per chain), or a function returning a named list, optionally accepting
+\code{chain_id}. Omitted parameters use Stan's random initialisation.
+Custom lists and functions must use the internal Stan parameterisation and
+constrained parameter scales. For counts, \code{beta} follows the internally scaled
+design matrix column order, and \code{phi} has one value per dispersion group
+(one when \code{same_cov = TRUE}), strictly greater than \code{.Machine$double.eps}.
+For continuous outcomes, initial values use \code{theta} and covariance-specific
+parameters. Note that these are not coefficients on the original data scale.
 \item The \code{seed} argument is used to set the seed for the MCMC sampler. By default, a random seed
-is generated, such that outside invocation of the \code{set.seed()} call can effectively set the
-seed.
+is generated from R's random number generator, such that outside invocation of the \code{set.seed()}
+call can effectively set the seed. Note that this means that calling \code{control_bayes()} (or
+\code{method_bayes()}, which calls \code{control_bayes()} by default) without an explicit \code{seed} advances
+R's random number stream. Due to R's lazy evaluation this may happen at a different point than
+expected, e.g. \code{draws(..., method = method_bayes())} only generates the Stan seed once
+\code{draws()} has started. See the note below for how to ensure reproducibility.
 \item The samples are split across the chains, such that each chain produces \code{n_samples / chains}
 (rounded up) samples. The total number of samples that will be returned across all chains is \code{n_samples}
 as specified in \code{\link[=method_bayes]{method_bayes()}}.
@@ -55,9 +70,24 @@ here, instead use the \code{quiet} argument directly in \code{\link[=draws]{draw
 }
 }
 \note{
-For full reproducibility of the imputation results, it is required to use a \code{set.seed()} call
-before defining the \code{control} list, and calling the \code{draws()} function. It is not sufficient to
-merely set the \code{seed} argument in the \code{control} list.
+For full reproducibility of the imputation results, it is recommended to both:
+\enumerate{
+\item explicitly set the \code{seed} argument in \code{control_bayes()}, and
+\item use a \code{set.seed()} call immediately before calling the \code{draws()} function.
+}
+
+It is not sufficient to merely set the \code{seed} argument in the \code{control} list, as other
+parts of \code{\link[=draws]{draws()}} and the downstream \code{\link[=impute]{impute()}} step may also rely on R's random number generator.
+Conversely, relying on \code{set.seed()} alone without an explicit \code{seed} can be surprising: the
+following calls all produce different results because the default Stan seed is drawn at
+different points of R's random number stream:
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{set.seed(101); method <- method_bayes(); draws(..., method = method)
+set.seed(101); method <- method_bayes(); set.seed(101); draws(..., method = method)
+set.seed(101); draws(..., method = method_bayes())
+}\if{html}{\out{</div>}}
+
+Setting an explicit \code{seed} in \code{control_bayes()} avoids this ambiguity.
 }
 \examples{
 # Default control settings

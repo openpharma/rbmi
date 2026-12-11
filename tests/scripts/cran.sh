@@ -1,19 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Run from the project root regardless of where the script is called from
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+source tests/scripts/_common.sh
+
 unset RBMI_CACHE_DIR
 export RBMI_TEST_EXTENDED=FALSE
 export RBMI_TEST_CORE=FALSE
 
-echo "
-Debug:
--------
-PWD                  = $(pwd)
-RBMI_TEST_CORE       = ${RBMI_TEST_CORE}
-RBMI_TEST_EXTENDED   = ${RBMI_TEST_EXTENDED}
-CI                   = ${CI:-}
-
-"
+print_debug
 
 PKGDIR="$(pwd)"
 temp_dir="$(mktemp -d)"
