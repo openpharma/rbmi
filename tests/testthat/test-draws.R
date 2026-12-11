@@ -9,25 +9,25 @@ get_data <- function(n) {
 
     set.seed(1518)
 
-    dat <- get_sim_data(n, sigma, trt = 8) %>%
-        mutate(is_miss = rbinom(n(), 1, 0.5)) %>%
+    dat <- get_sim_data(n, sigma, trt = 8) |>
+        mutate(is_miss = rbinom(n(), 1, 0.5)) |>
         mutate(
             outcome = if_else(
                 is_miss == 1 & visit == "visit_3",
                 NA_real_,
                 outcome
             )
-        ) %>%
-        select(-is_miss) %>%
+        ) |>
+        select(-is_miss) |>
         mutate(group = factor(group, labels = c("Placebo", "TRT")))
 
-    dat_ice <- dat %>%
-        group_by(id) %>%
-        arrange(id, visit) %>%
-        dplyr::filter(is.na(outcome)) %>%
-        slice(1) %>%
-        ungroup() %>%
-        select(id, visit) %>%
+    dat_ice <- dat |>
+        group_by(id) |>
+        arrange(id, visit) |>
+        dplyr::filter(is.na(outcome)) |>
+        slice(1) |>
+        ungroup() |>
+        select(id, visit) |>
         mutate(strategy = "JR")
 
     vars <- set_vars(
@@ -220,7 +220,7 @@ test_that("mnar data is removed as expected", {
 
     mnar_ids <- sample(unique(dat$id), size = 4)
 
-    dat2 <- dat %>%
+    dat2 <- dat |>
         mutate(
             outcome = if_else(
                 id %in% mnar_ids & visit %in% c("visit_2", "visit_3"),
@@ -258,7 +258,7 @@ test_that("NULL data_ice works uses MAR by default", {
     set.seed(314)
     dat <- simulate_test_data(n = 100)
 
-    dat2 <- dat %>%
+    dat2 <- dat |>
         mutate(outcome = if_else(rbinom(n(), 1, 0.2) == 0, outcome, NA_real_))
 
     dobj <- draws(
@@ -292,24 +292,24 @@ test_that("Failure is handled properly", {
         )
     )
 
-    dat <- get_sim_data(bign, sigma, trt = 8) %>%
-        mutate(is_miss = rbinom(n(), 1, 0.5)) %>%
+    dat <- get_sim_data(bign, sigma, trt = 8) |>
+        mutate(is_miss = rbinom(n(), 1, 0.5)) |>
         mutate(
             outcome = if_else(
                 is_miss == 1 & visit == "visit_3",
                 NA_real_,
                 outcome
             )
-        ) %>%
+        ) |>
         select(-is_miss)
 
-    dat_ice <- dat %>%
-        group_by(id) %>%
-        arrange(id, visit) %>%
-        dplyr::filter(is.na(outcome)) %>%
-        slice(1) %>%
-        ungroup() %>%
-        select(id, visit) %>%
+    dat_ice <- dat |>
+        group_by(id) |>
+        arrange(id, visit) |>
+        dplyr::filter(is.na(outcome)) |>
+        slice(1) |>
+        ungroup() |>
+        select(id, visit) |>
         mutate(strategy = "JR")
 
     vars <- set_vars(
@@ -488,24 +488,24 @@ test_that("draws is calling get_mmrm_sample properly", {
         )
     )
 
-    dat <- get_sim_data(bign, sigma, trt = 8) %>%
-        mutate(is_miss = rbinom(n(), 1, 0.5)) %>%
+    dat <- get_sim_data(bign, sigma, trt = 8) |>
+        mutate(is_miss = rbinom(n(), 1, 0.5)) |>
         mutate(
             outcome = if_else(
                 is_miss == 1 & visit == "visit_3",
                 NA_real_,
                 outcome
             )
-        ) %>%
+        ) |>
         select(-is_miss)
 
-    dat_ice <- dat %>%
-        group_by(id) %>%
-        arrange(id, visit) %>%
-        dplyr::filter(is.na(outcome)) %>%
-        slice(1) %>%
-        ungroup() %>%
-        select(id, visit) %>%
+    dat_ice <- dat |>
+        group_by(id) |>
+        arrange(id, visit) |>
+        dplyr::filter(is.na(outcome)) |>
+        slice(1) |>
+        ungroup() |>
+        select(id, visit) |>
         mutate(strategy = "JR")
 
     vars <- set_vars(
@@ -596,24 +596,24 @@ test_that("draws.bmlmi works as expected", {
         )
     )
 
-    dat <- get_sim_data(bign, sigma, trt = 8) %>%
-        mutate(is_miss = rbinom(n(), 1, 0.5)) %>%
+    dat <- get_sim_data(bign, sigma, trt = 8) |>
+        mutate(is_miss = rbinom(n(), 1, 0.5)) |>
         mutate(
             outcome = if_else(
                 is_miss == 1 & visit == "visit_3",
                 NA_real_,
                 outcome
             )
-        ) %>%
+        ) |>
         select(-is_miss)
 
-    dat_ice <- dat %>%
-        group_by(id) %>%
-        arrange(id, visit) %>%
-        dplyr::filter(is.na(outcome)) %>%
-        slice(1) %>%
-        ungroup() %>%
-        select(id, visit) %>%
+    dat_ice <- dat |>
+        group_by(id) |>
+        arrange(id, visit) |>
+        dplyr::filter(is.na(outcome)) |>
+        slice(1) |>
+        ungroup() |>
+        select(id, visit) |>
         mutate(strategy = "JR")
 
     vars <- set_vars(
@@ -679,24 +679,24 @@ test_that("quiet suppress progress messages", {
         )
     )
 
-    dat <- get_sim_data(bign, sigma, trt = 8) %>%
-        mutate(is_miss = rbinom(n(), 1, 0.5)) %>%
+    dat <- get_sim_data(bign, sigma, trt = 8) |>
+        mutate(is_miss = rbinom(n(), 1, 0.5)) |>
         mutate(
             outcome = if_else(
                 is_miss == 1 & visit == "visit_3",
                 NA_real_,
                 outcome
             )
-        ) %>%
+        ) |>
         select(-is_miss)
 
-    dat_ice <- dat %>%
-        group_by(id) %>%
-        arrange(id, visit) %>%
-        dplyr::filter(is.na(outcome)) %>%
-        slice(1) %>%
-        ungroup() %>%
-        select(id, visit) %>%
+    dat_ice <- dat |>
+        group_by(id) |>
+        arrange(id, visit) |>
+        dplyr::filter(is.na(outcome)) |>
+        slice(1) |>
+        ungroup() |>
+        select(id, visit) |>
         mutate(strategy = "JR")
 
     vars <- set_vars(

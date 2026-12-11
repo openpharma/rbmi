@@ -94,13 +94,13 @@ and that 150 multiple imputed datasets using Bayesian posterior draws from the i
 ```{r}
 # create data_ice and set the imputation strategy to JR for
 # each patient with at least one missing observation
-dat_ice <- dat %>% 
-    arrange(PATIENT, VISIT) %>% 
-    filter(is.na(CHANGE)) %>% 
-    group_by(PATIENT) %>% 
-    slice(1) %>%
-    ungroup() %>% 
-    select(PATIENT, VISIT) %>% 
+dat_ice <- dat |>
+    arrange(PATIENT, VISIT) |>
+    filter(is.na(CHANGE)) |>
+    group_by(PATIENT) |>
+    slice(1) |>
+    ungroup() |>
+    select(PATIENT, VISIT) |>
     mutate(strategy = "JR")
 
 # In this dataset, subject 3618 has an intermittent missing values which does not correspond
@@ -302,11 +302,11 @@ which were missing in the original dataset) in the drug arm. That could then be 
 
 ```{r}
 # For reference show the additional meta variables provided
-delta_template(imputeObj) %>% as_tibble()
+delta_template(imputeObj) |> as_tibble()
 
-delta_df <- delta_template(imputeObj) %>%
-    as_tibble() %>% 
-    mutate(delta = if_else(THERAPY == "DRUG" & is_missing , 5, 0)) %>% 
+delta_df <- delta_template(imputeObj) |>
+    as_tibble() |>
+    mutate(delta = if_else(THERAPY == "DRUG" & is_missing , 5, 0)) |>
     select(PATIENT, VISIT, delta)
     
 delta_df
@@ -385,13 +385,13 @@ dat <- expand_locf(
 
 # Create data_ice and set the imputation strategy to JR for
 # each patient with at least one missing observation
-dat_ice <- dat %>% 
-    arrange(PATIENT, VISIT) %>% 
-    filter(is.na(CHANGE)) %>% 
-    group_by(PATIENT) %>% 
-    slice(1) %>%
-    ungroup() %>% 
-    select(PATIENT, VISIT) %>% 
+dat_ice <- dat |>
+    arrange(PATIENT, VISIT) |>
+    filter(is.na(CHANGE)) |>
+    group_by(PATIENT) |>
+    slice(1) |>
+    ungroup() |>
+    select(PATIENT, VISIT) |>
     mutate(strategy = "JR")
 
 # In this dataset, subject 3618 has an intermittent missing values which does not correspond
@@ -453,9 +453,9 @@ anaObj <- analyse(
 
 # Add a delta-value of 5 to all imputed values (i.e. those values
 # which were missing in the original dataset) in the drug arm.
-delta_df <- delta_template(imputeObj) %>%
-    as_tibble() %>% 
-    mutate(delta = if_else(THERAPY == "DRUG" & is_missing , 5, 0)) %>% 
+delta_df <- delta_template(imputeObj) |>
+    as_tibble() |>
+    mutate(delta = if_else(THERAPY == "DRUG" & is_missing , 5, 0)) |>
     select(PATIENT, VISIT, delta)
 
 # Repeat the analyses with the adjusted values

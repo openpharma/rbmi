@@ -483,12 +483,12 @@ test_that("generic tests to ensure simulate_data is working as expected", {
         pars_c = simpar_c,
         pars_t = simpar_t,
         post_ice1_traj = "JR"
-    ) %>%
+    ) |>
         as_tibble()
 
-    count <- dat %>%
-        group_by(group) %>%
-        tally() %>%
+    count <- dat |>
+        group_by(group) |>
+        tally() |>
         pull(n)
 
     expect_equal(
@@ -496,10 +496,10 @@ test_that("generic tests to ensure simulate_data is working as expected", {
         c(simpar_c$n, simpar_t$n) * 3
     )
 
-    control_nrow <- dat %>%
-        dplyr::filter(group == "Control") %>%
-        dplyr::filter(!is.na(outcome)) %>%
-        dplyr::filter(outcome_noICE != outcome) %>%
+    control_nrow <- dat |>
+        dplyr::filter(group == "Control") |>
+        dplyr::filter(!is.na(outcome)) |>
+        dplyr::filter(outcome_noICE != outcome) |>
         nrow()
 
     expect_equal(
@@ -507,9 +507,9 @@ test_that("generic tests to ensure simulate_data is working as expected", {
         0
     )
 
-    stat_c <- dat %>%
-        dplyr::filter(group == "Control") %>%
-        group_by(visit) %>%
+    stat_c <- dat |>
+        dplyr::filter(group == "Control") |>
+        group_by(visit) |>
         summarise(
             m = mean(outcome, na.rm = TRUE),
             v = var(outcome, na.rm = TRUE),
@@ -517,9 +517,9 @@ test_that("generic tests to ensure simulate_data is working as expected", {
             nm = mean(is.na(outcome))
         )
 
-    stat_t <- dat %>%
-        dplyr::filter(group == "Intervention") %>%
-        group_by(visit) %>%
+    stat_t <- dat |>
+        dplyr::filter(group == "Intervention") |>
+        group_by(visit) |>
         summarise(
             m = mean(outcome),
             v = var(outcome_noICE),
