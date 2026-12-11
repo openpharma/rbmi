@@ -91,7 +91,7 @@ test_that("rubin_orig_df gives expected error about incompatible inputs", {
 test_that("pval_percentile", {
     est <- c(0, rep(1, 3))
     pvals <- pval_percentile(est)
-    expected <- c("pval_greater" = 0.2, "pval_less" = 0.8)
+    expected <- c("pval_greater" = 0.2, "pval_less" = 1)
     expect_equal(pvals, expected)
 
     est <- rep(0, 4)
@@ -101,7 +101,7 @@ test_that("pval_percentile", {
 
     est <- c(0, rep(-1, 3))
     pvals <- pval_percentile(est)
-    expected <- c("pval_greater" = 0.8, "pval_less" = 0.2)
+    expected <- c("pval_greater" = 1, "pval_less" = 0.2)
     expect_equal(pvals, expected)
 
     est <- rep(1, 4)
@@ -123,12 +123,22 @@ test_that("pval_percentile", {
 
     est <- c(0, 0, 1, 1)
     pvals <- pval_percentile(est)
-    expected <- c("pval_greater" = 2 / 5, "pval_less" = 4 / 5)
+    expected <- c("pval_greater" = 2 / 5, "pval_less" = 1)
     expect_equal(pvals, expected)
 
     est <- c(-1, -1, 0, 0)
     pvals <- pval_percentile(est)
-    expected <- c("pval_greater" = 4 / 5, "pval_less" = 2 / 5)
+    expected <- c("pval_greater" = 1, "pval_less" = 2 / 5)
+
+    # Boundary side is 1, other side follows the ranks of the zeros
+    est <- c(0, 0, 0, 1, 2)
+    pvals <- pval_percentile(est)
+    expected <- c("pval_greater" = 0.5, "pval_less" = 1)
+    expect_equal(pvals, expected)
+
+    est <- c(-1, -1, 0, 0, 0)
+    pvals <- pval_percentile(est)
+    expected <- c("pval_greater" = 1, "pval_less" = 0.5)
     expect_equal(pvals, expected)
 
     # Heavily zero-tied symmetric draws must not yield a significant p-value
