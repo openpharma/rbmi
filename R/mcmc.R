@@ -565,6 +565,10 @@ extract_draws <- function(stan_fit, n_samples) {
 #'
 #' @keywords internal
 thin_stanfit <- function(stan_fit, thin) {
+    assertthat::assert_that(
+        inherits(stan_fit, "stanfit"),
+        msg = "`stan_fit` must be a `stanfit` object"
+    )
     assertthat::assert_that(assertthat::is.count(thin))
     if (thin == 1) {
         return(stan_fit)
