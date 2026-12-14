@@ -13,7 +13,10 @@ pool_bootstrap_normal(est, conf.level, alternative)
 Must be a single number between 0 and 1. Default is 0.95.}
 
 \item{alternative}{a character string specifying the alternative hypothesis,
-must be one of \code{"two.sided"} (default), \code{"greater"} or \code{"less"}.}
+must be one of \code{"two.sided"} (default), \code{"greater"} or \code{"less"}.
+For compatibility, \code{"greater"} returns an upper confidence bound and
+\code{"less"} returns a lower bound. These one-sided intervals do not invert
+the corresponding one-sided tests.}
 }
 \description{
 Get point estimate, confidence interval and p-value using

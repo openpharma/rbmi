@@ -7,6 +7,9 @@
 #'
 #' @param alternative a character string specifying the alternative hypothesis,
 #' must be one of `"two.sided"` (default), `"greater"` or `"less"`.
+#' For compatibility, `"greater"` returns an upper confidence bound and
+#' `"less"` returns a lower bound. These one-sided intervals do not invert
+#' the corresponding one-sided tests.
 #'
 #' @param type a character string of either `"percentile"` (default) or
 #' `"normal"`. Determines what method should be used to calculate the bootstrap confidence
@@ -846,11 +849,15 @@ pval_percentile <- function(est) {
     } else if (max(est) < 0) {
         ret <- c(1, 0)
     } else if (any(est == 0)) {
-        # see ?quantile "type=6" section for explanation
-        quant <- rank(est, ties.method = "first") / (length(est) + 1)
+        # Type-6 knots are i / (n + 1) (see ?quantile); a zero plateau can
+        # reach either endpoint. Integer counts keep both tails exact so that
+        # p-values are invariant to the sign of the contrast.
+        n <- length(est)
+        n_neg <- sum(est < 0)
+        n_pos <- sum(est > 0)
         ret <- c(
-            if (max(est) == 0) 1 else max(quant[est == 0]),
-            if (min(est) == 0) 1 else 1 - min(quant[est == 0])
+            if (n_pos == 0) 1 else (n - n_pos) / (n + 1),
+            if (n_neg == 0) 1 else (n - n_neg) / (n + 1)
         )
     } else {
         x <- uniroot(
