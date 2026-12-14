@@ -855,12 +855,25 @@ pval_percentile <- function(est) {
             if (min(est) == 0) 1 else 1 - min(quant[est == 0])
         )
     } else {
-        x <- uniroot(
-            function(q) quantile(est, probs = q, type = 6),
-            lower = 0,
-            upper = 1
-        )$root
-        ret <- c(x, 1 - x)
+        negative <- est < 0
+        # Distances to zero from the closest negative and positive draws.
+        bracket <- c(-max(est[negative]), min(est[!negative]))
+        if (all(is.finite(bracket))) {
+            # Scale before summing so large finite distances cannot overflow.
+            weights <- bracket / max(bracket)
+            # Type-6 knots are spaced 1 / (n + 1) apart. Add the fraction
+            # of the crossing segment traversed from each tail.
+            counts <- c(sum(negative), sum(!negative))
+            ret <- (counts + weights / sum(weights)) / (length(est) + 1)
+        } else {
+            # Keep the previous behavior for a nonfinite bracket; scaling could give Inf / Inf.
+            x <- uniroot(
+                function(q) quantile(est, probs = q, type = 6),
+                lower = 0,
+                upper = 1
+            )$root
+            ret <- c(x, 1 - x)
+        }
     }
     names(ret) <- c("pval_greater", "pval_less")
     return(ret)
