@@ -401,6 +401,39 @@ test_that("pval_percentile", {
     expect_true(all(pvals > 0.485 & pvals < 0.515)) # the "true" p-values are 0.5
 })
 
+test_that("percentile bootstrap p-values agree with one-sided limits near the cutoff", {
+    # These draws place the type-6 quantile just either side of zero at the
+    # 5% cutoff, where the previous root-finding tolerance could flip the test.
+    excludes_zero <- c(-2, -1, 4.0004, rep(80, 40))
+    contains_zero <- c(-3, -3, -1.5, 1.5 * (3 / 17) * 0.9999, rep(27, 72))
+
+    # At 95%, "greater" uses the 5th percentile as its lower confidence bound.
+    greater_excludes_zero <- pool_bootstrap_percentile(
+        c(1, excludes_zero), 0.95, "greater"
+    )
+    expect_gt(greater_excludes_zero$ci[[1]], 0)
+    expect_lt(greater_excludes_zero$pvalue, 0.05)
+
+    greater_contains_zero <- pool_bootstrap_percentile(
+        c(1, contains_zero), 0.95, "greater"
+    )
+    expect_lt(greater_contains_zero$ci[[1]], 0)
+    expect_gt(greater_contains_zero$pvalue, 0.05)
+
+    # Negating the estimates gives the matching "less" cases:
+    less_excludes_zero <- pool_bootstrap_percentile(
+        -c(1, excludes_zero), 0.95, "less"
+    )
+    expect_lt(less_excludes_zero$ci[[2]], 0)
+    expect_lt(less_excludes_zero$pvalue, 0.05)
+
+    less_contains_zero <- pool_bootstrap_percentile(
+        -c(1, contains_zero), 0.95, "less"
+    )
+    expect_gt(less_contains_zero$ci[[2]], 0)
+    expect_gt(less_contains_zero$pvalue, 0.05)
+})
+
 test_that("get_ests_bmlmi", {
     ests <- rnorm(100)
     D <- 5
