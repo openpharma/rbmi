@@ -372,6 +372,7 @@ test_that("pval_percentile", {
     est <- c(-1, -1, 0, 0)
     pvals <- pval_percentile(est)
     expected <- c("pval_greater" = 1, "pval_less" = 2 / 5)
+    expect_equal(pvals, expected)
 
     # Boundary side is 1, other side follows the ranks of the zeros
     est <- c(0, 0, 0, 1, 2)
@@ -432,6 +433,26 @@ test_that("percentile bootstrap p-values agree with one-sided limits near the cu
     )
     expect_gt(less_contains_zero$ci[[2]], 0)
     expect_gt(less_contains_zero$pvalue, 0.05)
+})
+
+test_that("tied-zero p-values are invariant to contrast sign", {
+    draws <- c(0, 0, rep(1, 77))
+    pvalue <- function(sign) {
+        pool_bootstrap_percentile(c(sign, sign * draws), 0.95, "two.sided")$pvalue
+    }
+    expect_identical(vapply(c(1, -1), pvalue, numeric(1)), c(0.05, 0.05))
+
+    for (est in list(
+        c(0, 0, rep(1, 77)),
+        c(-2, 0, 0, 0, 3, 5),
+        c(-1, -1, 0, 0, 0),
+        c(-3, 0, 1, 0, 2, 0, 4)
+    )) {
+        expect_identical(
+            unname(pval_percentile(est)),
+            rev(unname(pval_percentile(-est)))
+        )
+    }
 })
 
 test_that("get_ests_bmlmi", {
