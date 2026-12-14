@@ -70,9 +70,10 @@ smaller tail probability, capped at one. Here the CDF is evaluated at the null
 value under the confidence distribution, rather than at the observed estimate
 under a null-centred sampling distribution.
 
-For compatibility, \code{"greater"} returns an upper confidence bound and \code{"less"}
-returns a lower confidence bound. This is the existing pooling convention,
-opposite to the usual one-sided confidence interval convention.
+Consistent with the p-value and with functions such as \code{\link[stats:t.test]{stats::t.test()}},
+\code{"greater"} returns a lower confidence bound (the interval is
+\verb{(lower, Inf)}) and \code{"less"} returns an upper confidence bound (the interval
+is \verb{(-Inf, upper)}).
 }
 \examples{
 point <- -5

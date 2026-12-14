@@ -9,8 +9,8 @@ test_that("shared normal parameters use the parameter scale and retain metadata"
         expected_ci <- switch(
             alternative,
             two.sided = point + c(-1, 1) * scale * qnorm(0.975),
-            greater = c(-Inf, point + scale * qnorm(0.95)),
-            less = c(point - scale * qnorm(0.95), Inf)
+            greater = c(point - scale * qnorm(0.95), Inf),
+            less = c(-Inf, point + scale * qnorm(0.95))
         )
         expected_pvalue <- switch(
             alternative,
@@ -43,14 +43,7 @@ test_that("t confidence functions agree with t.test for zero and nonzero nulls",
             )
             reference <- t.test(x, mu = null, alternative = alternative)
 
-            # Preserve the existing one-sided bound convention.
-            bound_alternative <- switch(
-                alternative,
-                two.sided = "two.sided",
-                greater = "less",
-                less = "greater"
-            )
-            reference_ci <- t.test(x, alternative = bound_alternative)$conf.int
+            reference_ci <- t.test(x, alternative = alternative)$conf.int
 
             expect_equal(observed$pvalue, reference$p.value)
             expect_equal(observed$ci, as.numeric(reference_ci))
@@ -78,8 +71,8 @@ test_that("confidence functions need not be symmetric or have unbounded support"
         expected_ci <- switch(
             alternative,
             two.sided = -log(c(0.975, 0.025)) / 2,
-            greater = c(0, -log(0.05) / 2),
-            less = c(-log(0.95) / 2, Inf)
+            greater = c(-log(0.95) / 2, Inf),
+            less = c(0, -log(0.05) / 2)
         )
         expected_pvalue <- switch(
             alternative,
@@ -123,8 +116,8 @@ test_that("normal pooling follows qnorm and pnorm when the SE is zero", {
                 ci = switch(
                     alternative,
                     two.sided = c(point, point),
-                    greater = c(-Inf, point),
-                    less = c(point, Inf)
+                    greater = c(point, Inf),
+                    less = c(-Inf, point)
                 ),
                 se = 0,
                 pvalue = switch(
