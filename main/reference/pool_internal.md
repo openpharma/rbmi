@@ -45,10 +45,11 @@ pool_internal(results, conf.level, alternative, type, D, rubin_df_method, ...)
 - alternative:
 
   a character string specifying the alternative hypothesis, must be one
-  of `"two.sided"` (default), `"greater"` or `"less"`. For
-  compatibility, `"greater"` returns an upper confidence bound and
-  `"less"` returns a lower bound. These one-sided intervals do not
-  invert the corresponding one-sided tests.
+  of `"two.sided"` (default), `"greater"` or `"less"`. As in
+  [`stats::t.test()`](https://rdrr.io/r/stats/t.test.html), `"greater"`
+  returns a lower confidence bound with `Inf` as the upper limit, and
+  `"less"` returns an upper confidence bound with `-Inf` as the lower
+  limit.
 
 - type:
 

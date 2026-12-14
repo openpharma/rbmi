@@ -97,10 +97,11 @@ evaluated at the null value under the confidence distribution, rather
 than at the observed estimate under a null-centred sampling
 distribution.
 
-For compatibility, `"greater"` returns an upper confidence bound and
-`"less"` returns a lower confidence bound. This is the existing pooling
-convention, opposite to the usual one-sided confidence interval
-convention.
+Consistent with the p-value and with functions such as
+[`stats::t.test()`](https://rdrr.io/r/stats/t.test.html), `"greater"`
+returns a lower confidence bound (the interval is `(lower, Inf)`) and
+`"less"` returns an upper confidence bound (the interval is
+`(-Inf, upper)`).
 
 ## Examples
 

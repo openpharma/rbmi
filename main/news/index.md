@@ -52,13 +52,33 @@
   helper to accept confidence distribution functions on the parameter
   scale, shared distribution parameters through `...`, and an explicit
   null value. Added internal location-scale Student t distribution
-  functions. Pooling retains the existing one-sided confidence bound
-  convention; normal pooling with a zero standard error now follows
+  functions. Normal pooling with a zero standard error now follows
   [`qnorm()`](https://rdrr.io/r/stats/Normal.html) and
   [`pnorm()`](https://rdrr.io/r/stats/Normal.html) directly.
   ([\#512](https://github.com/openpharma/rbmi/issues/512))
 
 ### Bug Fixes
+
+- **Breaking change:** one-sided confidence intervals from
+  [`pool()`](https://openpharma.github.io/rbmi/reference/pool.md) now
+  point in the same direction as the hypothesis test, consistent with
+  [`stats::t.test()`](https://rdrr.io/r/stats/t.test.html). With
+  `alternative = "greater"` the interval is now `(lower, Inf)` and with
+  `alternative = "less"` it is `(-Inf, upper)`. Previously the
+  directions were swapped, so that a one-sided interval could contain
+  the null value even though the corresponding one-sided p-value was
+  significant (and vice versa). This affects all pooling methods
+  (Rubin’s rules, jackknife and bootstrap). The direction swap leaves
+  p-values, point estimates, standard errors and two-sided results
+  unchanged. One-sided confidence limits from previous versions will
+  differ. ([\#635](https://github.com/openpharma/rbmi/issues/635))
+
+- Percentile bootstrap p-values for mixed-sign draws without zeros now
+  invert the type-6 quantile by direct interpolation when the draws
+  bracketing zero are finite. This removes discrepancies near the test
+  cutoff due to root-finding tolerance. Percentile p-values may change
+  slightly (confidence limits do not change).
+  ([\#635](https://github.com/openpharma/rbmi/issues/635))
 
 - Bayesian controls now default to `init = "auto"`, preserving the
   existing model-specific defaults. Count models honour custom Stan
