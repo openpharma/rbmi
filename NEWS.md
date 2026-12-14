@@ -10,6 +10,8 @@
 
 * `print.pool()` now reports the Rubin degrees-of-freedom method for Rubin pooling.
 
+* `control_bayes()` has a new `thin_after_fit` argument (default `FALSE`). If `TRUE`, Stan retains all post-warmup draws in the returned `stanfit` object (e.g. for posterior inference or diagnostics on the full chains), and the thinning is applied afterwards to select the draws used for imputation. These are the same draws Stan would have retained otherwise (up to the random choice of surplus draws when `n_samples` is not a multiple of `chains`), and the effective sample size check is performed on them (#491).
+
 * `analyse()` now collects warnings from any analysis function and reports one summary listing each distinct message and the number of affected imputed datasets, including when running in parallel. Messages are retained in the `rbmi_warnings` attribute of each affected result in `$results`. This avoids repeated warnings.
 
 

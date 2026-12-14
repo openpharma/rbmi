@@ -1706,3 +1706,124 @@ test_that("count Stan data names the model terms without positive-count support"
         "not identified by cells with positive counts.*`groupB:period2`"
     )
 })
+
+
+test_that("thin_stanfit returns the draws Stan retains with the same thinning", {
+    skip_if_not(is_core_test())
+
+    set.seed(4911)
+    sigma <- as_vcov(c(3, 5, 7), c(0.1, 0.4, 0.7))
+    dat <- get_mcmc_sim_dat(
+        60,
+        list("int" = 10, "age" = 3, "sex" = 6, "trtslope" = 7),
+        sigma
+    )
+    mat <- model.matrix(data = dat, ~ 1 + sex + age + group + visit)
+
+    # n_samples = 5 with 2 chains: Stan runs 3 thinned draws per chain and one
+    # surplus draw of the last chain is discarded at random.
+    run_fit <- function(thin_after_fit) {
+        method <- method_bayes(
+            n_samples = 5,
+            control = control_bayes(
+                warmup = 100,
+                thin = 3,
+                chains = 2,
+                init = "random",
+                seed = 873,
+                thin_after_fit = thin_after_fit
+            )
+        )
+        suppressWarnings(fit_mcmc(
+            designmat = mat,
+            outcome = dat$outcome,
+            group = dat$group,
+            subjid = dat$id,
+            visit = dat$visit,
+            method = method,
+            quiet = TRUE
+        ))
+    }
+    fit_stan <- run_fit(FALSE)
+    fit_post <- run_fit(TRUE)
+
+    expect_equal(dim(as.array(fit_stan$fit))[1], 3)
+    expect_equal(dim(as.array(fit_post$fit))[1], 9)
+    expect_length(fit_post$samples$beta, 5)
+    expect_length(fit_post$samples$sigma, 5)
+
+    # The thinned object behaves like one sampled with `thin = 3`
+    thinned <- thin_stanfit(fit_post$fit, 3)
+    expect_equal(
+        unname(as.array(thinned, pars = c("beta", "Sigma"))),
+        unname(as.array(fit_stan$fit, pars = c("beta", "Sigma")))
+    )
+    expect_equal(get_ESS(thinned), get_ESS(fit_stan$fit))
+    expect_equal(
+        dim(rstan::extract(thinned, "Sigma")$Sigma),
+        dim(rstan::extract(fit_stan$fit, "Sigma")$Sigma)
+    )
+    test_extract_draws(
+        extract_draws(thinned, 5),
+        same_cov = TRUE,
+        n_groups = 2,
+        n_visits = 3
+    )
+
+    # The draws used include all of chain 1 and only Stan-retained draws
+    beta_keys <- function(beta) {
+        vapply(beta, function(b) paste(signif(b, 8), collapse = ","), "")
+    }
+    stan_beta <- rstan::extract(fit_stan$fit, "beta", permuted = FALSE)
+    all_stan <- beta_keys(c(
+        lapply(1:3, function(i) stan_beta[i, 1, ]),
+        lapply(1:3, function(i) stan_beta[i, 2, ])
+    ))
+    used <- beta_keys(extract_draws(thinned, 5)$beta)
+    expect_true(all(all_stan[1:3] %in% used))
+    expect_true(all(used %in% all_stan))
+
+    expect_identical(thin_stanfit(fit_post$fit, 1), fit_post$fit)
+
+    # The fit returned by fit_mcmc() was used to derive the thinned draws for
+    # the ESS check; its cached summary must still describe all of its draws
+    expect_equal(
+        rstan::summary(fit_post$fit)$summary,
+        rstan::summary(fit_post$fit, use_cache = FALSE)$summary
+    )
+
+    # Summary caches are not shared between the full and thinned objects,
+    # whichever object is summarised first
+    clone_fit <- function(fit) {
+        fit@.MISC <- new.env(parent = emptyenv())
+        fit
+    }
+    for (full_first in c(TRUE, FALSE)) {
+        full <- clone_fit(fit_post$fit)
+        if (full_first) {
+            invisible(rstan::summary(full))
+        }
+        thinned <- thin_stanfit(full, 3)
+        invisible(rstan::summary(thinned))
+        invisible(rstan::summary(full))
+        expect_false(identical(full@.MISC, thinned@.MISC))
+        expect_equal(
+            rstan::summary(full)$summary,
+            rstan::summary(full, use_cache = FALSE)$summary
+        )
+        expect_equal(
+            rstan::summary(thinned)$summary,
+            rstan::summary(thinned, use_cache = FALSE)$summary
+        )
+        expect_equal(
+            rstan::summary(thinned)$summary,
+            rstan::summary(fit_stan$fit, use_cache = FALSE)$summary
+        )
+    }
+
+    # The R random number generator state is not altered
+    set.seed(1)
+    before <- .Random.seed
+    thin_stanfit(fit_post$fit, 3)
+    expect_identical(.Random.seed, before)
+})

@@ -2,7 +2,7 @@
 #
 # Generate standardised data for use in testing print methods
 #
-#
+# Run from the package root directory
 #
 
 library(dplyr)
@@ -275,4 +275,8 @@ pool_bml <- pool(analysis_bml, conf.level = 0.9)
 )
 
 
-usethis::use_data(.test_print, internal = TRUE, overwrite = TRUE)
+saveRDS(
+    .test_print,
+    file = "tests/testthat/fixtures/print_data.rds",
+    compress = "xz"
+)

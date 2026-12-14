@@ -962,6 +962,32 @@ render_stan_model <- function(file, data = list()) {
 }
 
 
+#' Preserve the random number generator state
+#'
+#' Records the current state of the R random number generator and returns a
+#' function that restores it, typically called via `on.exit()`. If no seed
+#' existed, any seed created in between is removed again.
+#'
+#' @return A function without arguments that restores the recorded state.
+#'
+#' @keywords internal
+preserve_seed <- function() {
+    seed_existed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
+    seed <- globalenv()$.Random.seed
+    function() {
+        if (seed_existed) {
+            assign(
+                ".Random.seed",
+                value = seed,
+                envir = globalenv(),
+                inherits = FALSE
+            )
+        } else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
+            rm(".Random.seed", envir = globalenv(), inherits = FALSE)
+        }
+    }
+}
+
 # In-session store of compiled Stan models, see `compile_stan_model()`
 stan_model_memory <- new.env(parent = emptyenv())
 
@@ -996,20 +1022,8 @@ compile_stan_model <- function(model_string, model_name) {
     # non-reproducibility as compiling is conditional on whether a cached model
     # is available. Restore the state so both paths behave identically.
     # See https://github.com/openpharma/rbmi/issues/469
-    seed_existed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
-    current_seed_state <- globalenv()$.Random.seed
-    on.exit({
-        if (seed_existed) {
-            assign(
-                ".Random.seed",
-                value = current_seed_state,
-                envir = globalenv(),
-                inherits = FALSE
-            )
-        } else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
-            rm(".Random.seed", envir = globalenv(), inherits = FALSE)
-        }
-    })
+    restore_seed <- preserve_seed()
+    on.exit(restore_seed())
 
     ensure_rstan()
 
