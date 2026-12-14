@@ -184,13 +184,16 @@ be created.
 `#> Trying to compile a simple C file`\
 `#> Running /usr/local/lib/R/bin/R CMD SHLIB foo.c`\
 `#> using C compiler: ‘gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0’`\
-`#> gcc -std=gnu2x -I"/usr/local/lib/R/include" -DNDEBUG   -I"/usr/local/lib/R/site-library/Rcpp/include/"  -I"/usr/local/lib/R/site-library/RcppEigen/include/"  -I"/usr/local/lib/R/site-library/RcppEigen/include/unsupported"  -I"/usr/local/lib/R/site-library/BH/include" -I"/usr/local/lib/R/site-library/StanHeaders/include/src/"  -I"/usr/local/lib/R/site-library/StanHeaders/include/"  -I"/usr/local/lib/R/site-library/RcppParallel/include/" -DRCPP_PARALLEL_USE_TBB=1 -DTBB_INTERFACE_NEW -I/usr/local/lib/R/site-library/RcppParallel/include -I"/usr/local/lib/R/site-library/rstan/include" -DEIGEN_NO_DEBUG  -DBOOST_DISABLE_ASSERTS  -DBOOST_PENDING_INTEGER_LOG2_HPP  -DSTAN_THREADS  -DUSE_STANC3 -DSTRICT_R_HEADERS  -DBOOST_PHOENIX_NO_VARIADIC_EXPRESSION  -D_HAS_AUTO_PTR_ETC=0  -include '/usr/local/lib/R/site-library/StanHeaders/include/stan/math/prim/fun/Eigen.hpp'  -D_REENTRANT -DRCPP_PARALLEL_USE_TBB=1   -I/usr/local/include    -fpic  -g -O2 -fstack-protector-strong -Wformat -Werror=format-security -Wdate-time -D_FORTIFY_SOURCE=2 -g  -c foo.c -o foo.o`\
+`#> gcc -std=gnu2x -I"/usr/local/lib/R/include" -DNDEBUG   -I"/usr/local/lib/R/site-library/Rcpp/include/"  -I"/usr/local/lib/R/site-library/RcppEigen/include/"  -I"/usr/local/lib/R/site-library/RcppEigen/include/unsupported"  -I"/usr/local/lib/R/site-library/BH/include" -I"/usr/local/lib/R/site-library/StanHeaders/include/src/"  -I"/usr/local/lib/R/site-library/StanHeaders/include/"  -I"/usr/local/lib/R/site-library/RcppParallel/include/" -DRCPP_PARALLEL_USE_TBB=1 -DTBB_INTERFACE_NEW -I/usr/local/lib/R/site-library/RcppParallel/include -I"/usr/local/lib/R/site-library/rstan/include" -DEIGEN_NO_DEBUG  -DBOOST_DISABLE_ASSERTS  -DBOOST_PENDING_INTEGER_LOG2_HPP  -DSTAN_THREADS  -DUSE_STANC3 -DNEW_RSTAN -DSTRICT_R_HEADERS  -DBOOST_PHOENIX_NO_VARIADIC_EXPRESSION  -D_HAS_AUTO_PTR_ETC=0  -include '/usr/local/lib/R/site-library/StanHeaders/include/stan/math/prim/fun/Eigen.hpp'  -D_REENTRANT -DRCPP_PARALLEL_USE_TBB=1  -I/usr/local/include    -fpic  -g -O2 -fstack-protector-strong -Wformat -Werror=format-security -Wdate-time -D_FORTIFY_SOURCE=2 -g  -c foo.c -o foo.o`\
 `#> In file included from <command-line>:`\
 `#> /usr/local/lib/R/site-library/StanHeaders/include/stan/math/prim/fun/Eigen.hpp:3:10: fatal error: stdexcept: No such file or directory`\
 `#>     3 | #include <stdexcept>`\
 `#>       |          ^~~~~~~~~~~`\
 `#> compilation terminated.`\
 `#> make: *** [/usr/local/lib/R/etc/Makeconf:190: foo.o] Error 1`\
+`#> Warning: The largest R-hat is 1.06, indicating chains have not mixed.`\
+`#> Running the chains for more iterations may help. See`\
+`#> https://mc-stan.org/misc/warnings.html#r-hat`\
 `drawObj`\
 `#> `\
 `#> Draws Object`\
@@ -600,15 +603,15 @@ will automatically use Rubin’s rules.
 `#>      trt_4    -0.092  0.683  -1.439  1.256   0.893     contrast     THERAPY     PLACEBO         DRUG            <NA>         4   `\
 `#>    lsm_ref_4  -1.616  0.486  -2.576  -0.656  0.001        lsm       THERAPY      DRUG           <NA>            <NA>         4   `\
 `#>    lsm_alt_4  -1.708  0.475  -2.645  -0.77   <0.001       lsm       THERAPY     PLACEBO         <NA>            <NA>         4   `\
-`#>      trt_5    1.339   0.922  -0.482   3.16   0.148     contrast     THERAPY     PLACEBO         DRUG            <NA>         5   `\
-`#>    lsm_ref_5  -4.152  0.657  -5.448  -2.855  <0.001       lsm       THERAPY      DRUG           <NA>            <NA>         5   `\
-`#>    lsm_alt_5  -2.812  0.643  -4.083  -1.542  <0.001       lsm       THERAPY     PLACEBO         <NA>            <NA>         5   `\
-`#>      trt_6    1.956   0.998  -0.015  3.926   0.052     contrast     THERAPY     PLACEBO         DRUG            <NA>         6   `\
-`#>    lsm_ref_6  -6.085  0.717  -7.501  -4.668  <0.001       lsm       THERAPY      DRUG           <NA>            <NA>         6   `\
-`#>    lsm_alt_6  -4.129  0.703  -5.518  -2.74   <0.001       lsm       THERAPY     PLACEBO         <NA>            <NA>         6   `\
-`#>      trt_7    2.165   1.118  -0.045  4.374   0.055     contrast     THERAPY     PLACEBO         DRUG            <NA>         7   `\
-`#>    lsm_ref_7  -6.96   0.817  -8.576  -5.343  <0.001       lsm       THERAPY      DRUG           <NA>            <NA>         7   `\
-`#>    lsm_alt_7  -4.795  0.784  -6.343  -3.246  <0.001       lsm       THERAPY     PLACEBO         <NA>            <NA>         7   `\
+`#>      trt_5    1.337   0.925  -0.489  3.163    0.15     contrast     THERAPY     PLACEBO         DRUG            <NA>         5   `\
+`#>    lsm_ref_5  -4.149  0.658  -5.449  -2.849  <0.001       lsm       THERAPY      DRUG           <NA>            <NA>         5   `\
+`#>    lsm_alt_5  -2.812  0.646  -4.087  -1.537  <0.001       lsm       THERAPY     PLACEBO         <NA>            <NA>         5   `\
+`#>      trt_6    1.943   0.997  -0.025  3.912   0.053     contrast     THERAPY     PLACEBO         DRUG            <NA>         6   `\
+`#>    lsm_ref_6  -6.087  0.713  -7.495  -4.679  <0.001       lsm       THERAPY      DRUG           <NA>            <NA>         6   `\
+`#>    lsm_alt_6  -4.144   0.7   -5.526  -2.762  <0.001       lsm       THERAPY     PLACEBO         <NA>            <NA>         6   `\
+`#>      trt_7    2.161   1.116  -0.045  4.366   0.055     contrast     THERAPY     PLACEBO         DRUG            <NA>         7   `\
+`#>    lsm_ref_7  -6.977  0.819  -8.598  -5.357  <0.001       lsm       THERAPY      DRUG           <NA>            <NA>         7   `\
+`#>    lsm_alt_7  -4.817  0.784  -6.366  -3.268  <0.001       lsm       THERAPY     PLACEBO         <NA>            <NA>         7   `\
 `#>   -------------------------------------------------------------------------------------------------------------------------------`
 
 The table of values shown in the print message for `poolObj` can also be
@@ -621,15 +624,15 @@ extracted using the
 `#> 1      trt_4 -0.09180645 0.6826279 -1.43949684  1.2558839 8.931772e-01`\
 `#> 2  lsm_ref_4 -1.61581996 0.4862316 -2.57577141 -0.6558685 1.093708e-03`\
 `#> 3  lsm_alt_4 -1.70762640 0.4749573 -2.64531931 -0.7699335 4.262148e-04`\
-`#> 4      trt_5  1.33909035 0.9219695 -0.48175457  3.1599353 1.483485e-01`\
-`#> 5  lsm_ref_5 -4.15154557 0.6566058 -5.44830654 -2.8547846 2.467941e-09`\
-`#> 6  lsm_alt_5 -2.81245522 0.6432040 -4.08280864 -1.5421018 2.214534e-05`\
-`#> 7      trt_6  1.95564654 0.9975827 -0.01505062  3.9263437 5.175347e-02`\
-`#> 8  lsm_ref_6 -6.08461098 0.7169279 -7.50111300 -4.6681090 1.828260e-14`\
-`#> 9  lsm_alt_6 -4.12896444 0.7029001 -5.51784716 -2.7400817 2.647125e-08`\
-`#> 10     trt_7  2.16490761 1.1180425 -0.04464725  4.3744625 5.474930e-02`\
-`#> 11 lsm_ref_7 -6.95955907 0.8173702 -8.57577298 -5.3433452 2.562758e-14`\
-`#> 12 lsm_alt_7 -4.79465146 0.7835397 -6.34336106 -3.2459419 8.422170e-09`\
+`#> 4      trt_5  1.33718274 0.9245051 -0.48873129  3.1630968 1.500428e-01`\
+`#> 5  lsm_ref_5 -4.14891390 0.6583714 -5.44920417 -2.8486236 2.773041e-09`\
+`#> 6  lsm_alt_5 -2.81173116 0.6455595 -4.08680013 -1.5366622 2.382661e-05`\
+`#> 7      trt_6  1.94332457 0.9966244 -0.02549502  3.9121442 5.300350e-02`\
+`#> 8  lsm_ref_6 -6.08715911 0.7125604 -7.49490955 -4.6794087 1.248289e-14`\
+`#> 9  lsm_alt_6 -4.14383454 0.6995746 -5.52605943 -2.7616096 2.052468e-08`\
+`#> 10     trt_7  2.16053814 1.1160398 -0.04511592  4.3661922 5.480973e-02`\
+`#> 11 lsm_ref_7 -6.97747537 0.8194340 -8.59796925 -5.3569815 2.760373e-14`\
+`#> 12 lsm_alt_7 -4.81693723 0.7838125 -6.36629490 -3.2675796 7.505113e-09`\
 `#>    estimate_type   group group_level_1 group_level_2 contrast_label visit`\
 `#> 1       contrast THERAPY       PLACEBO          DRUG           <NA>     4`\
 `#> 2            lsm THERAPY          DRUG          <NA>           <NA>     4`\
@@ -644,8 +647,8 @@ extracted using the
 `#> 11           lsm THERAPY          DRUG          <NA>           <NA>     7`\
 `#> 12           lsm THERAPY       PLACEBO          <NA>           <NA>     7`
 
-These outputs gives an estimated difference of 2.165 (95% CI -0.045 to
-4.374) between the two groups at the last visit with an associated
+These outputs gives an estimated difference of 2.161 (95% CI -0.045 to
+4.366) between the two groups at the last visit with an associated
 p-value of 0.055.
 
 ## 7 Code

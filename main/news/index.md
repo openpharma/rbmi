@@ -124,12 +124,13 @@
   parameters reached Stan in the wrong shape. This is fixed now.
   ([\#613](https://github.com/openpharma/rbmi/issues/613))
 
-- [`pval_percentile()`](https://openpharma.github.io/rbmi/reference/pval_percentile.md)
-  now returns the largest `alpha` such that `q_alpha = 0` (and
-  analogously for `pval_less`) when multiple bootstrap estimates are
-  exactly zero, matching its documented definition and percentile CI
-  inversion. Previously `min` and `max` were swapped, which returned
-  smaller p-values when multiple estimates equalled zero.
+- Percentile bootstrap p-values now use the outer edges of the type-6
+  quantile plateau at zero when multiple bootstrap estimates are exactly
+  zero. Previously the edges were swapped, which could report a small
+  two-sided p-value even when the confidence interval was `[0, 0]`. Both
+  tails are now computed directly from integer counts, so p-values are
+  exactly invariant to the sign of the contrast.
+  ([\#616](https://github.com/openpharma/rbmi/issues/616))
 
 - `getStrategies(MAR = ...)` now gives an error. Previously the supplied
   function was silently ignored and the built-in MAR strategy was used

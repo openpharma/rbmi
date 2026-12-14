@@ -25,7 +25,10 @@ pool_bootstrap_percentile(est, conf.level, alternative)
 - alternative:
 
   a character string specifying the alternative hypothesis, must be one
-  of `"two.sided"` (default), `"greater"` or `"less"`.
+  of `"two.sided"` (default), `"greater"` or `"less"`. For
+  compatibility, `"greater"` returns an upper confidence bound and
+  `"less"` returns a lower bound. These one-sided intervals do not
+  invert the corresponding one-sided tests.
 
 ## Details
 

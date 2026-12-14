@@ -510,6 +510,9 @@ if (requireNamespace("rstan", quietly = TRUE)) {
     )
     drawObjBayes
 }
+#> Warning: The largest R-hat is 1.06, indicating chains have not mixed.
+#> Running the chains for more iterations may help. See
+#> https://mc-stan.org/misc/warnings.html#r-hat
 #> 
 #> Draws Object
 #> ------------

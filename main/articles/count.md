@@ -294,7 +294,7 @@ parameters:
 `#> Trying to compile a simple C file`\
 `#> Running /usr/local/lib/R/bin/R CMD SHLIB foo.c`\
 `#> using C compiler: ‘gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0’`\
-`#> gcc -std=gnu2x -I"/usr/local/lib/R/include" -DNDEBUG   -I"/usr/local/lib/R/site-library/Rcpp/include/"  -I"/usr/local/lib/R/site-library/RcppEigen/include/"  -I"/usr/local/lib/R/site-library/RcppEigen/include/unsupported"  -I"/usr/local/lib/R/site-library/BH/include" -I"/usr/local/lib/R/site-library/StanHeaders/include/src/"  -I"/usr/local/lib/R/site-library/StanHeaders/include/"  -I"/usr/local/lib/R/site-library/RcppParallel/include/" -DRCPP_PARALLEL_USE_TBB=1 -DTBB_INTERFACE_NEW -I/usr/local/lib/R/site-library/RcppParallel/include -I"/usr/local/lib/R/site-library/rstan/include" -DEIGEN_NO_DEBUG  -DBOOST_DISABLE_ASSERTS  -DBOOST_PENDING_INTEGER_LOG2_HPP  -DSTAN_THREADS  -DUSE_STANC3 -DSTRICT_R_HEADERS  -DBOOST_PHOENIX_NO_VARIADIC_EXPRESSION  -D_HAS_AUTO_PTR_ETC=0  -include '/usr/local/lib/R/site-library/StanHeaders/include/stan/math/prim/fun/Eigen.hpp'  -D_REENTRANT -DRCPP_PARALLEL_USE_TBB=1   -I/usr/local/include    -fpic  -g -O2 -fstack-protector-strong -Wformat -Werror=format-security -Wdate-time -D_FORTIFY_SOURCE=2 -g  -c foo.c -o foo.o`\
+`#> gcc -std=gnu2x -I"/usr/local/lib/R/include" -DNDEBUG   -I"/usr/local/lib/R/site-library/Rcpp/include/"  -I"/usr/local/lib/R/site-library/RcppEigen/include/"  -I"/usr/local/lib/R/site-library/RcppEigen/include/unsupported"  -I"/usr/local/lib/R/site-library/BH/include" -I"/usr/local/lib/R/site-library/StanHeaders/include/src/"  -I"/usr/local/lib/R/site-library/StanHeaders/include/"  -I"/usr/local/lib/R/site-library/RcppParallel/include/" -DRCPP_PARALLEL_USE_TBB=1 -DTBB_INTERFACE_NEW -I/usr/local/lib/R/site-library/RcppParallel/include -I"/usr/local/lib/R/site-library/rstan/include" -DEIGEN_NO_DEBUG  -DBOOST_DISABLE_ASSERTS  -DBOOST_PENDING_INTEGER_LOG2_HPP  -DSTAN_THREADS  -DUSE_STANC3 -DNEW_RSTAN -DSTRICT_R_HEADERS  -DBOOST_PHOENIX_NO_VARIADIC_EXPRESSION  -D_HAS_AUTO_PTR_ETC=0  -include '/usr/local/lib/R/site-library/StanHeaders/include/stan/math/prim/fun/Eigen.hpp'  -D_REENTRANT -DRCPP_PARALLEL_USE_TBB=1  -I/usr/local/include    -fpic  -g -O2 -fstack-protector-strong -Wformat -Werror=format-security -Wdate-time -D_FORTIFY_SOURCE=2 -g  -c foo.c -o foo.o`\
 `#> In file included from <command-line>:`\
 `#> /usr/local/lib/R/site-library/StanHeaders/include/stan/math/prim/fun/Eigen.hpp:3:10: fatal error: stdexcept: No such file or directory`\
 `#>     3 | #include <stdexcept>`\
@@ -411,8 +411,8 @@ with the pooled degrees of freedom.
 `#>      parameter     est    se     lci    uci    pval  `\
 `#>   ---------------------------------------------------`\
 `#>     (Intercept)   0.003    0    0.002  0.003  <0.001 `\
-`#>    TreatLab100mg  0.764  0.085  0.614  0.951  0.016  `\
-`#>    TreatLab300mg  0.837  0.09   0.679  1.033  0.098  `\
+`#>    TreatLab100mg  0.766  0.086  0.615  0.954  0.017  `\
+`#>    TreatLab300mg  0.839  0.09   0.68   1.035  0.101  `\
 `#>      BaseCount    1.214  0.024  1.169  1.261  <0.001 `\
 `#>   ---------------------------------------------------`
 
@@ -433,14 +433,14 @@ can be shown with the `print` option `scale = "original"`:
 `#> `\
 `#> Results:`\
 `#> `\
-`#>   =====================================================`\
-`#>      parameter     est     se     lci     uci    pval  `\
-`#>   -----------------------------------------------------`\
-`#>     (Intercept)   -5.981  0.092  -6.162  -5.8   <0.001 `\
-`#>    TreatLab100mg  -0.269  0.112  -0.488  -0.05  0.016  `\
-`#>    TreatLab300mg  -0.177  0.107  -0.388  0.033  0.098  `\
-`#>      BaseCount    0.194   0.019  0.156   0.232  <0.001 `\
-`#>   -----------------------------------------------------`
+`#>   ======================================================`\
+`#>      parameter     est     se     lci     uci     pval  `\
+`#>   ------------------------------------------------------`\
+`#>     (Intercept)   -5.983  0.092  -6.165  -5.802  <0.001 `\
+`#>    TreatLab100mg  -0.266  0.112  -0.486  -0.047  0.017  `\
+`#>    TreatLab300mg  -0.176  0.107  -0.386  0.034   0.101  `\
+`#>      BaseCount    0.194   0.019  0.156   0.232   <0.001 `\
+`#>   ------------------------------------------------------`
 
 We can also look at the Monte Carlo standard errors for the results:
 
@@ -457,8 +457,8 @@ We can also look at the Monte Carlo standard errors for the results:
 `#>      parameter     est   se   lci    uci      pval    `\
 `#>   ----------------------------------------------------`\
 `#>     (Intercept)     0    0     0      0    < 0.000001 `\
-`#>    TreatLab100mg  0.001  0   0.001  0.001   0.00046   `\
-`#>    TreatLab300mg  0.001  0   0.001  0.001   0.00195   `\
+`#>    TreatLab100mg  0.001  0   0.001  0.001   0.00051   `\
+`#>    TreatLab300mg  0.001  0   0.001  0.001   0.00211   `\
 `#>      BaseCount      0    0     0      0    < 0.000001 `\
 `#>   ----------------------------------------------------`
 
@@ -494,14 +494,14 @@ The corresponding SAS results are labelled
 `    ``dplyr``::`[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``-``model``)`` ``|>`\
 `    ``dplyr``::`[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``dplyr``::`[`across`](https://dplyr.tidyverse.org/reference/across.html)`(``dplyr``::`[`where`](https://tidyselect.r-lib.org/reference/where.html)`(``is.numeric``)``, ``~`` `[`round`](https://rdrr.io/r/base/Round.html)`(``.x``, ``4``)``)``)`\
 `#>         comparison rbmi_rate_ratio rbmi_lower_95 rbmi_upper_95 rbmi_p_value`\
-`#> 1 100mg vs Placebo          0.7639        0.6136        0.9511       0.0160`\
-`#> 2 300mg vs Placebo          0.8374        0.6786        1.0334       0.0981`\
+`#> 1 100mg vs Placebo          0.7662        0.6152        0.9542       0.0174`\
+`#> 2 300mg vs Placebo          0.8387        0.6798        1.0348       0.1008`\
 `#>   sas_rate_ratio sas_lower_95 sas_upper_95 sas_p_value`\
 `#> 1         0.7663       0.6150       0.9548      0.0177`\
 `#> 2         0.8382       0.6792       1.0344      0.1000`
 
-Runtime: draw 68.47 seconds, impute 12.80 seconds, analyse 49.58
-seconds, and pool 0.11 seconds.
+Runtime: draw 75.34 seconds, impute 14.31 seconds, analyse 54.53
+seconds, and pool 0.13 seconds.
 
 ## 7 Additional modeling options
 
@@ -617,9 +617,9 @@ model has changed.
 `#>      parameter     est    se     lci    uci    pval  `\
 `#>   ---------------------------------------------------`\
 `#>     (Intercept)   0.003    0    0.002  0.003  <0.001 `\
-`#>    TreatLab100mg  0.767  0.085  0.617  0.954  0.017  `\
-`#>    TreatLab300mg  0.838  0.089  0.681  1.032  0.096  `\
-`#>      BaseCount    1.214  0.023  1.169  1.261  <0.001 `\
+`#>    TreatLab100mg  0.767  0.086  0.616  0.955  0.018  `\
+`#>    TreatLab300mg  0.838  0.09   0.679  1.033  0.098  `\
+`#>      BaseCount    1.214  0.024  1.169  1.261  <0.001 `\
 `#>   ---------------------------------------------------`
 
 For comparison with implementations that report treatment effects as
@@ -645,8 +645,8 @@ rate ratios, extract the transformed pooled results:
 `)`\
 `rate_ratios_by_arm`\
 `#>         comparison rate_ratio  lower_95  upper_95    p_value`\
-`#> 1 100mg vs Placebo  0.7671276 0.6169636 0.9538403 0.01707218`\
-`#> 2 300mg vs Placebo  0.8379197 0.6805698 1.0316494 0.09564404`
+`#> 1 100mg vs Placebo  0.7665481 0.6155413 0.9546005 0.01754788`\
+`#> 2 300mg vs Placebo  0.8377897 0.6794790 1.0329851 0.09766653`
 
 #### 7.1.3 Comparison with SAS results
 
@@ -668,14 +668,14 @@ The corresponding SAS results are labelled
 `    ``dplyr``::`[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``-``model``)`` ``|>`\
 `    ``dplyr``::`[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``dplyr``::`[`across`](https://dplyr.tidyverse.org/reference/across.html)`(``dplyr``::`[`where`](https://tidyselect.r-lib.org/reference/where.html)`(``is.numeric``)``, ``~`` `[`round`](https://rdrr.io/r/base/Round.html)`(``.x``, ``4``)``)``)`\
 `#>         comparison rbmi_rate_ratio rbmi_lower_95 rbmi_upper_95 rbmi_p_value`\
-`#> 1 100mg vs Placebo          0.7671        0.6170        0.9538       0.0171`\
-`#> 2 300mg vs Placebo          0.8379        0.6806        1.0316       0.0956`\
+`#> 1 100mg vs Placebo          0.7665        0.6155        0.9546       0.0175`\
+`#> 2 300mg vs Placebo          0.8378        0.6795        1.0330       0.0977`\
 `#>   sas_rate_ratio sas_lower_95 sas_upper_95 sas_p_value`\
 `#> 1         0.7668       0.6164       0.9539      0.0172`\
 `#> 2         0.8362       0.6786       1.0305      0.0933`
 
-Runtime: draw 16.82 seconds, impute 15.23 seconds, analyse 49.13
-seconds, and pool 0.11 seconds.
+Runtime: draw 14.40 seconds, impute 16.53 seconds, analyse 54.25
+seconds, and pool 0.13 seconds.
 
 ### 7.2 Treatment interaction terms on all model covariates
 
@@ -776,8 +776,8 @@ off-treatment periods.
 `#>   ---------------------------------------------------`\
 `#>     (Intercept)   0.003    0    0.002  0.003  <0.001 `\
 `#>    TreatLab100mg  0.766  0.086  0.615  0.955  0.018  `\
-`#>    TreatLab300mg  0.836  0.09   0.678  1.032  0.096  `\
-`#>      BaseCount    1.215  0.024  1.169  1.262  <0.001 `\
+`#>    TreatLab300mg  0.837  0.09   0.678  1.033  0.097  `\
+`#>      BaseCount    1.214  0.024  1.169  1.262  <0.001 `\
 `#>   ---------------------------------------------------`
 
 #### 7.2.3 Comparison with SAS results
@@ -817,14 +817,14 @@ The corresponding SAS results are labelled
 `    ``dplyr``::`[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``-``model``)`` ``|>`\
 `    ``dplyr``::`[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``dplyr``::`[`across`](https://dplyr.tidyverse.org/reference/across.html)`(``dplyr``::`[`where`](https://tidyselect.r-lib.org/reference/where.html)`(``is.numeric``)``, ``~`` `[`round`](https://rdrr.io/r/base/Round.html)`(``.x``, ``4``)``)``)`\
 `#>         comparison rbmi_rate_ratio rbmi_lower_95 rbmi_upper_95 rbmi_p_value`\
-`#> 1 100mg vs Placebo          0.7665        0.6153        0.9548       0.0177`\
-`#> 2 300mg vs Placebo          0.8364        0.6776        1.0324       0.0963`\
+`#> 1 100mg vs Placebo          0.7664        0.6153        0.9547       0.0176`\
+`#> 2 300mg vs Placebo          0.8370        0.6783        1.0329       0.0972`\
 `#>   sas_rate_ratio sas_lower_95 sas_upper_95 sas_p_value`\
 `#> 1         0.7656       0.6138       0.9549      0.0178`\
 `#> 2         0.8351       0.6761       1.0315      0.0945`
 
-Runtime: draw 19.11 seconds, impute 54.35 seconds, analyse 198.21
-seconds, and pool 0.45 seconds.
+Runtime: draw 17.97 seconds, impute 59.70 seconds, analyse 217.22
+seconds, and pool 0.50 seconds.
 
 ### 7.3 More complex model which also splits time by season
 
@@ -1051,8 +1051,8 @@ within patient.
 `#>      parameter     est    se     lci    uci    pval  `\
 `#>   ---------------------------------------------------`\
 `#>     (Intercept)   0.003    0    0.002  0.003  <0.001 `\
-`#>    TreatLab100mg  0.765  0.086  0.614  0.954  0.017  `\
-`#>    TreatLab300mg  0.837  0.09   0.678  1.034  0.099  `\
+`#>    TreatLab100mg  0.764  0.086  0.613  0.953  0.017  `\
+`#>    TreatLab300mg  0.836  0.09   0.677  1.032  0.095  `\
 `#>      BaseCount    1.214  0.024  1.168  1.261  <0.001 `\
 `#>   ---------------------------------------------------`
 
@@ -1086,14 +1086,14 @@ The corresponding SAS results are labelled
 `    `[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``-``model``)`` ``|>`\
 `    ``dplyr``::`[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``dplyr``::`[`across`](https://dplyr.tidyverse.org/reference/across.html)`(``dplyr``::`[`where`](https://tidyselect.r-lib.org/reference/where.html)`(``is.numeric``)``, ``~`` `[`round`](https://rdrr.io/r/base/Round.html)`(``.x``, ``4``)``)``)`\
 `#>         comparison rbmi_rate_ratio rbmi_lower_95 rbmi_upper_95 rbmi_p_value`\
-`#> 1 100mg vs Placebo          0.7652        0.6137        0.9541       0.0175`\
-`#> 2 300mg vs Placebo          0.8373        0.6780        1.0342       0.0994`\
+`#> 1 100mg vs Placebo          0.7645        0.6134        0.9527       0.0168`\
+`#> 2 300mg vs Placebo          0.8357        0.6767        1.0320       0.0954`\
 `#>   sas_rate_ratio sas_lower_95 sas_upper_95 sas_p_value`\
 `#> 1         0.7642       0.6131       0.9525      0.0167`\
 `#> 2         0.8345       0.6756       1.0306      0.0929`
 
-Runtime: draw 26.73 seconds, impute 22.11 seconds, analyse 52.86
-seconds, and pool 0.11 seconds.
+Runtime: draw 26.52 seconds, impute 26.08 seconds, analyse 58.67
+seconds, and pool 0.12 seconds.
 
 ### 7.4 Fixed rate model for the active arms
 
@@ -1220,14 +1220,14 @@ The treatment-policy analysis and pooling steps are unchanged.
 `    `[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``-``model``)`` ``|>`\
 `    ``dplyr``::`[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``dplyr``::`[`across`](https://dplyr.tidyverse.org/reference/across.html)`(``dplyr``::`[`where`](https://tidyselect.r-lib.org/reference/where.html)`(``is.numeric``)``, ``~`` `[`round`](https://rdrr.io/r/base/Round.html)`(``.x``, ``4``)``)``)`\
 `#>         comparison rbmi_rate_ratio rbmi_lower_95 rbmi_upper_95 rbmi_p_value`\
-`#> 1 100mg vs Placebo          0.7837        0.6287        0.9769       0.0302`\
-`#> 2 300mg vs Placebo          0.8529        0.6911        1.0527       0.1384`\
+`#> 1 100mg vs Placebo          0.7845        0.6290        0.9785       0.0313`\
+`#> 2 300mg vs Placebo          0.8535        0.6908        1.0544       0.1418`\
 `#>   sas_rate_ratio sas_lower_95 sas_upper_95 sas_p_value`\
 `#> 1         0.7850       0.6291       0.9794      0.0320`\
 `#> 2         0.8531       0.6906       1.0538      0.1405`
 
-Runtime: draw 68.47 seconds (reusing the original draws), impute 12.28
-seconds, analyse 47.37 seconds, and pool 0.11 seconds.
+Runtime: draw 75.34 seconds (reusing the original draws), impute 13.36
+seconds, analyse 57.27 seconds, and pool 0.12 seconds.
 
 ### 7.5 Off-treatment estimate is doubled for the active arms
 
@@ -1303,11 +1303,11 @@ trajectory and dispersion parameter before the multiplier is applied.
 `    `[`select`](https://dplyr.tidyverse.org/reference/select.html)`(``-``model``)`` ``|>`\
 `    ``dplyr``::`[`mutate`](https://dplyr.tidyverse.org/reference/mutate.html)`(``dplyr``::`[`across`](https://dplyr.tidyverse.org/reference/across.html)`(``dplyr``::`[`where`](https://tidyselect.r-lib.org/reference/where.html)`(``is.numeric``)``, ``~`` `[`round`](https://rdrr.io/r/base/Round.html)`(``.x``, ``4``)``)``)`\
 `#>         comparison rbmi_rate_ratio rbmi_lower_95 rbmi_upper_95 rbmi_p_value`\
-`#> 1 100mg vs Placebo          0.7911        0.6333        0.9882       0.0389`\
-`#> 2 300mg vs Placebo          0.8614        0.6973        1.0641       0.1665`\
+`#> 1 100mg vs Placebo          0.7926        0.6336        0.9916       0.0420`\
+`#> 2 300mg vs Placebo          0.8617        0.6966        1.0660       0.1704`\
 `#>   sas_rate_ratio sas_lower_95 sas_upper_95 sas_p_value`\
 `#> 1         0.7931       0.6344       0.9915      0.0419`\
 `#> 2         0.8606       0.6957       1.0647      0.1667`
 
-Runtime: draw 68.47 seconds (reusing the original draws), impute 16.41
-seconds, analyse 47.71 seconds, and pool 0.12 seconds.
+Runtime: draw 75.34 seconds (reusing the original draws), impute 13.36
+seconds, analyse 57.27 seconds, and pool 0.12 seconds.
