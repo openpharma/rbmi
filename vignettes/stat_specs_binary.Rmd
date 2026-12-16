@@ -194,7 +194,15 @@ each selected visit, adjusting for the covariates in the `vars` object passed
 to `analyse()`. Both fitting methods follow the `ancova()` convention of
 allowing covariate interactions while excluding terms involving visit and
 interactions with treatment. The odds ratio compares arms at the same
-covariate values. By default it compares each arm with
+covariate values, so with adjustment covariates it is a conditional odds
+ratio. Odds ratios are non-collapsible: even in a randomised trial, the
+conditional odds ratio generally differs from the marginal odds ratio, which
+compares the response probabilities averaged over the population, and is
+typically further from 1. Without adjustment covariates the estimate is the
+marginal odds ratio. The estimand should state which of the two is targeted.
+A marginal risk difference, risk ratio or odds ratio can be estimated by
+passing a custom analysis function to `analyse()`, for example using the
+`beeca` or `RobinCar` packages. By default the odds ratio compares each arm with
 the first arm factor level. Named contrasts can be specified through
 `set_vars(group_contrasts = ...)`. For fitted arm log odds $\hat\alpha$ at common covariate values, estimated
 covariance $C$, and contrast weights $w$, the estimate is $w^\top\hat\alpha$
