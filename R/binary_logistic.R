@@ -31,6 +31,26 @@
 #'   and `df = Inf` for large-sample complete-data inference. When used
 #'   with [analyse()], [pool()] also reports the odds ratio and its interval
 #'   by exponentiating the pooled log odds ratio and confidence limits.
+#' @examplesIf requireNamespace("lpSolve", quietly = TRUE)
+#' set.seed(195)
+#' sigma <- 0.5^abs(outer(0:3, 0:3, "-"))
+#' pars_c <- set_simul_pars(
+#'     mu = qnorm(c(0.3, 0.4, 0.45, 0.5)),
+#'     sigma = sigma,
+#'     n = 100
+#' )
+#' pars_t <- pars_c
+#' pars_t$mu <- qnorm(c(0.3, 0.5, 0.6, 0.7))
+#' data <- simulate_binary_data(pars_c, pars_t, post_ice1_traj = "MAR")
+#' # Outcomes without intercurrent events are complete, as after imputation.
+#' vars <- set_vars(
+#'     subjid = "id",
+#'     visit = "visit",
+#'     group = "group",
+#'     outcome = "outcome_noICE",
+#'     covariates = "outcome_bl"
+#' )
+#' binary_logistic(data, vars, visits = "3")
 #' @export
 binary_logistic <- function(
     data,

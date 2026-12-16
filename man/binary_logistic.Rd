@@ -44,3 +44,26 @@ Maximum likelihood requires both outcomes in every arm. Mean bias
 reduction (Firth logistic regression) uses the \code{brglm2} package and
 can estimate the contrast under separation.
 }
+\examples{
+\dontshow{if (requireNamespace("lpSolve", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+set.seed(195)
+sigma <- 0.5^abs(outer(0:3, 0:3, "-"))
+pars_c <- set_simul_pars(
+    mu = qnorm(c(0.3, 0.4, 0.45, 0.5)),
+    sigma = sigma,
+    n = 100
+)
+pars_t <- pars_c
+pars_t$mu <- qnorm(c(0.3, 0.5, 0.6, 0.7))
+data <- simulate_binary_data(pars_c, pars_t, post_ice1_traj = "MAR")
+# Outcomes without intercurrent events are complete, as after imputation.
+vars <- set_vars(
+    subjid = "id",
+    visit = "visit",
+    group = "group",
+    outcome = "outcome_noICE",
+    covariates = "outcome_bl"
+)
+binary_logistic(data, vars, visits = "3")
+\dontshow{\}) # examplesIf}
+}
