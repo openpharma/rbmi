@@ -91,7 +91,7 @@ interval; otherwise \code{\link[=pool]{pool()}} errors. P-values are unchanged.
 }
 
 The \code{as.data.frame()} method returns a \code{data.frame} with one row per
-parameter (columns \code{parameter}, \code{est}, \code{se}, \code{df}, \code{lci}, \code{uci}, \code{pval})
+parameter (columns \code{parameter}, \code{est}, \code{se}, \code{lci}, \code{uci}, \code{pval}, \code{df})
 and the \code{print()} method returns its input invisibly. When the analysis
 function attached per-parameter metadata (as \code{\link[=ancova]{ancova()}} does),
 \code{as.data.frame()} additionally appends the metadata columns

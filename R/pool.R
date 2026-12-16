@@ -96,7 +96,7 @@
 #' - `method`: the pooling method that was used.
 #'
 #' The `as.data.frame()` method returns a `data.frame` with one row per
-#' parameter (columns `parameter`, `est`, `se`, `df`, `lci`, `uci`, `pval`)
+#' parameter (columns `parameter`, `est`, `se`, `lci`, `uci`, `pval`, `df`)
 #' and the `print()` method returns its input invisibly. When the analysis
 #' function attached per-parameter metadata (as [ancova()] does),
 #' `as.data.frame()` additionally appends the metadata columns
@@ -1142,10 +1142,10 @@ as_data_frame_internal <- function(x, pars = x$pars) {
         parameter = names(pars),
         est = vapply(pars, function(x) x$est, numeric(1)),
         se = vapply(pars, function(x) x$se, numeric(1)),
-        df = df_col,
         lci = vapply(pars, function(x) x$ci[[1]], numeric(1)),
         uci = vapply(pars, function(x) x$ci[[2]], numeric(1)),
         pval = vapply(pars, function(x) x$pvalue, numeric(1)),
+        df = df_col,
         stringsAsFactors = FALSE,
         row.names = NULL
     )

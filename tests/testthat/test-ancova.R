@@ -823,10 +823,10 @@ test_that("as.data.frame.pool appends ancova metadata columns", {
             "parameter",
             "est",
             "se",
-            "df",
             "lci",
             "uci",
             "pval",
+            "df",
             "estimate_type",
             "group",
             "group_level_1",
@@ -841,7 +841,7 @@ test_that("as.data.frame.pool appends ancova metadata columns", {
     # Without metadata the classic 7-column data.frame is returned
     pool_no_meta <- structure(list(pars = pars), class = "pool")
     df2 <- as.data.frame(pool_no_meta)
-    expect_equal(names(df2), c("parameter", "est", "se", "df", "lci", "uci", "pval"))
+    expect_equal(names(df2), c("parameter", "est", "se", "lci", "uci", "pval", "df"))
 })
 
 
