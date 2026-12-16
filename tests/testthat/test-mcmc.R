@@ -157,14 +157,14 @@ test_that("split_dim creates a list from an array as expected", {
 })
 
 
-test_that("get_ESS excludes lp__ from the Stan summary", {
+test_that("get_ESS includes lp__ with the saved parameters", {
     methods::setClass("stanfit_ess_test", slots = c(sim = "list"))
     methods::setMethod(
         "summary",
         "stanfit_ess_test",
         function(object, pars) {
-            expect_identical(pars, c("beta", "sigma"))
-            list(summary = cbind(n_eff = c(beta = 100, sigma = 200)))
+            expect_identical(pars, c("beta", "lp__", "sigma"))
+            list(summary = cbind(n_eff = c(beta = 100, lp__ = 50, sigma = 200)))
         }
     )
     withr::defer(methods::removeMethod("summary", "stanfit_ess_test"))
@@ -175,7 +175,33 @@ test_that("get_ESS excludes lp__ from the Stan summary", {
 
     ESS <- get_ESS(stan_fit)
 
-    expect_identical(ESS, c(beta = 100, sigma = 200))
+    expect_identical(ESS, c(beta = 100, lp__ = 50, sigma = 200))
+})
+
+
+test_that("check_rhat warns about the worst mixed parameter, including lp__", {
+    skip_if_not_installed("rstan")
+    set.seed(3)
+    n <- 200
+    sims <- array(
+        rnorm(n * 2 * 3),
+        dim = c(n, 2, 3),
+        dimnames = list(NULL, NULL, c("beta[1]", "rho[1,1]", "lp__"))
+    )
+    sims[,, "rho[1,1]"] <- 0.5
+    rhat <- get_rhat(sims)
+    expect_named(rhat, c("beta[1]", "lp__"))
+    expect_true(all(rhat < 1.05))
+
+    registerS3method("as.array", "rhat_test", function(x, ...) x$sims)
+    fit <- structure(list(sims = sims), class = "rhat_test")
+    expect_no_warning(check_rhat(fit))
+    # One chain stuck away from the other.
+    fit$sims[, 2, "lp__"] <- fit$sims[, 2, "lp__"] + 5
+    expect_warning(
+        check_rhat(fit),
+        "The largest R-hat is [0-9.]+ \\(for `lp__`\\), above 1.05"
+    )
 })
 
 
