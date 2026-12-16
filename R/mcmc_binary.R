@@ -389,17 +389,19 @@ extract_draws_binary <- function(fit, method, n_visits, groups) {
     identity <- diag(n_visits)
     lower <- lower.tri(identity)
     sigma <- lapply(seq_len(method$n_samples), function(i) {
-        correlations <- lapply(seq_along(groups), function(g) {
+        reconstruct <- function(g) {
             covariance <- identity
             if (n_visits > 1) {
-                covariance[lower] <- pars$rho[
-                    i,
-                    if (method$same_cov) 1L else g,
-                ]
+                covariance[lower] <- pars$rho[i, g, ]
                 covariance <- covariance + t(covariance) - identity
             }
             covariance
-        })
+        }
+        correlations <- if (method$same_cov) {
+            rep(list(reconstruct(1L)), length(groups))
+        } else {
+            lapply(seq_along(groups), reconstruct)
+        }
         setNames(correlations, groups)
     })
     beta <- lapply(seq_len(method$n_samples), function(i) {
