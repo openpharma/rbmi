@@ -243,6 +243,7 @@ fit_mcmc <- function(
 ) {
     outcome_type <- match.arg(outcome_type)
 
+    # Binary fits condition the design in binary_design_transform() instead.
     if (outcome_type != "binary" && is.null(scaler)) {
         outcome_unscaled <- outcome
         model_df <- cbind(outcome, designmat)
@@ -352,11 +353,16 @@ fit_mcmc <- function(
             method
         )
 
-        control <- complete_control_bayes_binary(method, quiet)
+        control <- complete_control_bayes_binary(method, quiet, stan_data)
+        model <- get_stan_model_binary()
+        # One partial sum per thread keeps the summation order fixed for a thread count.
+        stan_data$grainsize <- as.integer(ceiling(
+            stan_data$B / rstan::rstan_options("threads_per_chain")
+        ))
 
         sampling_args <- c(
             list(
-                object = get_stan_model_binary(),
+                object = model,
                 data = stan_data,
                 pars = c("beta", if (stan_data$D > 1) "rho")
             ),

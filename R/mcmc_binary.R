@@ -8,6 +8,10 @@
 #' @param method Bayesian method specification from [method_bayes()].
 #' @return Stan data list with signed responses and design rows grouped by covariance
 #'   group and observed visit pattern, block offsets, dimensions and prior settings.
+#'   Within a block, rows and auxiliary variables are stored visit by visit. The
+#'   design enters as `Q` and `R_inv` from [binary_design_transform()], and the
+#'   matrix mapping coefficients to `theta` is kept in attribute `"beta_to_theta"`.
+#'   `grainsize` puts all blocks into one partial sum.
 #' @keywords internal
 prepare_stan_data_binary <- function(
     ddat,
@@ -75,49 +79,98 @@ prepare_stan_data_binary <- function(
     }
     key <- paste(subject_group, apply(observed, 1L, paste0, collapse = ""))
     blocks <- split(keep, key[keep])
-    # Reverse the integration order within each pattern as in the prototype.
-    patterns <- lapply(blocks, function(ii) rev(which(observed[ii[1L], ])))
+    patterns <- lapply(blocks, function(ii) which(observed[ii[1L], ]))
     K <- lengths(patterns)
     n_subject <- lengths(blocks)
+    B <- length(blocks)
     rows <- unlist(
         Map(
             function(ii, vv) {
-                rep((ii - 1L) * D, each = length(vv)) +
-                    rep(vv, times = length(ii))
+                rep((ii - 1L) * D, times = length(vv)) +
+                    rep(vv, each = length(ii))
             },
             blocks,
             patterns
         ),
         use.names = FALSE
     )
+    transform <- binary_design_transform(design[rows, , drop = FALSE])
 
     # Preserve one-dimensional arrays when only one pattern or cell is present.
-    list(
+    stan_data <- list(
         D = D,
         P = ncol(design),
         G = if (method$same_cov) 1L else length(groups),
         R = length(rows),
-        B = length(blocks),
+        B = B,
         U = length(rows) - length(keep),
-        X = unname(design[rows, , drop = FALSE]),
+        Q = unname(transform$Q),
+        R_inv = unname(transform$R_inv),
         sign_y = array(2 * y[rows] - 1, length(rows)),
-        K = array(K, length(blocks)),
+        K = array(K, B),
         visit = do.call(
             rbind,
             lapply(patterns, function(vv) c(vv, rep(1L, D - length(vv))))
         ),
-        n_subject = array(n_subject, length(blocks)),
-        start = array(
-            cumsum(c(1L, utils::head(K * n_subject, -1L))),
-            length(blocks)
+        n_subject = array(n_subject, B),
+        start = array(cumsum(c(1L, utils::head(K * n_subject, -1L))), B),
+        v_start = array(
+            cumsum(c(1L, utils::head((K - 1L) * n_subject, -1L))),
+            B
         ),
         cov_group = array(
             vapply(blocks, function(ii) subject_group[ii[1L]], integer(1)),
-            length(blocks)
+            B
+        ),
+        leading = array(
+            as.integer(vapply(
+                patterns,
+                function(vv) identical(vv, seq_along(vv)),
+                logical(1)
+            )),
+            B
         ),
         beta_sd = beta_sd,
-        lkj_eta = if (is.null(method$lkj_eta)) 1 else method$lkj_eta
+        lkj_eta = if (is.null(method$lkj_eta)) 1 else method$lkj_eta,
+        grainsize = B
     )
+    attr(stan_data, "beta_to_theta") <- unname(transform$R)
+    stan_data
+}
+
+#' Condition the binary design for sampling
+#'
+#' @param design Numeric design matrix of the fitted rows.
+#' @return List with `Q`, the design in sampling coordinates, and invertible
+#'   matrices `R` and `R_inv` such that `design = Q %*% R`, so the coefficients
+#'   are `beta = R_inv %*% theta`. A full-rank design uses the thin QR
+#'   decomposition scaled as in [QR_decomp()]. Otherwise, which a positive
+#'   `prior_beta_sd` allows, non-constant columns are scaled and, given a
+#'   nonzero constant column, centred.
+#' @keywords internal
+binary_design_transform <- function(design) {
+    p <- ncol(design)
+    decomposition <- qr(design)
+    if (decomposition$rank == p) {
+        assert_that(identical(decomposition$pivot, seq_len(p)))
+        scale <- sqrt(max(nrow(design) - 1, 1))
+        R <- qr.R(decomposition) / scale
+        return(list(
+            Q = qr.Q(decomposition) * scale,
+            R = R,
+            R_inv = backsolve(R, diag(p))
+        ))
+    }
+    centre <- colMeans(design)
+    spread <- apply(design, 2L, stats::sd)
+    constant <- is.na(spread) | spread == 0
+    R_inv <- diag(ifelse(constant, 1, 1 / spread), p)
+    intercept <- which(constant & centre != 0)[1L]
+    if (!is.na(intercept)) {
+        R_inv[intercept, !constant] <- -centre[!constant] /
+            (centre[intercept] * spread[!constant])
+    }
+    list(Q = design %*% R_inv, R = solve(R_inv), R_inv = R_inv)
 }
 
 #' Check identifiability under a flat binary regression prior
@@ -213,9 +266,12 @@ get_stan_model_binary <- function() {
 #'
 #' @param method Bayesian method specification from [method_bayes()].
 #' @param quiet Logical indicating whether to suppress sampler progress.
-#' @return Completed Stan sampling controls, including the iteration budget and initialization.
+#' @param stan_data Stan data from [prepare_stan_data_binary()], used to map
+#'   initial `beta` values to the sampled `theta`.
+#' @return Completed Stan sampling controls, including the iteration budget and
+#'   initialization. Random initialization defaults to `init_r = 0.5`.
 #' @keywords internal
-complete_control_bayes_binary <- function(method, quiet) {
+complete_control_bayes_binary <- function(method, quiet, stan_data) {
     assert_that(
         identical(method$covariance, "us"),
         msg = 'Binary outcomes require covariance = "us".'
@@ -272,6 +328,44 @@ complete_control_bayes_binary <- function(method, quiet) {
         valid_init,
         msg = 'Binary init must be "auto", "random", 0, a function or a list of named initial values per chain.'
     )
+    if (is.null(control$init_r)) {
+        control$init_r <- 0.5
+    }
+    beta_to_theta <- attr(stan_data, "beta_to_theta")
+    convert <- function(values) {
+        unknown <- setdiff(names(values), c("beta", "theta", "L_Omega", "v"))
+        assert_that(
+            length(unknown) == 0L,
+            msg = paste0(
+                "Binary initial values must be named among `beta`, `theta`, ",
+                "`L_Omega` and `v`; got ",
+                paste0("`", unknown, "`", collapse = ", "),
+                "."
+            )
+        )
+        if (!is.null(values$beta)) {
+            assert_that(
+                is.null(values$theta),
+                msg = "Specify binary initial coefficients as `beta` or `theta`, not both."
+            )
+            values$theta <- as.vector(beta_to_theta %*% values$beta)
+            values$beta <- NULL
+        }
+        values
+    }
+    if (is.function(init)) {
+        control$init <- function(chain_id = 1) {
+            convert(
+                if ("chain_id" %in% names(formals(init))) {
+                    init(chain_id = chain_id)
+                } else {
+                    init()
+                }
+            )
+        }
+    } else if (is.list(init)) {
+        control$init <- lapply(init, convert)
+    }
     control
 }
 

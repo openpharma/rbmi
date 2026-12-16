@@ -113,6 +113,81 @@ test_that("binary Stan data carries the LKJ shape for shared and separate matric
     }
 })
 
+test_that("binary Stan data packs blocks visit by visit in natural visit order", {
+    # Subjects 1, 2 and 4 are observed at v1 and v2, subject 3 at v1 and v3.
+    responses <- rbind(
+        c(0L, 1L, NA),
+        c(1L, 0L, NA),
+        c(1L, NA, 0L),
+        c(0L, 0L, NA)
+    )
+    subjid <- rep(1:4, each = 3)
+    visit <- factor(rep(c("v1", "v2", "v3"), times = 4))
+    group <- factor(rep(c("a", "b"), each = 6))
+    outcome <- as.vector(t(responses))
+    row_of <- function(subject, visit) (subject - 1L) * 3L + visit
+    # The second column numbers the rows, so each design row is recognisable.
+    design <- cbind(1, row = seq_along(outcome))
+    stan <- prepare_stan_data_binary(
+        design,
+        subjid,
+        visit,
+        outcome,
+        group,
+        method_bayes(prior_beta_sd = 2)
+    )
+    expect_equal(stan$B, 2L)
+    pair <- which(stan$n_subject == 3L) # subjects 1, 2 and 4
+    gap <- which(stan$n_subject == 1L) # subject 3
+    expect_equal(stan$visit[pair, 1:2], c(1L, 2L))
+    expect_equal(stan$visit[gap, 1:2], c(1L, 3L))
+    # Visits 1 and 2 are a leading run 1, ..., K; visits 1 and 3 are not.
+    expect_equal(as.vector(stan$leading)[c(pair, gap)], c(1L, 0L))
+
+    # Visit-major order: the block's subjects at v1, then the same subjects at v2.
+    rows <- c(row_of(c(1, 2, 4), 1), row_of(c(1, 2, 4), 2))
+    block_rows <- stan$start[pair] + seq_along(rows) - 1L
+    # design = Q R, and R is kept as attribute beta_to_theta.
+    expect_equal(
+        unname(stan$Q[block_rows, ] %*% attr(stan, "beta_to_theta")),
+        unname(design[rows, ])
+    )
+    expect_equal(as.vector(stan$sign_y[block_rows]), 2 * outcome[rows] - 1)
+    expect_equal(attr(stan, "beta_to_theta") %*% stan$R_inv, diag(2))
+
+    # One auxiliary variable per subject and visit except the block's last:
+    # 3 for subjects 1, 2 and 4, and 1 for subject 3.
+    n_aux <- as.vector((stan$K - 1L) * stan$n_subject)
+    expect_equal(n_aux[c(pair, gap)], c(3L, 1L))
+    expect_equal(stan$U, 4L)
+    # The second block's auxiliary variables follow the first block's.
+    expect_equal(as.vector(stan$v_start), c(1L, 1L + n_aux[1]))
+    expect_equal(stan$grainsize, stan$B)
+})
+
+test_that("binary designs map to sampling coordinates and back exactly", {
+    set.seed(11)
+    n <- 20
+    design <- cbind(1, w = rnorm(n, 80, 15), z = rbinom(n, 1, 0.5))
+    full <- binary_design_transform(design)
+    expect_equal(unname(full$Q %*% full$R), unname(design))
+    expect_equal(full$R %*% full$R_inv, diag(3))
+    # Orthogonal columns of squared length n - 1, as in QR_decomp().
+    expect_equal(unname(crossprod(full$Q)), diag(n - 1, 3))
+
+    # w2 duplicates w and zero is constant, so the design is not of full rank.
+    deficient <- cbind(design, w2 = 2 * design[, "w"], zero = 0)
+    fallback <- binary_design_transform(deficient)
+    expect_equal(unname(fallback$Q %*% fallback$R), unname(deficient))
+    expect_equal(fallback$R %*% fallback$R_inv, diag(5))
+    # The varying columns w, z and w2 are centred and scaled; the intercept and
+    # the zero column are left as they are.
+    varying <- c(2, 3, 4)
+    expect_equal(unname(colMeans(fallback$Q)[varying]), c(0, 0, 0))
+    expect_equal(unname(apply(fallback$Q, 2, sd)[varying]), c(1, 1, 1))
+    expect_equal(unname(fallback$Q[, c(1, 5)]), unname(deficient[, c(1, 5)]))
+})
+
 test_that("flat binary priors reject complete and quasi-complete separation", {
     design <- cbind(1, c(-1, 0, 0, 1))
     expect_error(check_binary_flat_prior(design, c(0, 0, 0, 1)), "separation")
@@ -136,6 +211,38 @@ test_that("binary fits require an available outcome at every scheduled visit", {
     expect_error(
         draws(dat, vars = set_vars(), method = method, outcome = "binary"),
         "`late` visit"
+    )
+})
+
+test_that("binary initial coefficients are mapped to the sampled coordinates", {
+    # theta = R beta with R = [2 1; 0 4].
+    stan_data <- structure(list(), beta_to_theta = rbind(c(2, 1), c(0, 4)))
+    complete <- function(control) {
+        complete_control_bayes_binary(
+            method_bayes(n_samples = 2, control = control),
+            TRUE,
+            stan_data
+        )
+    }
+    control <- complete(control_bayes(
+        chains = 2,
+        init = list(list(beta = c(1, 1)), list(theta = c(0, 1), v = 0))
+    ))
+    # beta = (1, 1) gives theta = (2 + 1, 4) = (3, 4); theta and v pass through.
+    expect_equal(
+        control$init,
+        list(list(theta = c(3, 4)), list(theta = c(0, 1), v = 0))
+    )
+    expect_identical(control$init_r, 0.5)
+    expect_identical(complete(control_bayes(init_r = 0.1))$init_r, 0.1)
+    init <- complete(control_bayes(init = function(chain_id) {
+        list(beta = c(chain_id, 0))
+    }))$init
+    # Chain 2 starts at beta = (2, 0), that is theta = (2 * 2, 0) = (4, 0).
+    expect_equal(init(chain_id = 2), list(theta = c(4, 0)))
+    expect_error(
+        complete(control_bayes(init = list(list(beta = 1, theta = 1)))),
+        "not both"
     )
 })
 

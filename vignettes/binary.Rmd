@@ -120,9 +120,11 @@ imputation, inspect trace plots, R-hat, bulk and tail effective sample sizes
 (ESS), divergences, and maximum treedepth hits for the fitted model.
 
 - **`init_r` in `control_bayes()`** sets the radius for random initialization
-  on Stan's unconstrained scale. Try a smaller radius such as `init_r = 0.1`
-  if chains get stuck near the start. This gives distinct starting correlation
-  matrices close to the identity and can help avoid nearly singular starts.
+  on Stan's unconstrained scale. Binary fits use `init_r = 0.5` unless you set
+  it, instead of Stan's default of 2. Try a smaller radius such as
+  `init_r = 0.1` if chains get stuck near the start. This gives distinct
+  starting correlation matrices close to the identity and can help avoid
+  nearly singular starts.
 - **`lkj_eta` in `method_bayes()`** controls the prior on latent correlations.
   The default is 1. Values above 1 shrink correlations toward zero and can
   improve sampling when correlations are weakly informed. This changes the
@@ -160,6 +162,9 @@ imputation, inspect trace plots, R-hat, bulk and tail effective sample sizes
 - **`two_step` in `control_bayes()`** optionally restarts the adapted chains
   with a common capped step size and unit metric. If you try it, compare
   diagnostics and runtime with the default sampler before using its draws.
+- **`rstan::rstan_options(threads_per_chain = 4)`** splits the likelihood of
+  each chain across threads. Draws are reproducible for a fixed seed and
+  thread count but differ between thread counts.
 
 `draws()` warns when R-hat of a coefficient, a correlation or the log
 posterior `lp__` exceeds 1.05, or when their effective sample size is below
