@@ -166,9 +166,6 @@ imputation, inspect trace plots, R-hat, bulk and tail effective sample sizes
   and may increase ESS per retained draw. Start with `thin = 1` when storage
   and the number of imputations permit. For a fixed number of transitions,
   retaining every draw generally gives higher ESS than thinning.
-- **`two_step` in `control_bayes()`** optionally restarts the adapted chains
-  with a common capped step size and unit metric. If you try it, compare
-  diagnostics and runtime with the default sampler before using its draws.
 - **`rstan::rstan_options(threads_per_chain = 4)`** splits the likelihood of
   each chain across threads. Draws are reproducible for a fixed seed and
   thread count but differ between thread counts.

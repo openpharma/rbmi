@@ -11,8 +11,7 @@ control_bayes(
   chains = 1,
   init = "auto",
   seed = sample.int(.Machine$integer.max, 1),
-  ...,
-  two_step = FALSE
+  ...
 )
 }
 \arguments{
@@ -27,17 +26,10 @@ control_bayes(
 \item{seed}{a numeric, the seed used to initialise the MCMC sampler.}
 
 \item{...}{additional arguments to be passed to \code{\link[rstan:sampling]{rstan::sampling()}}.}
-
-\item{two_step}{Logical. Set to \code{TRUE} to adapt each chain during warmup,
-then restart it from its first post-warmup draw. All chains restart with
-the unit metric, adaptation disabled and a common fixed step size equal to
-the smallest adapted chain step size capped at 0.005. Only the second
-stage contributes posterior draws. This option requires positive warmup
-and can increase runtime. Check the diagnostics of the returned fit.}
 }
 \value{
 A named list of control parameters (\code{warmup}, \code{thin}, \code{chains}, \code{init},
-\code{seed}, \code{two_step} and any additional arguments passed via \code{...}) that control the MCMC
+\code{seed} and any additional arguments passed via \code{...}) that control the MCMC
 sampler used by \code{\link[=method_bayes]{method_bayes()}}.
 }
 \description{
