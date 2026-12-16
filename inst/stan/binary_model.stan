@@ -1,19 +1,4 @@
 functions {
-  // Normal quantile from a log probability, without tail clipping.
-  real std_normal_quantile_log(real lp) {
-    real small_lp = lp < log(0.5) ? lp : log1m_exp(lp);
-    real q;
-    if (small_lp > -36) {
-      q = inv_Phi(exp(small_lp));
-    } else {
-      q = -sqrt(-2 * small_lp);
-      for (k in 1:6) {
-        real lcdf = normal_lcdf(q | 0, 1);
-        q -= (lcdf - small_lp) * exp(lcdf - normal_lpdf(q | 0, 1));
-      }
-    }
-    return lp < log(0.5) ? q : -q;
-  }
   // GHK log weight of one block's observed signs at fixed auxiliary variables.
   // Rows of Q, sign_y and v are visit-major: subject i at visit j is (j - 1) * n + i.
   real block_log_weight(matrix Q, vector theta, vector sign_y, vector v,
@@ -33,9 +18,16 @@ functions {
       } else {
         for (i in 1:n) {
           real log_mass = std_normal_lcdf(a[i]);
-          real log_q = std_normal_lcdf(u[i, j]) + log_mass;
+          real log_u = std_normal_lcdf(u[i, j]);
+          real log_q = log_u + log_mass;
           log_weight += log_mass;
-          e[i, j] = -s[i, j] * std_normal_quantile_log(log_q);
+          if (log_q <= log(0.5)) {
+            e[i, j] = -s[i, j] * std_normal_log_qf(log_q);
+          } else {
+            // Evaluate 1 - Phi(u) * Phi(a) before either CDF rounds to one.
+            e[i, j] = s[i, j] * std_normal_log_qf(log_sum_exp(
+              std_normal_lcdf(-u[i, j]), log_u + std_normal_lcdf(-a[i])));
+          }
         }
       }
     }
