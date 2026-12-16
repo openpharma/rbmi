@@ -81,16 +81,28 @@ test_that("binary sampling matches the exact conditional response probabilities"
     )
     n <- 4000
     set.seed(612)
-    for (case in cases) {
-        expected <- binary_pattern_probabilities(case$y, case$mu, case$sigma)
-        draws <- replicate(n, {
-            values <- sample_binary_outcomes(case$y, case[c("mu", "sigma")])
-            paste(values, collapse = "")
-        })
-        observed <- c(table(factor(draws, levels = names(expected)))) / n
-        expect_true(all(
-            abs(observed - expected) < 4 * sqrt(expected * (1 - expected) / n)
-        ))
+    # max_tries = 0 sends every draw through the TruncatedNormal fallback.
+    for (max_tries in c(64L, 0L)) {
+        for (case in cases) {
+            expected <- binary_pattern_probabilities(
+                case$y,
+                case$mu,
+                case$sigma
+            )
+            draws <- replicate(n, {
+                values <- sample_binary_outcomes(
+                    case$y,
+                    case[c("mu", "sigma")],
+                    max_tries = max_tries
+                )
+                paste(values, collapse = "")
+            })
+            observed <- c(table(factor(draws, levels = names(expected)))) / n
+            expect_true(all(
+                abs(observed - expected) <
+                    4 * sqrt(expected * (1 - expected) / n)
+            ))
+        }
     }
 })
 

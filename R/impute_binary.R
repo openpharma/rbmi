@@ -195,20 +195,72 @@ impute_binary_subject <- function(
 
 #' Sample missing responses conditional on observed latent signs
 #'
+#' The latent values of the observed visits are drawn from their truncated
+#' normal distribution, first by rejection sampling from up to `max_tries`
+#' normal proposals and otherwise with [TruncatedNormal::rtmvnorm()]. Both
+#' routes give exact draws. The missing visits are then drawn from their
+#' Gaussian distribution conditional on the observed latent values.
+#'
 #' @param y Scheduled binary responses with NA at missing visits.
 #' @param pars List with latent normal mean vector `mu` and covariance matrix `sigma`.
+#' @param max_tries Number of rejection proposals before the fallback.
 #' @return Integer vector of sampled outcomes for the missing visits, in input order.
 #' @keywords internal
-sample_binary_outcomes <- function(y, pars) {
-    lower <- rep(-Inf, length(y))
-    upper <- rep(Inf, length(y))
-    lower[which(y == 1)] <- 0
-    upper[which(y == 0)] <- 0
+sample_binary_outcomes <- function(y, pars, max_tries = 64L) {
+    observed <- which(!is.na(y))
+    missing <- which(is.na(y))
+    if (!length(missing)) {
+        return(integer())
+    }
     sigma <- (pars$sigma + t(pars$sigma)) / 2
+    mu <- pars$mu
+    if (!length(observed)) {
+        latent <- mu + drop(crossprod(chol(sigma), stats::rnorm(length(y))))
+        return(as.integer(latent > 0))
+    }
+    positive <- y[observed] == 1
+    mu_o <- mu[observed]
+    sigma_oo <- sigma[observed, observed, drop = FALSE]
+    R_oo <- chol(sigma_oo)
+    candidates <- matrix(
+        stats::rnorm(max_tries * length(observed)),
+        max_tries,
+        length(observed)
+    ) %*%
+        R_oo +
+        rep(mu_o, each = max_tries)
+    accepted <- which(
+        rowSums((candidates > 0) == rep(positive, each = max_tries)) ==
+            length(observed)
+    )
+    latent_o <- if (length(accepted)) {
+        candidates[accepted[1L], ]
+    } else {
+        sample_truncated_latent(positive, mu_o, sigma_oo)
+    }
+    S_om <- sigma[observed, missing, drop = FALSE]
+    W <- backsolve(R_oo, forwardsolve(t(R_oo), S_om))
+    mu_c <- mu[missing] + drop(crossprod(W, latent_o - mu_o))
+    S_c <- sigma[missing, missing, drop = FALSE] - crossprod(S_om, W)
+    S_c <- (S_c + t(S_c)) / 2
+    latent_m <- mu_c + drop(crossprod(chol(S_c), stats::rnorm(length(missing))))
+    as.integer(latent_m > 0)
+}
+
+#' Draw observed latent values from their truncated normal distribution
+#'
+#' @param positive Logical vector, `TRUE` where the observed response is 1.
+#' @param mu Latent mean vector of the observed visits.
+#' @param sigma Latent covariance matrix of the observed visits.
+#' @return Numeric vector of latent values with the signs given by `positive`.
+#' @keywords internal
+sample_truncated_latent <- function(positive, mu, sigma) {
+    lower <- ifelse(positive, 0, -Inf)
+    upper <- ifelse(positive, Inf, 0)
     latent <- withCallingHandlers(
         as.numeric(TruncatedNormal::rtmvnorm(
             1L,
-            mu = pars$mu,
+            mu = mu,
             sigma = sigma,
             lb = lower,
             ub = upper
@@ -216,9 +268,9 @@ sample_binary_outcomes <- function(y, pars) {
         warning = function(w) stop(conditionMessage(w), call. = FALSE)
     )
     assert_that(
-        length(latent) == length(y) &&
+        length(latent) == length(mu) &&
             all(is.finite(latent) & latent >= lower & latent <= upper),
         msg = "Invalid latent draw from the truncated normal distribution."
     )
-    as.integer(latent[is.na(y)] > 0)
+    latent
 }
