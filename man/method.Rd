@@ -17,7 +17,8 @@ method_bayes(
   burn_in = NULL,
   burn_between = NULL,
   prior_beta_sd = NULL,
-  lkj_eta = NULL
+  lkj_eta = NULL,
+  min_eigen = NULL
 )
 
 method_approxbayes(
@@ -93,6 +94,13 @@ uniform over correlation matrices. Values above 1 concentrate the prior
 toward zero correlations. Applies to binary outcomes and to continuous
 outcomes with \code{covariance = "us"} and \code{prior_cov = "lkj"}. With separate
 matrices by arm, each matrix uses the same shape parameter.}
+
+\item{min_eigen}{For binary outcomes, a floor in \verb{[0, 1)} on the smallest
+eigenvalue of each latent correlation matrix. The model samples a
+correlation matrix \code{Gamma} and uses
+\code{(1 - min_eigen) * Gamma + min_eigen * I}, so the LKJ prior is restricted
+to matrices whose smallest eigenvalue is at least \code{min_eigen}. The default
+\code{NULL} uses 0, which leaves the prior unrestricted.}
 
 \item{threshold}{a numeric between 0 and 1, specifies the proportion of bootstrap
 datasets that can fail to produce valid samples before an error is thrown.

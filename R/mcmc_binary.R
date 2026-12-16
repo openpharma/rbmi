@@ -132,6 +132,7 @@ prepare_stan_data_binary <- function(
         ),
         beta_sd = beta_sd,
         lkj_eta = if (is.null(method$lkj_eta)) 1 else method$lkj_eta,
+        min_eigen = if (is.null(method$min_eigen)) 0 else method$min_eigen,
         grainsize = B
     )
     attr(stan_data, "beta_to_theta") <- unname(transform$R)
@@ -333,12 +334,12 @@ complete_control_bayes_binary <- function(method, quiet, stan_data) {
     }
     beta_to_theta <- attr(stan_data, "beta_to_theta")
     convert <- function(values) {
-        unknown <- setdiff(names(values), c("beta", "theta", "L_Omega", "v"))
+        unknown <- setdiff(names(values), c("beta", "theta", "L_Gamma", "v"))
         assert_that(
             length(unknown) == 0L,
             msg = paste0(
                 "Binary initial values must be named among `beta`, `theta`, ",
-                "`L_Omega` and `v`; got ",
+                "`L_Gamma` and `v`; got ",
                 paste0("`", unknown, "`", collapse = ", "),
                 "."
             )

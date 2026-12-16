@@ -322,6 +322,10 @@ validate_method_choices <- function(method, outcome) {
         msg = "`prior_beta_sd` applies to binary outcomes only."
     )
     assert_that(
+        outcome == "binary" || is.null(method$min_eigen),
+        msg = "`min_eigen` applies to binary outcomes only."
+    )
+    assert_that(
         is.null(method$lkj_eta) ||
             (identical(method$covariance, "us") &&
                 (outcome == "binary" ||

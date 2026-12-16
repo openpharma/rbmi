@@ -82,6 +82,7 @@ data {
   array[B] int<lower=0, upper=1> leading; // block visits are 1, ..., K
   real<lower=0> beta_sd; // zero selects a flat coefficient prior
   real<lower=0> lkj_eta; // LKJ correlation prior parameter
+  real<lower=0, upper=1> min_eigen; // floor on the smallest eigenvalue
   int<lower=1> grainsize; // blocks per reduce_sum_static partial sum
 }
 transformed data {
@@ -89,26 +90,41 @@ transformed data {
 }
 parameters {
   vector[P] theta; // regression coefficients in QR coordinates
-  array[G] cholesky_factor_corr[D] L_Omega; // Cholesky factors of correlation matrices
+  array[G] cholesky_factor_corr[D] L_Gamma; // Cholesky factors before the floor
   vector[U] v; // auxiliary variables
 }
 transformed parameters {
   vector[P] beta = R_inv * theta; // regression coefficients
 }
 model {
-  for (g in 1:G) L_Omega[g] ~ lkj_corr_cholesky(lkj_eta);
+  array[G] matrix[D, D] L_full;
+  for (g in 1:G) {
+    if (min_eigen > 0) {
+      L_full[g] = cholesky_decompose(add_diag(
+        (1 - min_eigen) * multiply_lower_tri_self_transpose(L_Gamma[g]),
+        min_eigen));
+      // A uniform Gamma is uniform on the floored set; reweight to LKJ(eta).
+      L_Gamma[g] ~ lkj_corr_cholesky(1);
+      target += 2 * (lkj_eta - 1) * sum(log(diagonal(L_full[g])));
+    } else {
+      L_full[g] = L_Gamma[g];
+      L_Gamma[g] ~ lkj_corr_cholesky(lkj_eta);
+    }
+  }
   v ~ std_normal();
   if (beta_sd > 0) beta ~ normal(0, beta_sd); // linear in theta: constant Jacobian
   target += reduce_sum_static(partial_log_weight, block_id, grainsize, theta,
-                              L_Omega, Q, sign_y, v, K, visit, n_subject,
+                              L_full, Q, sign_y, v, K, visit, n_subject,
                               start, v_start, cov_group, leading);
 }
 generated quantities {
   // Only retain stochastic elements so unit diagonals do not enter diagnostics.
-  array[G] vector[D * (D - 1) / 2] rho;
+  array[G] vector[(D * (D - 1)) %/% 2] rho;
   if (D > 1) {
     for (g in 1:G) {
-      matrix[D, D] Omega = multiply_lower_tri_self_transpose(L_Omega[g]);
+      matrix[D, D] Omega = add_diag(
+        (1 - min_eigen) * multiply_lower_tri_self_transpose(L_Gamma[g]),
+        min_eigen);
       int k = 1;
       for (col in 1:(D - 1)) {
         for (row in (col + 1):D) {
