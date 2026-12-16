@@ -216,11 +216,11 @@ test_that("expand_locf", {
         c2 = factor(c("A", "A", "A", "B", "B", "B")),
         v1 = c(1, 2, NA, 3, NA, 4),
         v2 = c("X", "Y", "Y", "Z", "Z", "W")
-    ) %>%
+    ) |>
         arrange(c1, c2)
 
-    df_actual_1 <- input_df %>%
-        expand(c1 = c("A", "B", "C"), c2 = c("A", "B")) %>%
+    df_actual_1 <- input_df |>
+        expand(c1 = c("A", "B", "C"), c2 = c("A", "B")) |>
         fill_locf(
             vars = "v2",
             group = c("c2"),

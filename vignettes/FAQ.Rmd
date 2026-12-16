@@ -114,7 +114,7 @@ This can be achieved using custom analysis functions as outlined in Section 7 of
 
 ```r
 ancova_modified <- function(data, ...) {
-    data2 <- data %>% mutate(ENDPOINT = ENDPOINT - BASELINE)
+    data2 <- data |> mutate(ENDPOINT = ENDPOINT - BASELINE)
     rbmi::ancova(data2, ...)
 }
 

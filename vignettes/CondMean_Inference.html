@@ -430,13 +430,13 @@ Finally, we call the function <code>draws()</code> to derive the parameter estim
 <span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a></span>
 <span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a><span class="co"># create data_ice and set the imputation strategy to JR for</span></span>
 <span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a><span class="co"># each patient with at least one missing observation</span></span>
-<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a>dat_ice <span class="ot">&lt;-</span> dat <span class="sc">%&gt;%</span> </span>
-<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a>  <span class="fu">arrange</span>(PATIENT, VISIT) <span class="sc">%&gt;%</span> </span>
-<span id="cb1-21"><a href="#cb1-21" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">is.na</span>(CHANGE)) <span class="sc">%&gt;%</span> </span>
-<span id="cb1-22"><a href="#cb1-22" tabindex="-1"></a>  <span class="fu">group_by</span>(PATIENT) <span class="sc">%&gt;%</span> </span>
-<span id="cb1-23"><a href="#cb1-23" tabindex="-1"></a>  <span class="fu">slice</span>(<span class="dv">1</span>) <span class="sc">%&gt;%</span></span>
-<span id="cb1-24"><a href="#cb1-24" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">%&gt;%</span> </span>
-<span id="cb1-25"><a href="#cb1-25" tabindex="-1"></a>  <span class="fu">select</span>(PATIENT, VISIT) <span class="sc">%&gt;%</span> </span>
+<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a>dat_ice <span class="ot">&lt;-</span> dat <span class="sc">|&gt;</span></span>
+<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a>  <span class="fu">arrange</span>(PATIENT, VISIT) <span class="sc">|&gt;</span></span>
+<span id="cb1-21"><a href="#cb1-21" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">is.na</span>(CHANGE)) <span class="sc">|&gt;</span></span>
+<span id="cb1-22"><a href="#cb1-22" tabindex="-1"></a>  <span class="fu">group_by</span>(PATIENT) <span class="sc">|&gt;</span></span>
+<span id="cb1-23"><a href="#cb1-23" tabindex="-1"></a>  <span class="fu">slice</span>(<span class="dv">1</span>) <span class="sc">|&gt;</span></span>
+<span id="cb1-24"><a href="#cb1-24" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb1-25"><a href="#cb1-25" tabindex="-1"></a>  <span class="fu">select</span>(PATIENT, VISIT) <span class="sc">|&gt;</span></span>
 <span id="cb1-26"><a href="#cb1-26" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">strategy =</span> <span class="st">&quot;JR&quot;</span>)</span>
 <span id="cb1-27"><a href="#cb1-27" tabindex="-1"></a></span>
 <span id="cb1-28"><a href="#cb1-28" tabindex="-1"></a><span class="co"># In this dataset, subject 3618 has an intermittent missing values which</span></span>
@@ -602,13 +602,13 @@ at the last visit with an associated p-value of 0.013.</p>
 <span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a></span>
 <span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a><span class="co"># create data_ice and set the imputation strategy to JR for</span></span>
 <span id="cb5-19"><a href="#cb5-19" tabindex="-1"></a><span class="co"># each patient with at least one missing observation</span></span>
-<span id="cb5-20"><a href="#cb5-20" tabindex="-1"></a>dat_ice <span class="ot">&lt;-</span> dat <span class="sc">%&gt;%</span> </span>
-<span id="cb5-21"><a href="#cb5-21" tabindex="-1"></a>  <span class="fu">arrange</span>(PATIENT, VISIT) <span class="sc">%&gt;%</span> </span>
-<span id="cb5-22"><a href="#cb5-22" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">is.na</span>(CHANGE)) <span class="sc">%&gt;%</span> </span>
-<span id="cb5-23"><a href="#cb5-23" tabindex="-1"></a>  <span class="fu">group_by</span>(PATIENT) <span class="sc">%&gt;%</span> </span>
-<span id="cb5-24"><a href="#cb5-24" tabindex="-1"></a>  <span class="fu">slice</span>(<span class="dv">1</span>) <span class="sc">%&gt;%</span></span>
-<span id="cb5-25"><a href="#cb5-25" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">%&gt;%</span> </span>
-<span id="cb5-26"><a href="#cb5-26" tabindex="-1"></a>  <span class="fu">select</span>(PATIENT, VISIT) <span class="sc">%&gt;%</span> </span>
+<span id="cb5-20"><a href="#cb5-20" tabindex="-1"></a>dat_ice <span class="ot">&lt;-</span> dat <span class="sc">|&gt;</span></span>
+<span id="cb5-21"><a href="#cb5-21" tabindex="-1"></a>  <span class="fu">arrange</span>(PATIENT, VISIT) <span class="sc">|&gt;</span></span>
+<span id="cb5-22"><a href="#cb5-22" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">is.na</span>(CHANGE)) <span class="sc">|&gt;</span></span>
+<span id="cb5-23"><a href="#cb5-23" tabindex="-1"></a>  <span class="fu">group_by</span>(PATIENT) <span class="sc">|&gt;</span></span>
+<span id="cb5-24"><a href="#cb5-24" tabindex="-1"></a>  <span class="fu">slice</span>(<span class="dv">1</span>) <span class="sc">|&gt;</span></span>
+<span id="cb5-25"><a href="#cb5-25" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb5-26"><a href="#cb5-26" tabindex="-1"></a>  <span class="fu">select</span>(PATIENT, VISIT) <span class="sc">|&gt;</span></span>
 <span id="cb5-27"><a href="#cb5-27" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">strategy =</span> <span class="st">&quot;JR&quot;</span>)</span>
 <span id="cb5-28"><a href="#cb5-28" tabindex="-1"></a></span>
 <span id="cb5-29"><a href="#cb5-29" tabindex="-1"></a><span class="co"># In this dataset, subject 3618 has an intermittent missing values which</span></span>

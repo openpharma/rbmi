@@ -9,18 +9,18 @@ test_that("Results are Reproducible", {
     run_test <- function(method) {
         set.seed(4642)
         sigma <- as_vcov(c(2, 1, 0.7), c(0.5, 0.3, 0.2))
-        dat <- get_sim_data(40, sigma, trt = 8) %>%
+        dat <- get_sim_data(40, sigma, trt = 8) |>
             mutate(
                 outcome = if_else(rbinom(n(), 1, 0.3) == 1, NA_real_, outcome)
             )
 
-        dat_ice <- dat %>%
-            group_by(id) %>%
-            arrange(id, visit) %>%
-            dplyr::filter(is.na(outcome)) %>%
-            slice(1) %>%
-            ungroup() %>%
-            select(id, visit) %>%
+        dat_ice <- dat |>
+            group_by(id) |>
+            arrange(id, visit) |>
+            dplyr::filter(is.na(outcome)) |>
+            slice(1) |>
+            ungroup() |>
+            select(id, visit) |>
             mutate(strategy = "JR")
 
         vars <- set_vars(
@@ -98,16 +98,16 @@ test_that("Results are Reproducible", {
 test_that("bayes - set.seed produces identical results", {
     skip_if_not(is_core_test())
     sigma <- as_vcov(c(2, 1, 0.7), c(0.5, 0.3, 0.2))
-    dat <- get_sim_data(200, sigma, trt = 8) %>%
+    dat <- get_sim_data(200, sigma, trt = 8) |>
         mutate(outcome = if_else(rbinom(n(), 1, 0.3) == 1, NA_real_, outcome))
 
-    dat_ice <- dat %>%
-        group_by(id) %>%
-        arrange(id, visit) %>%
-        dplyr::filter(is.na(outcome)) %>%
-        slice(1) %>%
-        ungroup() %>%
-        select(id, visit) %>%
+    dat_ice <- dat |>
+        group_by(id) |>
+        arrange(id, visit) |>
+        dplyr::filter(is.na(outcome)) |>
+        slice(1) |>
+        ungroup() |>
+        select(id, visit) |>
         mutate(strategy = "JR")
 
     vars <- set_vars(
@@ -145,18 +145,18 @@ test_that("Results are if model is recompiled", {
     run_test <- function() {
         set.seed(4642)
         sigma <- as_vcov(c(2, 1, 0.7), c(0.5, 0.3, 0.2))
-        dat <- get_sim_data(40, sigma, trt = 8) %>%
+        dat <- get_sim_data(40, sigma, trt = 8) |>
             mutate(
                 outcome = if_else(rbinom(n(), 1, 0.3) == 1, NA_real_, outcome)
             )
 
-        dat_ice <- dat %>%
-            group_by(id) %>%
-            arrange(id, visit) %>%
-            dplyr::filter(is.na(outcome)) %>%
-            slice(1) %>%
-            ungroup() %>%
-            select(id, visit) %>%
+        dat_ice <- dat |>
+            group_by(id) |>
+            arrange(id, visit) |>
+            dplyr::filter(is.na(outcome)) |>
+            slice(1) |>
+            ungroup() |>
+            select(id, visit) |>
             mutate(strategy = "JR")
 
         vars <- set_vars(

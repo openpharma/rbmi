@@ -177,7 +177,7 @@ test_that("getStrategies", {
     expect_equal(output_actual, output_expected)
 
     myfun <- function(x) x
-    output_actual <- getStrategies(fun = myfun, JR = myfun, MAR = myfun)
+    output_actual <- getStrategies(fun = myfun, JR = myfun)
     output_expected <- list(
         "JR" = myfun,
         "CR" = strategy_CR,
@@ -187,6 +187,19 @@ test_that("getStrategies", {
         "MAR" = strategy_MAR
     )
     expect_equal(output_actual, output_expected)
+})
+
+
+test_that("getStrategies errors if user tries to overwrite MAR", {
+    myfun <- function(x) x
+    expect_error(
+        getStrategies(MAR = myfun),
+        "MAR strategy cannot be overwritten"
+    )
+    expect_error(
+        getStrategies(fun = myfun, JR = myfun, MAR = myfun),
+        "MAR strategy cannot be overwritten"
+    )
 })
 
 test_that("hybrid covariance stays symmetric with one pre- or post-ICE visit", {

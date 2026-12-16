@@ -23,24 +23,24 @@ test_that("Parallisation works as expected", {
         )
     )
 
-    dat <- get_sim_data(bign, sigma, trt = 8) %>%
-        mutate(is_miss = rbinom(n(), 1, 0.5)) %>%
+    dat <- get_sim_data(bign, sigma, trt = 8) |>
+        mutate(is_miss = rbinom(n(), 1, 0.5)) |>
         mutate(
             outcome = if_else(
                 is_miss == 1 & visit == "visit_3",
                 NA_real_,
                 outcome
             )
-        ) %>%
+        ) |>
         select(-is_miss)
 
-    dat_ice <- dat %>%
-        group_by(id) %>%
-        arrange(id, visit) %>%
-        dplyr::filter(is.na(outcome)) %>%
-        slice(1) %>%
-        ungroup() %>%
-        select(id, visit) %>%
+    dat_ice <- dat |>
+        group_by(id) |>
+        arrange(id, visit) |>
+        dplyr::filter(is.na(outcome)) |>
+        slice(1) |>
+        ungroup() |>
+        select(id, visit) |>
         mutate(strategy = "JR")
 
     vars <- set_vars(
@@ -118,24 +118,24 @@ test_that("Basic parallisation works as expected", {
             0.2
         )
     )
-    dat <- get_sim_data(bign, sigma, trt = 8) %>%
-        mutate(is_miss = rbinom(n(), 1, 0.5)) %>%
+    dat <- get_sim_data(bign, sigma, trt = 8) |>
+        mutate(is_miss = rbinom(n(), 1, 0.5)) |>
         mutate(
             outcome = if_else(
                 is_miss == 1 & visit == "visit_3",
                 NA_real_,
                 outcome
             )
-        ) %>%
+        ) |>
         select(-is_miss)
 
-    dat_ice <- dat %>%
-        group_by(id) %>%
-        arrange(id, visit) %>%
-        dplyr::filter(is.na(outcome)) %>%
-        slice(1) %>%
-        ungroup() %>%
-        select(id, visit) %>%
+    dat_ice <- dat |>
+        group_by(id) |>
+        arrange(id, visit) |>
+        dplyr::filter(is.na(outcome)) |>
+        slice(1) |>
+        ungroup() |>
+        select(id, visit) |>
         mutate(strategy = "JR")
 
     vars <- set_vars(
@@ -217,7 +217,7 @@ test_that("Creation and management of user defined clusters works as expected", 
     }
     outer_fun <- function(x) {
         temp1 <- inner_fun(2)
-        temp2 <- anova.lme %>% invisible() # nlme::anova.lme()
+        temp2 <- anova.lme |> invisible() # nlme::anova.lme()
         temp3 <- iris
         temp1 + x + 10
     }

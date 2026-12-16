@@ -28,7 +28,9 @@ are defined.
 
 The user can define their own strategy functions (or overwrite the pre-defined ones)
 by specifying a named input to the function i.e. \code{NEW = function(...) ...}.
-Only exception is MAR which cannot be overwritten.
+Only exception is MAR which cannot be overwritten (an error is thrown if
+attempted) as other parts of rbmi rely on its behaviour, for example observed
+post-ICE data for subjects with a MAR strategy is used to fit the imputation model.
 
 All user defined functions must take 3 inputs: \code{pars_group}, \code{pars_ref} and
 \code{index_mar}. \code{pars_group} and \code{pars_ref} are both lists with elements \code{mu}

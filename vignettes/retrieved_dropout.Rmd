@@ -118,7 +118,7 @@ data <- simulate_data(
     pars_c = parsC,
     pars_t = parsT,
     post_ice1_traj = "CIR" # Assumption about post-ice trajectory
-) %>%
+) |>
   select(-c(outcome_noICE, ind_ice2)) # remove unncessary columns
   
 
@@ -133,16 +133,16 @@ The proportion of subjects with an ICE and the proportion of subjects who withdr
 
 ```{r}
 # Compute endpoint of interest: change from baseline
-data <- data %>% 
-  filter(visit != "0") %>%
+data <- data |>
+  filter(visit != "0") |>
   mutate(
     change = outcome - outcome_bl,
     visit = factor(visit, levels = unique(visit))
   )
       
 
-data %>%
-  group_by(visit) %>% 
+data |>
+  group_by(visit) |>
   summarise(
     freq_disc_ctrl = mean(ind_ice1[group == "Control"] == 1),
     freq_dropout_ctrl = mean(dropout_ice1[group == "Control"] == 1),
@@ -235,8 +235,8 @@ pool_obj_basicMAR
 
 ```{r}
 # derive variable "time_since_ice1" (time since ICE in months)
-data <- data %>% 
-  group_by(id) %>% 
+data <- data |>
+  group_by(id) |>
   mutate(time_since_ice1 = cumsum(ind_ice1)*3)
 
 vars$covariates <- c("outcome_bl*visit", "group*visit", "time_since_ice1*group")

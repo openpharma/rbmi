@@ -35,24 +35,24 @@ expect_pool_est <- function(po, expected, param = "trt_visit_3") {
 }
 
 advanced_bayes_test <- function(cov_struct, ...) {
-    dat <- get_sim_data(bign, sigma, trt = 8) %>%
-        mutate(is_miss = rbinom(n(), 1, 0.5)) %>%
+    dat <- get_sim_data(bign, sigma, trt = 8) |>
+        mutate(is_miss = rbinom(n(), 1, 0.5)) |>
         mutate(
             outcome = if_else(
                 is_miss == 1 & visit == "visit_3",
                 NA_real_,
                 outcome
             )
-        ) %>%
+        ) |>
         select(-is_miss)
 
-    dat_ice <- dat %>%
-        group_by(id) %>%
-        arrange(id, visit) %>%
-        dplyr::filter(is.na(outcome)) %>%
-        slice(1) %>%
-        ungroup() %>%
-        select(id, visit) %>%
+    dat_ice <- dat |>
+        group_by(id) |>
+        arrange(id, visit) |>
+        dplyr::filter(is.na(outcome)) |>
+        slice(1) |>
+        ungroup() |>
+        select(id, visit) |>
         mutate(strategy = "MAR")
 
     vars <- set_vars(
@@ -79,7 +79,7 @@ advanced_bayes_test <- function(cov_struct, ...) {
     )
 
     ### Check to see if updating ice works and if it impacts the original values
-    updated_ice <- dat_ice %>%
+    updated_ice <- dat_ice |>
         mutate(strategy = "JR")
 
     imputeobj_upd <- impute(
@@ -131,24 +131,24 @@ test_that("Basic Usage - Approx Bayes", {
 
     set.seed(1512)
 
-    dat <- get_sim_data(bign, sigma, trt = 8) %>%
-        mutate(is_miss = rbinom(n(), 1, 0.5)) %>%
+    dat <- get_sim_data(bign, sigma, trt = 8) |>
+        mutate(is_miss = rbinom(n(), 1, 0.5)) |>
         mutate(
             outcome = if_else(
                 is_miss == 1 & visit == "visit_3",
                 NA_real_,
                 outcome
             )
-        ) %>%
+        ) |>
         select(-is_miss)
 
-    dat_ice <- dat %>%
-        group_by(id) %>%
-        arrange(id, visit) %>%
-        dplyr::filter(is.na(outcome)) %>%
-        slice(1) %>%
-        ungroup() %>%
-        select(id, visit) %>%
+    dat_ice <- dat |>
+        group_by(id) |>
+        arrange(id, visit) |>
+        dplyr::filter(is.na(outcome)) |>
+        slice(1) |>
+        ungroup() |>
+        select(id, visit) |>
         mutate(strategy = "JR")
 
     vars <- set_vars(
@@ -199,24 +199,24 @@ test_that("Basic Usage - Bayesian", {
 
     set.seed(5123)
 
-    dat <- get_sim_data(bign, sigma, trt = 8) %>%
-        mutate(is_miss = rbinom(n(), 1, 0.5)) %>%
+    dat <- get_sim_data(bign, sigma, trt = 8) |>
+        mutate(is_miss = rbinom(n(), 1, 0.5)) |>
         mutate(
             outcome = if_else(
                 is_miss == 1 & visit == "visit_3",
                 NA_real_,
                 outcome
             )
-        ) %>%
+        ) |>
         select(-is_miss)
 
-    dat_ice <- dat %>%
-        group_by(id) %>%
-        arrange(id, visit) %>%
-        dplyr::filter(is.na(outcome)) %>%
-        slice(1) %>%
-        ungroup() %>%
-        select(id, visit) %>%
+    dat_ice <- dat |>
+        group_by(id) |>
+        arrange(id, visit) |>
+        dplyr::filter(is.na(outcome)) |>
+        slice(1) |>
+        ungroup() |>
+        select(id, visit) |>
         mutate(strategy = "MAR")
 
     vars <- set_vars(
@@ -243,7 +243,7 @@ test_that("Basic Usage - Bayesian", {
     )
 
     ### Check to see if updating ice works and if it impacts the original values
-    updated_ice <- dat_ice %>%
+    updated_ice <- dat_ice |>
         mutate(strategy = "JR")
 
     imputeobj_upd <- impute(
@@ -359,24 +359,24 @@ test_that("Basic Usage - Condmean", {
 
     set.seed(4642)
 
-    dat <- get_sim_data(bign, sigma, trt = 8) %>%
-        mutate(is_miss = rbinom(n(), 1, 0.5)) %>%
+    dat <- get_sim_data(bign, sigma, trt = 8) |>
+        mutate(is_miss = rbinom(n(), 1, 0.5)) |>
         mutate(
             outcome = if_else(
                 is_miss == 1 & visit == "visit_3",
                 NA_real_,
                 outcome
             )
-        ) %>%
+        ) |>
         select(-is_miss)
 
-    dat_ice <- dat %>%
-        group_by(id) %>%
-        arrange(id, visit) %>%
-        dplyr::filter(is.na(outcome)) %>%
-        slice(1) %>%
-        ungroup() %>%
-        select(id, visit) %>%
+    dat_ice <- dat |>
+        group_by(id) |>
+        arrange(id, visit) |>
+        dplyr::filter(is.na(outcome)) |>
+        slice(1) |>
+        ungroup() |>
+        select(id, visit) |>
         mutate(strategy = "JR")
 
     vars <- set_vars(
@@ -398,7 +398,7 @@ test_that("Basic Usage - Condmean", {
     )
 
     ### Check to see if updating ice works and if it impacts the original values
-    updated_ice <- dat_ice %>%
+    updated_ice <- dat_ice |>
         mutate(strategy = "MAR")
 
     imputeobj_upd <- impute(
@@ -447,24 +447,24 @@ test_that("Custom Strategies and Custom analysis functions", {
 
     set.seed(8368)
 
-    dat <- get_sim_data(bign, sigma, trt = 8) %>%
-        mutate(is_miss = rbinom(n(), 1, 0.5)) %>%
+    dat <- get_sim_data(bign, sigma, trt = 8) |>
+        mutate(is_miss = rbinom(n(), 1, 0.5)) |>
         mutate(
             outcome = if_else(
                 is_miss == 1 & visit == "visit_3",
                 NA_real_,
                 outcome
             )
-        ) %>%
+        ) |>
         select(-is_miss)
 
-    dat_ice <- dat %>%
-        group_by(id) %>%
-        arrange(id, visit) %>%
-        dplyr::filter(is.na(outcome)) %>%
-        slice(1) %>%
-        ungroup() %>%
-        select(id, visit) %>%
+    dat_ice <- dat |>
+        group_by(id) |>
+        arrange(id, visit) |>
+        dplyr::filter(is.na(outcome)) |>
+        slice(1) |>
+        ungroup() |>
+        select(id, visit) |>
         mutate(strategy = "XX")
 
     vars <- set_vars(
@@ -492,7 +492,7 @@ test_that("Custom Strategies and Custom analysis functions", {
     )
 
     myfun <- function(dat) {
-        dat <- dat %>% dplyr::filter(visit == "visit_3")
+        dat <- dat |> dplyr::filter(visit == "visit_3")
         mod <- lm(data = dat, outcome ~ group + age + sex)
         list(
             "treatment_effect" = list(
@@ -515,8 +515,8 @@ test_that("Custom Strategies and Custom analysis functions", {
         4 + c(-0.3, 0.3)
     )
 
-    dat_delta <- delta_template(imputeobj) %>%
-        as_tibble() %>%
+    dat_delta <- delta_template(imputeobj) |>
+        as_tibble() |>
         mutate(delta = if_else(group == "B" & is_missing, 20, 0))
 
     anaobj_delta <- analyse(
@@ -529,8 +529,8 @@ test_that("Custom Strategies and Custom analysis functions", {
 
     expect_pool_est(poolobj_delta, 14, "treatment_effect")
 
-    dat_delta <- delta_template(imputeobj) %>%
-        as_tibble() %>%
+    dat_delta <- delta_template(imputeobj) |>
+        as_tibble() |>
         mutate(delta = if_else(group == "B" & is_missing, 40, 0))
 
     anaobj_delta <- analyse(
@@ -570,16 +570,16 @@ test_that("Sorting doesn't change results", {
 
     set.seed(4642)
 
-    dat <- get_sim_data(100, sigma, trt = 8) %>%
+    dat <- get_sim_data(100, sigma, trt = 8) |>
         mutate(outcome = if_else(rbinom(n(), 1, 0.3) == 1, NA_real_, outcome))
 
-    dat_ice <- dat %>%
-        group_by(id) %>%
-        arrange(id, visit) %>%
-        dplyr::filter(is.na(outcome)) %>%
-        slice(1) %>%
-        ungroup() %>%
-        select(id, visit) %>%
+    dat_ice <- dat |>
+        group_by(id) |>
+        arrange(id, visit) |>
+        dplyr::filter(is.na(outcome)) |>
+        slice(1) |>
+        ungroup() |>
+        select(id, visit) |>
         mutate(strategy = "JR")
 
     vars <- set_vars(
@@ -594,16 +594,16 @@ test_that("Sorting doesn't change results", {
     vars2 <- vars
     vars2$covariates <- c("age", "sex")
 
-    dat2 <- dat %>% sample_frac(1)
-    dat_ice_2 <- dat_ice %>% sample_frac(1)
+    dat2 <- dat |> sample_frac(1)
+    dat_ice_2 <- dat_ice |> sample_frac(1)
 
     expect_equal(
-        dat %>% arrange(id, visit),
-        dat2 %>% arrange(id, visit)
+        dat |> arrange(id, visit),
+        dat2 |> arrange(id, visit)
     )
     expect_equal(
-        dat_ice %>% arrange(id, visit),
-        dat_ice_2 %>% arrange(id, visit)
+        dat_ice |> arrange(id, visit),
+        dat_ice_2 |> arrange(id, visit)
     )
 
     method <- method_condmean(n_samples = 10)
@@ -676,26 +676,26 @@ test_that("Multiple imputation references / groups work as expected (end to end 
     n <- 100
 
     dat <- bind_rows(
-        simulate_test_data(n, mu = mcoefs_b, sd = sigma_sd, cor = sigma_cor) %>%
-            mutate(group2 = if_else(group == "A", "A", "B")) %>%
+        simulate_test_data(n, mu = mcoefs_b, sd = sigma_sd, cor = sigma_cor) |>
+            mutate(group2 = if_else(group == "A", "A", "B")) |>
             mutate(id = paste0(id, "A")),
 
-        simulate_test_data(n, mu = mcoefs_c, sd = sigma_sd, cor = sigma_cor) %>%
-            mutate(group2 = if_else(group == "A", "A", "C")) %>%
+        simulate_test_data(n, mu = mcoefs_c, sd = sigma_sd, cor = sigma_cor) |>
+            mutate(group2 = if_else(group == "A", "A", "C")) |>
             mutate(id = paste0(id, "B")),
 
-        simulate_test_data(n, mu = mcoefs_d, sd = sigma_sd, cor = sigma_cor) %>%
-            mutate(group2 = if_else(group == "A", "A", "D")) %>%
+        simulate_test_data(n, mu = mcoefs_d, sd = sigma_sd, cor = sigma_cor) |>
+            mutate(group2 = if_else(group == "A", "A", "D")) |>
             mutate(id = paste0(id, "C"))
-    ) %>%
+    ) |>
         mutate(
             outcome = if_else(
                 rbinom(n(), 1, 0.5) == 1 & visit == "visit_3",
                 NA_real_,
                 outcome
             )
-        ) %>%
-        mutate(id = factor(id)) %>%
+        ) |>
+        mutate(id = factor(id)) |>
         mutate(group2 = factor(group2, levels = c("A", "B", "C", "D")))
 
     vars <- set_vars(
@@ -706,12 +706,12 @@ test_that("Multiple imputation references / groups work as expected (end to end 
         covariates = c("age", "sex", "group2 * visit")
     )
 
-    dat_ice <- dat %>%
-        dplyr::filter(is.na(outcome)) %>%
-        group_by(id) %>%
-        arrange(id, visit) %>%
-        slice(1) %>%
-        select(id, visit) %>%
+    dat_ice <- dat |>
+        dplyr::filter(is.na(outcome)) |>
+        group_by(id) |>
+        arrange(id, visit) |>
+        slice(1) |>
+        select(id, visit) |>
         mutate(strategy = "JR")
 
     set.seed(314)
@@ -837,7 +837,7 @@ test_that("rbmi works for one arm trials", {
     vars_wrong2$covariates <- c("age", "sex", "group", "visit")
 
     set.seed(169)
-    dat_full <- simulate_test_data(n = 100, sd = 0.1 * c(3, 5, 7)) %>%
+    dat_full <- simulate_test_data(n = 100, sd = 0.1 * c(3, 5, 7)) |>
         as_tibble()
 
     ## Introduce missingness
@@ -847,30 +847,30 @@ test_that("rbmi works for one arm trials", {
         dat_full$visit == "visit_3"
 
     # select subjects belonging to one group only
-    dat <- dat_full %>%
+    dat <- dat_full |>
         mutate(
             outcome = if_else(
                 missing_index_vis2 | missing_index_vis3,
                 NA_real_,
                 outcome
             )
-        ) %>%
-        dplyr::filter(group == "A") %>%
-        mutate(group_wrong = group) %>%
-        mutate(id = factor(id, levels = unique(id))) %>%
+        ) |>
+        dplyr::filter(group == "A") |>
+        mutate(group_wrong = group) |>
+        mutate(id = factor(id, levels = unique(id))) |>
         mutate(group = factor(group, unique(group)))
 
     vars_wrong3 <- vars
     vars_wrong3$group <- "group_wrong"
     vars_wrong3$strata <- "group_wrong"
 
-    dat_ice <- dat %>%
-        arrange(id, visit) %>%
-        dplyr::filter(is.na(outcome)) %>%
-        group_by(id) %>%
-        slice(1) %>%
-        ungroup() %>%
-        select(id, visit) %>%
+    dat_ice <- dat |>
+        arrange(id, visit) |>
+        dplyr::filter(is.na(outcome)) |>
+        group_by(id) |>
+        slice(1) |>
+        ungroup() |>
+        select(id, visit) |>
         mutate(strategy = "MAR")
 
     runtest <- function(
@@ -1003,28 +1003,28 @@ test_that("Three arms trial runs smoothly and gives expected results", {
     nsamp <- 0
 
     dat <- get_sim_data(bign, sigma, trt = 8)
-    dat <- dat %>%
-        mutate(is_miss = rbinom(n(), 1, 0.5)) %>%
+    dat <- dat |>
+        mutate(is_miss = rbinom(n(), 1, 0.5)) |>
         mutate(
             outcome = if_else(
                 is_miss == 1 & visit == "visit_3",
                 NA_real_,
                 outcome
             )
-        ) %>%
+        ) |>
         select(-is_miss)
     dat <- copy_group(dat, name_group = "B")
     datB <- dat$outcome[dat$group == "B" & !is.na(dat$outcome)]
     datC <- dat$outcome[dat$group == "C" & !is.na(dat$outcome)]
     expect_true(all(datB == datC))
 
-    dat_ice <- dat %>%
-        group_by(id) %>%
-        arrange(id, visit) %>%
-        dplyr::filter(is.na(outcome)) %>%
-        slice(1) %>%
-        ungroup() %>%
-        select(id, visit) %>%
+    dat_ice <- dat |>
+        group_by(id) |>
+        arrange(id, visit) |>
+        dplyr::filter(is.na(outcome)) |>
+        slice(1) |>
+        ungroup() |>
+        select(id, visit) |>
         mutate(strategy = "JR")
 
     vars <- set_vars(

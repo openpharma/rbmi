@@ -2,7 +2,7 @@
 #
 # Generate standardised data for use in testing print methods
 #
-#
+# Run from the package root directory
 #
 
 library(dplyr)
@@ -18,25 +18,25 @@ get_data <- function(n) {
 
     set.seed(1518)
 
-    dat <- get_sim_data(n, sigma, trt = 8) %>%
-        mutate(is_miss = rbinom(n(), 1, 0.5)) %>%
+    dat <- get_sim_data(n, sigma, trt = 8) |>
+        mutate(is_miss = rbinom(n(), 1, 0.5)) |>
         mutate(
             outcome = if_else(
                 is_miss == 1 & visit == "visit_3",
                 NA_real_,
                 outcome
             )
-        ) %>%
-        select(-is_miss) %>%
+        ) |>
+        select(-is_miss) |>
         mutate(group = factor(group, labels = c("Placebo", "TRT")))
 
-    dat_ice <- dat %>%
-        group_by(id) %>%
-        arrange(id, visit) %>%
-        filter(is.na(outcome)) %>%
-        slice(1) %>%
-        ungroup() %>%
-        select(id, visit) %>%
+    dat_ice <- dat |>
+        group_by(id) |>
+        arrange(id, visit) |>
+        filter(is.na(outcome)) |>
+        slice(1) |>
+        ungroup() |>
+        select(id, visit) |>
         mutate(strategy = "JR")
 
     vars <- set_vars(
@@ -275,4 +275,8 @@ pool_bml <- pool(analysis_bml, conf.level = 0.9)
 )
 
 
-usethis::use_data(.test_print, internal = TRUE, overwrite = TRUE)
+saveRDS(
+    .test_print,
+    file = "tests/testthat/fixtures/print_data.rds",
+    compress = "xz"
+)

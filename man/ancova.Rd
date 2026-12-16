@@ -108,12 +108,9 @@ Note that the treatment effects (\code{trt}, \code{trt_alt2}, ...) are the relev
 combinations of the group main-effect coefficients. The least square means (\verb{lsm_*})
 are computed according to the requested \code{weights}.
 
-For treatment contrasts, numeric covariates are set to their observed means
-within each visit, excluding missing values, before formula transformations
-are applied (e.g. \code{log(mean(age, na.rm = TRUE))} for \code{log(age)}). Factor
-covariates are set to their first level and logical covariates to \code{FALSE}.
-With treatment-group interactions excluded, these reference values do not
-affect the treatment contrasts, provided the transformed values are finite.
+As treatment-group interactions are excluded, the treatment contrasts depend only
+on the group main-effect coefficients and do not require any reference values
+for the covariates.
 }
 \section{Weighting}{
 
@@ -164,6 +161,25 @@ In comparison to \code{emmeans} this approach is equivalent to:
 
 Note that this is not to be confused with \code{weights = "proportional"} which is an alias
 for \code{weights = "counterfactual"}.
+}
+
+\subsection{Variables used as both continuous and categorical}{
+
+For \code{weights = "equal"} and \code{weights = "proportional_em"}, a numeric variable that
+enters the model both directly and via a categorical transformation (e.g.
+\code{age + cut(age, ...)}) does not have a well-defined reference value, so an error is
+thrown. Note that this differs from \code{emmeans}, which instead treats every unique
+observed value of such a variable as a separate level. In this case either create
+the derived variable in the data before fitting the model or use
+\code{weights = "counterfactual"}.
+
+A numeric variable that is only used inside a categorical transformation
+(e.g. \code{age} in \code{cut(age, 3)}) is treated as categorical: the reference grid
+contains each of its distinct observed values. With \code{weights = "equal"}, each
+distinct value therefore gets the same weight, rather than each category of
+\code{cut()}. This matches \code{emmeans(..., nesting = NULL)}; plain \code{emmeans()} can
+give different results here because it also assumes that such a variable is
+nested within the other factors.
 }
 }
 

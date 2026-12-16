@@ -1,6 +1,6 @@
 test_that("rbmi can handle 'grouped' dplyr data", {
-    dat <- simulate_test_data(100) %>%
-        as_tibble() %>%
+    dat <- simulate_test_data(100) |>
+        as_tibble() |>
         mutate(outcome = if_else(rbinom(n(), 1, 0.2) == 1, NA_real_, outcome))
 
     dat <- expand_locf(
@@ -12,13 +12,13 @@ test_that("rbmi can handle 'grouped' dplyr data", {
         order = c("id", "visit")
     )
 
-    dat_ice <- dat %>%
-        arrange(id, visit) %>%
-        dplyr::filter(is.na(outcome)) %>%
-        group_by(id) %>%
-        slice(1) %>%
-        ungroup() %>%
-        select(id, visit) %>%
+    dat_ice <- dat |>
+        arrange(id, visit) |>
+        dplyr::filter(is.na(outcome)) |>
+        group_by(id) |>
+        slice(1) |>
+        ungroup() |>
+        select(id, visit) |>
         mutate(strategy = "JR")
 
     vars <- set_vars(
@@ -78,15 +78,15 @@ test_that("rbmi can handle 'grouped' dplyr data", {
 
 
 test_that("`rbmi` can handle character data", {
-    dat <- simulate_test_data(100) %>%
-        as_tibble() %>%
+    dat <- simulate_test_data(100) |>
+        as_tibble() |>
         mutate(
             outcome = if_else(rbinom(n(), 1, 0.2) == 1, NA_real_, outcome)
-        ) %>%
+        ) |>
         mutate(
             charvar = sample(
                 c("A", "B", "C"),
-                size = nrow(.),
+                size = n(),
                 replace = TRUE,
                 prob = c(0.4, 0.2, 0.1)
             )
@@ -101,13 +101,13 @@ test_that("`rbmi` can handle character data", {
         order = c("id", "visit")
     )
 
-    dat_ice <- dat2 %>%
-        arrange(id, visit) %>%
-        dplyr::filter(is.na(outcome)) %>%
-        group_by(id) %>%
-        slice(1) %>%
-        ungroup() %>%
-        select(id, visit) %>%
+    dat_ice <- dat2 |>
+        arrange(id, visit) |>
+        dplyr::filter(is.na(outcome)) |>
+        group_by(id) |>
+        slice(1) |>
+        ungroup() |>
+        select(id, visit) |>
         mutate(strategy = "JR")
 
     vars <- set_vars(

@@ -62,6 +62,7 @@ docs
 
 local/
 *.rds
+!tests/testthat/fixtures/*.rds
 
 cspell.json
 revdep/

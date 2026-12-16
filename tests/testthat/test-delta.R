@@ -53,7 +53,7 @@ test_that("delta_template & delta_lagscale", {
 
     longd$set_strategies(ices)
 
-    output_expected <- select(dat, pt, vis, grp) %>%
+    output_expected <- select(dat, pt, vis, grp) |>
         mutate(
             is_mar = c(
                 TRUE,
@@ -93,7 +93,7 @@ test_that("delta_template & delta_lagscale", {
             ),
             strategy = c(NA, "MAR", NA, "JTR", "JTR", "MAR", NA, "MAR", NA, NA),
             delta = rep(0, n_vis * 2)
-        ) %>%
+        ) |>
         as.data.frame()
 
     expect_equal(
@@ -104,7 +104,7 @@ test_that("delta_template & delta_lagscale", {
     dlag <- c(1, 2, 3, 4, 5)
     delta <- c(-3, -6, -6, -12, 1)
 
-    output_expected2 <- output_expected %>%
+    output_expected2 <- output_expected |>
         mutate(delta = c(0, 0, 0, -12, -10, 0, 0, -18, 0, 0))
 
     expect_equal(
@@ -285,11 +285,11 @@ test_that("extract_imputed_dfs + delta", {
     sigma <- as_vcov(c(6, 4, 4), c(0.5, 0.2, 0.3))
     dat <- get_sim_data(50, sigma)
 
-    dat_ice <- dat %>%
-        group_by(id) %>%
-        arrange(desc(visit)) %>%
-        slice(1) %>%
-        ungroup() %>%
+    dat_ice <- dat |>
+        group_by(id) |>
+        arrange(desc(visit)) |>
+        slice(1) |>
+        ungroup() |>
         mutate(strategy = "MAR")
 
     vars <- set_vars(
@@ -323,8 +323,8 @@ test_that("extract_imputed_dfs + delta", {
     expect_equal(d1, d2)
 
     ### check that extraction / imputation hasn't changed sort order
-    d1 <- extract_imputed_dfs(iobj, 1)[[1]] %>%
+    d1 <- extract_imputed_dfs(iobj, 1)[[1]] |>
         select(-id)
 
-    expect_equal(d1, select(dat, -id) %>% as.data.frame)
+    expect_equal(d1, select(dat, -id) |> as.data.frame())
 })

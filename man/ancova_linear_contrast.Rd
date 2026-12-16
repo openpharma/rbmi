@@ -16,24 +16,18 @@ to zero.}
 
 \item{df_res}{Residual degrees of freedom.}
 
-\item{contrast_design}{Numeric model matrix with one row per group level, evaluated
-at the covariate reference point, and one column per model coefficient.}
+\item{contrast_design}{Numeric matrix with one row per group level and one column
+per \code{rbmiGroup} coefficient, as returned by \code{\link[=ancova_contrast_design]{ancova_contrast_design()}}.}
 }
 \value{
 A list with elements \code{est}, \code{se} and \code{df}.
 }
 \description{
 Evaluates a linear contrast over the group levels as a linear combination of the
-model coefficients. The group-level weights are applied to complete model design
-rows evaluated at the covariate reference point, so interactions are included and
-the result is independent of the active \code{contrasts} coding.
+model coefficients. The group-level weights are applied to the \code{rbmiGroup} coding
+rows, so the result is independent of the active \code{contrasts} coding.
 }
 \details{
-The contrast is evaluated at the reference values defined by
-\code{\link[=ancova_contrast_design]{ancova_contrast_design()}}. Finite columns involving only non-group covariates
-are identical across group rows and cancel for a sum-to-zero contrast.
-Group-by-covariate interaction columns are included when they are non-zero at
-that reference point, although \code{\link[=ancova]{ancova()}} currently rejects such interactions.
 A required coefficient that is missing,
 aliased (\code{NA}) or absent from the
 variance-covariance matrix indicates a rank-deficient design and triggers an error

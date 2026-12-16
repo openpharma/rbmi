@@ -73,7 +73,7 @@ locf <- function(x) {
 #'     visit = c("vis1", "vis2", "vis3")
 #' )
 #'
-#' dat_filled <- dat_expanded %>%
+#' dat_filled <- dat_expanded |>
 #'     left_join(baseline_covariates, by = "subject")
 #' ```
 #'
@@ -198,8 +198,8 @@ fill_locf <- function(data, vars, group = NULL, order = NULL) {
     warn_vars <- character(0)
     for (var in vars) {
         vals <- data_sorted[[var]]
-        vals_first <- tapply(vals, group_index, function(x) x[1])
-        is_missing <- vapply(vals_first, function(x) any(is.na(x)), logical(1))
+        vals_first <- tapply(vals, group_index, \(x) x[1])
+        is_missing <- vapply(vals_first, \(x) any(is.na(x)), logical(1))
         if (any(is_missing)) {
             warn_vars <- c(warn_vars, sprintf("`%s`", var))
         }

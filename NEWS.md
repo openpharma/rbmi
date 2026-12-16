@@ -18,7 +18,18 @@
 
 * `analyse()` now collects warnings from any analysis function and reports one summary listing each distinct message and the number of affected imputed datasets, including when running in parallel. Messages are retained in the `rbmi_warnings` attribute of each affected result in `$results`. This avoids repeated warnings.
 
+
+* Refactored the internal `parametric_ci()` helper to accept confidence
+  distribution functions on the parameter scale, shared distribution parameters
+  through `...`, and an explicit null value. Added internal location-scale
+  Student t distribution functions. Normal pooling with a zero standard error now
+  follows `qnorm()` and `pnorm()` directly. (#512)
+
 ## Bug Fixes
+
+* **Breaking change:** one-sided confidence intervals from `pool()` now point in the same direction as the hypothesis test, consistent with `stats::t.test()`. With `alternative = "greater"` the interval is now `(lower, Inf)` and with `alternative = "less"` it is `(-Inf, upper)`. Previously the directions were swapped, so that a one-sided interval could contain the null value even though the corresponding one-sided p-value was significant (and vice versa). This affects all pooling methods (Rubin's rules, jackknife and bootstrap). The direction swap leaves p-values, point estimates, standard errors and two-sided results unchanged. One-sided confidence limits from previous versions will differ. (#635)
+
+* Percentile bootstrap p-values for mixed-sign draws without zeros now invert the type-6 quantile by direct interpolation when the draws bracketing zero are finite. This removes discrepancies near the test cutoff due to root-finding tolerance. Percentile p-values may change slightly (confidence limits do not change). (#635)
 
 * `simulate_data()` now supports trials with baseline and a single follow-up visit.
 
@@ -36,8 +47,15 @@
 * With `control_bayes(init = "mmrm")`, the default for a single chain, only the regression coefficients previously started at the MMRM estimates: the covariance parameters were passed to Stan in the wrong names and shapes, so `rstan` silently started them at random values. All parameters of every covariance structure now start at the MMRM estimates. As a consequence, results of `method_bayes()` with `init = "mmrm"` differ from previous versions for the same seed, within Monte Carlo error. (#609)
 * `control_bayes()` now warns when `init = "mmrm"` is combined with more than one chain, as all chains then start at the same values, which makes convergence diagnostics such as R-hat less reliable. (#609)
 * `method_bayes()` with the `"ad"`, `"adh"`, `"toep"` or `"toeph"` covariance structure failed for data with only two visits, because the correlation prior parameters reached Stan in the wrong shape. This is fixed now. (#613)
+* Percentile bootstrap p-values now use the outer edges of the type-6 quantile plateau at zero when multiple bootstrap estimates are exactly zero. Previously the edges were swapped, which could report a small two-sided p-value even when the confidence interval was `[0, 0]`. Both tails are now computed directly from integer counts, so p-values are exactly invariant to the sign of the contrast. (#616)
+* `getStrategies(MAR = ...)` now gives an error. Previously the supplied function was silently ignored and the built-in MAR strategy was used instead. To use your own strategy, give it a different name, e.g. `getStrategies(MYMAR = ...)`. (#620)
+* `ancova()` now works with covariates that are transformed in the model formula, such as `factor(region)`, `cut(age, 3)`, `log(age)` or `poly(age, 2)`. Previously, a term that turns a numeric variable into a factor (e.g. `factor(region)`) always failed, and with `weights = "equal"` or `weights = "proportional_em"` any transformed or logical covariate failed. In addition, for a covariate factor with custom contrasts (e.g. set with `contrasts()`), `weights = "equal"` gave wrong least squares means and `weights = "proportional_em"` failed. Results of all other models are unchanged. (#626, #627)
+* Compiled Stan models are now kept in memory for the rest of the R session and re-used. Previously, requesting the same model again while an earlier copy was still loaded made `rstan` recompile it ("recompiling to avoid crashing R session"), which needlessly increased run times. (#634)
+* Getting a Stan model no longer leaves `.Random.seed` set to `NULL` when no random seed existed beforehand, which previously caused a warning on the next random draw.
 
 ## Miscellaneous
+
+* The minimum required R version is now 4.3.0. Examples, tests and scripts use the native pipe instead of magrittr pipes. (#630)
 
 * Fixed minor reproducibility issue with vignettes
 

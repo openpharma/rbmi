@@ -30,15 +30,15 @@ data <- read_sas(sasfile)
 
 ### pre-processing: continuous variables as numeric and categorical variables as factor
 ### additionally, change all column names to have capital letters
-data <- data %>%
+data <- data |>
     mutate_at(
         vars(c(PATIENT, VISIT, THERAPY)),
         as.factor
-    ) %>%
+    ) |>
     mutate_at(
         vars(c(basval, change)),
         as.numeric
-    ) %>%
+    ) |>
     rename(
         BASVAL = basval,
         CHANGE = change

@@ -316,7 +316,7 @@ test_that("Parallisation works with analyse and produces identical results", {
         c(2, 1, 0.7, 1.5),
         c(0.5, 0.3, 0.2, 0.3, 0.5, 0.4)
     )
-    dat <- get_sim_data(200, sigma, trt = 8) %>%
+    dat <- get_sim_data(200, sigma, trt = 8) |>
         mutate(
             outcome = if_else(
                 rbinom(n(), 1, 0.3) == 1 & group == "A",
@@ -325,13 +325,13 @@ test_that("Parallisation works with analyse and produces identical results", {
             )
         )
 
-    dat_ice <- dat %>%
-        group_by(id) %>%
-        arrange(id, visit) %>%
-        dplyr::filter(is.na(outcome)) %>%
-        slice(1) %>%
-        ungroup() %>%
-        select(id, visit) %>%
+    dat_ice <- dat |>
+        group_by(id) |>
+        arrange(id, visit) |>
+        dplyr::filter(is.na(outcome)) |>
+        slice(1) |>
+        ungroup() |>
+        select(id, visit) |>
         mutate(strategy = "JR")
 
     vars <- set_vars(
@@ -364,7 +364,7 @@ test_that("Parallisation works with analyse and produces identical results", {
 
     ### Delta 1
 
-    dat_delta_1 <- delta_template(imputations = imputeobj) %>%
+    dat_delta_1 <- delta_template(imputations = imputeobj) |>
         mutate(delta = is_missing * 5)
 
     vars2 <- vars
@@ -409,7 +409,7 @@ test_that("Parallisation works with analyse and produces identical results", {
 
     ### Delta 2
 
-    dat_delta_2 <- delta_template(imputations = imputeobj) %>%
+    dat_delta_2 <- delta_template(imputations = imputeobj) |>
         mutate(delta = is_missing * 50)
 
     anaobj_d2_t1 <- analyse(

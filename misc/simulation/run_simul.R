@@ -18,16 +18,16 @@ run_simul <- function(H0) {
         levels_visit <- levels(data$visit)
         J <- length(levels_visit)
 
-        data_hasICE <- data %>%
-            group_by(patnum) %>%
+        data_hasICE <- data |>
+            group_by(patnum) |>
             mutate(
                 hasICE = any(!trt_stop_visit %in% c(levels_visit[J], "Inf"))
-            ) %>%
-            filter(hasICE) %>%
+            ) |>
+            filter(hasICE) |>
             select(-hasICE)
 
-        data_ice <- data_hasICE %>%
-            group_by(patnum) %>%
+        data_ice <- data_hasICE |>
+            group_by(patnum) |>
             summarise(
                 "strategy" = ifelse(
                     group[1] == "Intervention",

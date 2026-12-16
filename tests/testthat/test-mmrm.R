@@ -198,7 +198,7 @@ set.seed(101)
 
 sigma <- as_vcov(c(5, 3, 8), c(0.4, 0.6, 0.3))
 
-dat <- get_sim_data(n = 40, sigma) %>%
+dat <- get_sim_data(n = 40, sigma) |>
     mutate(outcome = if_else(rbinom(n(), 1, 0.2) == 1, NA_real_, outcome))
 
 vars <- set_vars(
@@ -396,7 +396,7 @@ test_that("MMRM returns expected estimates under different model specifications"
         get_sim_data(n = 100, sigma)
     )
 
-    dat <- dat %>%
+    dat <- dat |>
         mutate(outcome = if_else(rbinom(n(), 1, 0.2) == 1, NA_real_, outcome))
 
     runtests <- function(same_cov, scale) {
@@ -443,15 +443,15 @@ test_that("visit & group factor levels / order doesn't break model extraction", 
         )
     )
 
-    dat <- get_sim_data(bign, sigma, trt = 8) %>%
-        mutate(is_miss = rbinom(n(), 1, 0.5)) %>%
+    dat <- get_sim_data(bign, sigma, trt = 8) |>
+        mutate(is_miss = rbinom(n(), 1, 0.5)) |>
         mutate(
             outcome = if_else(
                 is_miss == 1 & visit == "visit_3",
                 NA_real_,
                 outcome
             )
-        ) %>%
+        ) |>
         select(-is_miss)
 
     mod <- mmrm::mmrm(
@@ -463,7 +463,7 @@ test_that("visit & group factor levels / order doesn't break model extraction", 
     colnames(expected) <- NULL
     expect_equal(expected, extract_params(mod)$sigma$A)
 
-    dat_modified <- dat %>%
+    dat_modified <- dat |>
         mutate(group = relevel(group, "B"))
 
     mod <- mmrm::mmrm(
@@ -475,7 +475,7 @@ test_that("visit & group factor levels / order doesn't break model extraction", 
     colnames(expected) <- NULL
     expect_equal(expected, extract_params(mod)$sigma$A)
 
-    dat_modified <- dat %>%
+    dat_modified <- dat |>
         mutate(visit = relevel(visit, "visit_3"))
 
     mod <- mmrm::mmrm(
@@ -515,7 +515,7 @@ test_that("extract_params works with different covariance structures", {
 test_that("extract_params returns group-specific parameters in group level order", {
     set.seed(5521)
     sigma <- as_vcov(c(2, 1, 0.7), c(0.3, 0.4, 0.2))
-    dat <- get_sim_data(n = 200, sigma) %>%
+    dat <- get_sim_data(n = 200, sigma) |>
         mutate(group = factor(group, levels = c("B", "A")))
     # Different variances per group, so that swapped groups are detected.
     is_a <- dat$group == "A"

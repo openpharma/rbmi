@@ -356,7 +356,7 @@ test_that("transformation supports estimate-only results and retains df", {
 test_that("pval_percentile", {
     est <- c(0, rep(1, 3))
     pvals <- pval_percentile(est)
-    expected <- c("pval_greater" = 0.2, "pval_less" = 0.8)
+    expected <- c("pval_greater" = 0.2, "pval_less" = 1)
     expect_equal(pvals, expected)
 
     est <- rep(0, 4)
@@ -366,7 +366,7 @@ test_that("pval_percentile", {
 
     est <- c(0, rep(-1, 3))
     pvals <- pval_percentile(est)
-    expected <- c("pval_greater" = 0.8, "pval_less" = 0.2)
+    expected <- c("pval_greater" = 1, "pval_less" = 0.2)
     expect_equal(pvals, expected)
 
     est <- rep(1, 4)
@@ -379,10 +379,102 @@ test_that("pval_percentile", {
     expected <- c("pval_greater" = 1, "pval_less" = 0)
     expect_equal(pvals, expected)
 
+    # Multiple tied zeros: return the largest alpha with q_alpha = 0
+    # (and analogously for pval_less)
+    est <- c(-1, 0, 0, 0, 1)
+    pvals <- pval_percentile(est)
+    expected <- c("pval_greater" = 4 / 6, "pval_less" = 4 / 6)
+    expect_equal(pvals, expected)
+
+    est <- c(0, 0, 1, 1)
+    pvals <- pval_percentile(est)
+    expected <- c("pval_greater" = 2 / 5, "pval_less" = 1)
+    expect_equal(pvals, expected)
+
+    est <- c(-1, -1, 0, 0)
+    pvals <- pval_percentile(est)
+    expected <- c("pval_greater" = 1, "pval_less" = 2 / 5)
+    expect_equal(pvals, expected)
+
+    # Boundary side is 1, other side follows the ranks of the zeros
+    est <- c(0, 0, 0, 1, 2)
+    pvals <- pval_percentile(est)
+    expected <- c("pval_greater" = 0.5, "pval_less" = 1)
+    expect_equal(pvals, expected)
+
+    est <- c(-1, -1, 0, 0, 0)
+    pvals <- pval_percentile(est)
+    expected <- c("pval_greater" = 1, "pval_less" = 0.5)
+    expect_equal(pvals, expected)
+
+    # Heavily zero-tied symmetric draws must not yield a significant p-value
+    best <- c(0, -1, rep(0, 98), 1)
+    res_two <- pool_internal.bootstrap(
+        list(est = best),
+        conf.level = 0.95,
+        alternative = "two.sided",
+        type = "percentile"
+    )
+    expect_equal(res_two$ci, c(0, 0))
+    expect_equal(res_two$pvalue, 1)
+
     set.seed(101)
     est <- rnorm(10000)
     pvals <- pval_percentile(est)
     expect_true(all(pvals > 0.485 & pvals < 0.515)) # the "true" p-values are 0.5
+})
+
+test_that("percentile bootstrap p-values agree with one-sided limits near the cutoff", {
+    # These draws place the type-6 quantile just either side of zero at the
+    # 5% cutoff, where the previous root-finding tolerance could flip the test.
+    excludes_zero <- c(-2, -1, 4.0004, rep(80, 40))
+    contains_zero <- c(-3, -3, -1.5, 1.5 * (3 / 17) * 0.9999, rep(27, 72))
+
+    # At 95%, "greater" uses the 5th percentile as its lower confidence bound.
+    greater_excludes_zero <- pool_bootstrap_percentile(
+        c(1, excludes_zero), 0.95, "greater"
+    )
+    expect_gt(greater_excludes_zero$ci[[1]], 0)
+    expect_lt(greater_excludes_zero$pvalue, 0.05)
+
+    greater_contains_zero <- pool_bootstrap_percentile(
+        c(1, contains_zero), 0.95, "greater"
+    )
+    expect_lt(greater_contains_zero$ci[[1]], 0)
+    expect_gt(greater_contains_zero$pvalue, 0.05)
+
+    # Negating the estimates gives the matching "less" cases:
+    less_excludes_zero <- pool_bootstrap_percentile(
+        -c(1, excludes_zero), 0.95, "less"
+    )
+    expect_lt(less_excludes_zero$ci[[2]], 0)
+    expect_lt(less_excludes_zero$pvalue, 0.05)
+
+    less_contains_zero <- pool_bootstrap_percentile(
+        -c(1, contains_zero), 0.95, "less"
+    )
+    expect_gt(less_contains_zero$ci[[2]], 0)
+    expect_gt(less_contains_zero$pvalue, 0.05)
+})
+
+test_that("tied-zero p-values are invariant to contrast sign", {
+    draws <- c(0, 0, rep(1, 77))
+    pvalue <- function(sign) {
+        pool_bootstrap_percentile(c(sign, sign * draws), 0.95, "two.sided")$pvalue
+    }
+    expect_identical(vapply(c(1, -1), pvalue, numeric(1)), c(0.05, 0.05))
+
+    for (est in list(
+        c(0, 0, rep(1, 77)),
+        c(-2, 0, 0, 0, 3, 5),
+        c(-1, -1, 0, 0, 0),
+        c(-3, 0, 1, 0, 2, 0, 4)
+    )) {
+        expect_identical(
+            unname(pval_percentile(est)),
+            rev(unname(pval_percentile(-est)))
+        )
+    }
 })
 
 test_that("get_ests_bmlmi", {
@@ -769,7 +861,7 @@ test_that("pool BMLMI estimates", {
                 return(x)
             })
         }
-    ) %>%
+    ) |>
         unlist(recursive = FALSE)
 
     runanalysis <- function(x) {
@@ -882,7 +974,7 @@ test_that("Can recover known jackknife with  H0 < 0 & H0 > 0", {
 
     expected <- list(
         est = 7,
-        ci = 7 + c(-1, Inf) * qnorm(0.9) * jest_se,
+        ci = 7 + c(-Inf, 1) * qnorm(0.9) * jest_se,
         se = jest_se,
         pvalue = pnorm(7, sd = jest_se, lower.tail = TRUE)
     )
@@ -900,7 +992,7 @@ test_that("Can recover known jackknife with  H0 < 0 & H0 > 0", {
     )
     expected <- list(
         est = 7,
-        ci = 7 + c(-Inf, 1) * qnorm(0.9) * jest_se,
+        ci = 7 + c(-1, Inf) * qnorm(0.9) * jest_se,
         se = jest_se,
         pvalue = pnorm(7, sd = jest_se, lower.tail = FALSE)
     )
@@ -924,12 +1016,12 @@ test_that("Can recover known jackknife with  H0 < 0 & H0 > 0", {
 test_that("Can recover known values using bootstrap percentiles", {
     best <- c(1, -1, -2, 3, 2, 1, -4, 3, 2)
 
-    x <- quantile(best[-1], 0.9, type = 6)[[1]]
+    x <- quantile(best[-1], 0.1, type = 6)[[1]]
     pval <- pval_percentile(best[-1])[1]
     names(pval) <- NULL
     expected <- list(
         est = best[1],
-        ci = c(-Inf, x),
+        ci = c(x, Inf),
         se = NA,
         pvalue = pval
     )
@@ -941,12 +1033,12 @@ test_that("Can recover known values using bootstrap percentiles", {
     )
     expect_equal(observed, expected)
 
-    x <- quantile(best[-1], 0.1, type = 6)[[1]]
+    x <- quantile(best[-1], 0.9, type = 6)[[1]]
     pval <- pval_percentile(best[-1])[2]
     names(pval) <- NULL
     expected <- list(
         est = best[1],
-        ci = c(x, Inf),
+        ci = c(-Inf, x),
         se = NA,
         pvalue = pval
     )
@@ -1013,7 +1105,7 @@ test_that("Results of bootstrap percentiles when n_samples = 0 or 1", {
     best <- c(1, 3)
     expected <- list(
         est = best[1],
-        ci = c(-Inf, 3),
+        ci = c(3, Inf),
         se = NA,
         pvalue = 0
     )
@@ -1027,7 +1119,7 @@ test_that("Results of bootstrap percentiles when n_samples = 0 or 1", {
 
     expected <- list(
         est = best[1],
-        ci = c(3, Inf),
+        ci = c(-Inf, 3),
         se = NA,
         pvalue = 1
     )
@@ -1095,7 +1187,7 @@ test_that("Can recover known values using bootstrap Normal", {
 
     expected <- list(
         est = best[1],
-        ci = best[1] + c(-1, Inf) * qnorm(0.92) * se,
+        ci = best[1] + c(-Inf, 1) * qnorm(0.92) * se,
         se = se,
         pvalue = pnorm(best[1], sd = se, lower.tail = TRUE)
     )
@@ -1109,7 +1201,7 @@ test_that("Can recover known values using bootstrap Normal", {
 
     expected <- list(
         est = best[1],
-        ci = best[1] + c(-Inf, 1) * qnorm(0.92) * se,
+        ci = best[1] + c(-1, Inf) * qnorm(0.92) * se,
         se = se,
         pvalue = pnorm(best[1], sd = se, lower.tail = FALSE)
     )
@@ -1221,8 +1313,8 @@ test_that("condmean doesn't use first element in CI", {
 })
 
 test_that("mcse works as expected", {
-    dat <- simulate_test_data(100) %>%
-        as_tibble() %>%
+    dat <- simulate_test_data(100) |>
+        as_tibble() |>
         mutate(outcome = if_else(rbinom(n(), 1, 0.2) == 1, NA_real_, outcome))
 
     dat <- expand_locf(
@@ -1234,13 +1326,13 @@ test_that("mcse works as expected", {
         order = c("id", "visit")
     )
 
-    dat_ice <- dat %>%
-        arrange(id, visit) %>%
-        dplyr::filter(is.na(outcome)) %>%
-        group_by(id) %>%
-        slice(1) %>%
-        ungroup() %>%
-        select(id, visit) %>%
+    dat_ice <- dat |>
+        arrange(id, visit) |>
+        dplyr::filter(is.na(outcome)) |>
+        group_by(id) |>
+        slice(1) |>
+        ungroup() |>
+        select(id, visit) |>
         mutate(strategy = "JR")
 
     vars <- set_vars(

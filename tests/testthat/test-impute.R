@@ -491,7 +491,7 @@ test_that("impute_outcome", {
 
     ##### Multivariate
 
-    # as_vcov( c(2, 4, 6), c(0.3, 0.5, 0.7)) %>% dput
+    # as_vcov( c(2, 4, 6), c(0.3, 0.5, 0.7)) |> dput()
     pars <- list(
         mu = c(8, 10, 12),
         sigma = structure(
@@ -720,37 +720,37 @@ test_that("validate_strategies", {
 test_that("validate_references", {
     control <- factor(c("A", "B", "C"), levels = c("A", "B", "C", "D"))
 
-    ref <- c("A" = "B") %>% as_class("references")
+    ref <- c("A" = "B") |> as_class("references")
     expect_true(validate(ref, control))
 
-    ref <- c("A" = "B", "C" = "A") %>% as_class("references")
+    ref <- c("A" = "B", "C" = "A") |> as_class("references")
     expect_true(validate(ref, control))
 
-    ref <- c("A" = "B", "B" = "B", "C" = "C") %>% as_class("references")
+    ref <- c("A" = "B", "B" = "B", "C" = "C") |> as_class("references")
     expect_true(validate(ref, control))
 
-    ref <- c("X" = "A") %>% as_class("references")
+    ref <- c("X" = "A") |> as_class("references")
     expect_error(validate(ref, control))
 
-    ref <- c("A" = "X") %>% as_class("references")
+    ref <- c("A" = "X") |> as_class("references")
     expect_error(validate(ref, control))
 
-    ref <- c("A") %>% as_class("references")
+    ref <- c("A") |> as_class("references")
     expect_error(validate(ref, control))
 
-    ref <- c(1, 2, 3) %>% as_class("references")
+    ref <- c(1, 2, 3) |> as_class("references")
     expect_error(validate(ref, control))
 
-    ref <- factor("A") %>% as_class("references")
+    ref <- factor("A") |> as_class("references")
     expect_error(validate(ref, control))
 
-    ref <- c("A" = NA, "B" = "C") %>% as_class("references")
+    ref <- c("A" = NA, "B" = "C") |> as_class("references")
     expect_error(validate(ref, control))
 
-    ref <- c("A", "B" = "C") %>% as_class("references")
+    ref <- c("A", "B" = "C") |> as_class("references")
     expect_error(validate(ref, control))
 
-    ref <- list() %>% as_class("references")
+    ref <- list() |> as_class("references")
     expect_error(validate(ref, control))
 })
 
@@ -994,9 +994,9 @@ test_that("method_bmlmi is working as expected in combination with impute", {
     )
 
     # Convienance dataset so we know what numbers to put down in the expected outcomes
-    dat2 <- dat %>%
-        mutate(expected_1 = model_mat %*% sample_1_coef %>% as.vector) %>%
-        mutate(expected_2 = model_mat %*% sample_2_coef %>% as.vector)
+    dat2 <- dat |>
+        mutate(expected_1 = model_mat %*% sample_1_coef |> as.vector()) |>
+        mutate(expected_2 = model_mat %*% sample_2_coef |> as.vector())
 
     ld <- longDataConstructor$new(dat, vars)
 
