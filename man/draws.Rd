@@ -262,6 +262,8 @@ in the model (including interactions which are specified as \code{"covariateName
 For continuous and binary outcomes the default is \code{outcome ~ 1 + visit + group}.
 Please note that the \code{group*visit} interaction is \strong{not} included in the model by default.
 (Add \code{group*visit} to include it.)
+For binary outcomes, we recommend including \code{group*visit} and the
+covariates of the analysis model.
 For count outcomes, you can include the period factor in \code{covariates} to fit period
 effects, or e.g. include a separate numeric period covariate to fit a continuous period trend.
 \item \code{strata}: for continuous outcomes, covariates used as stratification variables in the bootstrap sampling.

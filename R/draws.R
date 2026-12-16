@@ -165,6 +165,8 @@
 #'   For continuous and binary outcomes the default is `outcome ~ 1 + visit + group`.
 #'   Please note that the `group*visit` interaction is **not** included in the model by default.
 #'   (Add `group*visit` to include it.)
+#'   For binary outcomes, we recommend including `group*visit` and the
+#'   covariates of the analysis model.
 #'   For count outcomes, you can include the period factor in `covariates` to fit period
 #'   effects, or e.g. include a separate numeric period covariate to fit a continuous period trend.
 #' - `strata`: for continuous outcomes, covariates used as stratification variables in the bootstrap sampling.

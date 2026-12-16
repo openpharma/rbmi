@@ -77,10 +77,13 @@ $$
 The default design, that defines the contents of $x_{ij}$,
 includes an intercept and additive arm and visit effects.
 With a single visit it includes the intercept and arm effect. Terms in
-`set_vars(covariates = ...)` extend the design. For example, include
-`group * visit` (using the corresponding column names) to allow the arm
-effect on the latent mean to vary by visit. A recorded off-treatment
-indicator can also enter the design as a visit-level predictor.
+`set_vars(covariates = ...)` extend the design. We recommend including
+`group * visit` (using the corresponding column names), which lets the arm
+effect on the latent mean vary by visit, together with the covariates of the
+analysis model. Without the interaction the model assumes a common arm effect
+across visits, and imputed values pull visit-specific effects towards it. A
+recorded off-treatment indicator can also enter the design as a visit-level
+predictor.
 
 ### Priors
 
@@ -207,7 +210,10 @@ the first arm factor level. Named contrasts can be specified through
 `set_vars(group_contrasts = ...)`. For fitted arm log odds $\hat\alpha$ at common covariate values, estimated
 covariance $C$, and contrast weights $w$, the estimate is $w^\top\hat\alpha$
 with standard error $\sqrt{w^\top C w}$. The fitted logistic model supplies this
-large-sample standard error for each completed dataset.
+large-sample standard error for each completed dataset. The imputation model
+uses a probit link whereas the analysis model uses a logit link, as in
+@Cro2025, so the two models are not exactly congenial. This is an assumption
+of the approach.
 
 Maximum likelihood requires responses and nonresponses in every arm.
 With separation, `method = "firth"` uses mean bias reduction in `brglm2`.
