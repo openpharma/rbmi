@@ -396,6 +396,26 @@ test_that("binary initial coefficients are mapped to the sampled coordinates", {
     )
 })
 
+test_that("binary fits default to adapt_delta = 0.95 and keep user sampler controls", {
+    stan_data <- structure(list(), beta_to_theta = diag(1))
+    complete <- function(control) {
+        complete_control_bayes_binary(
+            method_bayes(n_samples = 2, control = control),
+            TRUE,
+            stan_data
+        )$control
+    }
+    expect_identical(complete(control_bayes()), list(adapt_delta = 0.95))
+    expect_identical(
+        complete(control_bayes(control = list(max_treedepth = 12))),
+        list(max_treedepth = 12, adapt_delta = 0.95)
+    )
+    expect_identical(
+        complete(control_bayes(control = list(adapt_delta = 0.8))),
+        list(adapt_delta = 0.8)
+    )
+})
+
 test_that("Stan returns paired binary coefficients and correlations", {
     skip_if_not(is_core_test())
     skip_if_not_installed("rstan")
