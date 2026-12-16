@@ -21,6 +21,6 @@ A warning message in case of detected problems.
 Diagnostics of the MCMC
 }
 \details{
-Performs checks of the quality of the MCMC. See \code{\link[=check_ESS]{check_ESS()}} and \code{\link[=check_hmc_diagn]{check_hmc_diagn()}}
-for details.
+Performs checks of the quality of the MCMC. See \code{\link[=check_ESS]{check_ESS()}}, \code{\link[=check_rhat]{check_rhat()}}
+and \code{\link[=check_hmc_diagn]{check_hmc_diagn()}} for details.
 }

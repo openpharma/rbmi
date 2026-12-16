@@ -10,7 +10,8 @@ get_ESS(stan_fit)
 \item{stan_fit}{A \code{stanfit} object.}
 }
 \value{
-A named vector containing the ESS for each parameter of the model.
+A named vector containing the ESS for each saved parameter of the model and
+for \code{lp__}.
 }
 \description{
 Extract the Effective Sample Size (ESS) from a \code{stanfit} object

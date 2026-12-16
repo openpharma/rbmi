@@ -395,8 +395,12 @@ fit_mcmc <- function(
 
     # handle warning: display only warnings if
     # 1) the warning is not in ignorable_warnings
+    # 2) the warning is not rstan's R-hat warning, which check_rhat() replaces
     warnings <- stan_fit$warnings
-    warnings_not_allowed <- warnings[!warnings %in% ignorable_warnings]
+    warnings_not_allowed <- warnings[
+        !warnings %in% ignorable_warnings &
+            !grepl("^The largest R-hat is", warnings)
+    ]
     for (warning_i in warnings_not_allowed) {
         warning(warning_i, call. = FALSE)
     }
@@ -584,7 +588,8 @@ extract_draws <- function(stan_fit, n_samples) {
 #' @param stan_fit A `stanfit` object.
 #'
 #' @return
-#' A named vector containing the ESS for each parameter of the model.
+#' A named vector containing the ESS for each saved parameter of the model and
+#' for `lp__`.
 #'
 get_ESS <- function(stan_fit) {
     # `sampling()` retains only the parameters requested in `pars`.  These are
@@ -592,7 +597,7 @@ get_ESS <- function(stan_fit) {
     # declared in the Stan program (including parameters that were not saved).
     return(rstan::summary(
         stan_fit,
-        pars = setdiff(stan_fit@sim$pars_oi, "lp__")
+        pars = stan_fit@sim$pars_oi
     )$summary[, "n_eff"])
 }
 
@@ -638,6 +643,50 @@ check_ESS <- function(stan_fit, n_draws, threshold_lowESS = 0.4) {
 }
 
 
+#' Diagnostics of the MCMC based on R-hat
+#'
+#' @description
+#' Check that the rank-normalized split R-hat of every saved parameter and of
+#' `lp__` is at most `threshold`. Mixing of parameters that are not saved, such
+#' as the auxiliary variables of the binary model, shows up in `lp__`.
+#'
+#' @param stan_fit A `stanfit` object.
+#' @param threshold Largest acceptable R-hat.
+#'
+#' @inherit check_mcmc return
+#'
+check_rhat <- function(stan_fit, threshold = 1.05) {
+    rhat <- get_rhat(as.array(stan_fit))
+    if (length(rhat) && max(rhat) > threshold) {
+        worst <- which.max(rhat)
+        warning(
+            sprintf(
+                "The largest R-hat is %.3g (for `%s`), above %s, indicating chains have not mixed. %s",
+                rhat[worst],
+                names(rhat)[worst],
+                threshold,
+                "Please consider increasing burn-in and/or burn-between, or the number of samples"
+            ),
+            call. = FALSE
+        )
+    }
+    return(invisible(NULL))
+}
+
+
+#' Rank-normalized split R-hat of posterior draws
+#'
+#' @param sims Array of draws with dimensions iterations, chains and parameters.
+#' @return Named vector of R-hat values, omitting parameters without variation.
+#' @keywords internal
+get_rhat <- function(sims) {
+    rhat <- apply(sims, 3L, function(x) {
+        if (length(unique(as.vector(x))) > 1L) rstan::Rhat(x) else NA_real_
+    })
+    rhat[!is.na(rhat)]
+}
+
+
 #' Diagnostics of the MCMC based on HMC-related measures.
 #'
 #' @description
@@ -676,8 +725,8 @@ check_hmc_diagn <- function(stan_fit) {
 #' value of the relative ESS. See details.
 #'
 #' @details
-#' Performs checks of the quality of the MCMC. See [check_ESS()] and [check_hmc_diagn()]
-#' for details.
+#' Performs checks of the quality of the MCMC. See [check_ESS()], [check_rhat()]
+#' and [check_hmc_diagn()] for details.
 #'
 #' @returns
 #' A warning message in case of detected problems.
@@ -688,6 +737,8 @@ check_mcmc <- function(stan_fit, n_draws, threshold_lowESS = 0.4) {
         n_draws = n_draws,
         threshold_lowESS = threshold_lowESS
     )
+
+    check_rhat(stan_fit)
 
     check_hmc_diagn(stan_fit)
 

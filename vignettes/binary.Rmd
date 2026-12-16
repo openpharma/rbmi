@@ -161,6 +161,11 @@ imputation, inspect trace plots, R-hat, bulk and tail effective sample sizes
   with a common capped step size and unit metric. If you try it, compare
   diagnostics and runtime with the default sampler before using its draws.
 
+`draws()` warns when R-hat of a coefficient, a correlation or the log
+posterior `lp__` exceeds 1.05, or when their effective sample size is below
+40% of the retained draws. The model's auxiliary variables are not saved, so
+poor mixing among them shows up in `lp__`.
+
 In a simulated two-arm trial with 12 follow-up visits and missingness rising
 from 5% to 90%, changing `lkj_eta` to 10 with the original initialization
 still left chains stuck. With `init_r = 0.1`, `lkj_eta = 4` gave zero
