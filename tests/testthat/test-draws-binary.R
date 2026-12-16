@@ -214,6 +214,69 @@ test_that("binary fits require an available outcome at every scheduled visit", {
     )
 })
 
+test_that("binary Stan likelihood handles extreme tails and nearly singular correlations", {
+    skip_if_not(is_core_test())
+    skip_if_not_installed("rstan")
+    model <- get_stan_model_binary()
+    fixed_fit <- function(sign_y) {
+        d <- length(sign_y)
+        rstan::sampling(
+            model,
+            data = list(
+                D = d, P = d, G = 1L, R = d, B = 1L, U = d - 1L,
+                Q = diag(d), R_inv = diag(d), sign_y = sign_y, K = array(d),
+                visit = matrix(seq_len(d), nrow = 1L),
+                n_subject = array(1L), start = array(1L),
+                v_start = array(1L), cov_group = array(1L),
+                leading = array(1L), beta_sd = 2, lkj_eta = 1,
+                min_eigen = 0, grainsize = 1L
+            ),
+            chains = 1, iter = 1, warmup = 0, algorithm = "Fixed_param",
+            init = 0, seed = 17, refresh = 0
+        )
+    }
+
+    # One subject, Q = I, so the latent means are theta. The unconstrained
+    # parameters are theta, atanh of the partial correlations and the
+    # auxiliary variables v.
+    tails <- fixed_fit(c(1, -1))
+    mu <- c(40, 24)
+    rho <- 0.6
+    v <- 40
+    q <- c(mu, atanh(rho), v)
+    # Visit 1 is a response: p_1 = Phi(40) and u_1 = Phi(v) = Phi(40). Each is
+    # 1 - Phi(-40), with Phi(-40) = exp(-804.6) far below double precision, so
+    # u_1 p_1 rounds to 1. Its true complement is 1 - u_1 p_1 ~= 2 Phi(-40), so
+    # e_1 = -Phi^{-1}(u_1 p_1) = Phi^{-1}(2 Phi(-40)), about -39.98.
+    e1 <- qnorm(log(2) + pnorm(-40, log.p = TRUE), log.p = TRUE)
+    # Visit 2 is a nonresponse with conditional mean 24 + rho e_1 and sd
+    # sqrt(1 - rho^2). log p_1 rounds to 0. Priors: beta ~ N(0, 2^2) and
+    # v ~ N(0, 1); LKJ(1) adds 0 for two visits; constants are dropped.
+    expected <- pnorm(-(mu[2] + rho * e1) / sqrt(1 - rho^2), log.p = TRUE) -
+        sum(mu^2) / (2 * 2^2) - v^2 / 2
+    grad <- rstan::grad_log_prob(tails, q, adjust_transform = FALSE)
+    expect_true(all(is.finite(grad)))
+    expect_equal(attr(grad, "log_prob"), expected, tolerance = 1e-10)
+
+    # Three responses, all means 0 and v = 0, so u_j = 1/2. Partial
+    # correlations tanh(10), tanh(9.4), tanh(9.6) are within 1.4e-8 of 1, which
+    # leaves visits 2 and 3 with conditional sds of about 9e-5 and 2e-8.
+    correlated <- fixed_fit(c(1, 1, 1))
+    q <- c(0, 0, 0, 10, 9.4, 9.6, 0, 0)
+    grad <- rstan::grad_log_prob(correlated, q)
+    expect_true(all(is.finite(grad)))
+    # p_1 = 1/2 gives e_1 = -Phi^{-1}(1/4) = 0.67. Divided by those sds, the
+    # later conditional means are about 7e3 and 3e7, so p_2 = p_3 = 1 in double
+    # precision, also after moving the first mean to 0.4. Only log p_1 and
+    # the prior on theta[1] change.
+    q[1] <- 0.4
+    expect_equal(
+        rstan::log_prob(correlated, q) - attr(grad, "log_prob"),
+        pnorm(0.4, log.p = TRUE) - log(0.5) - 0.4^2 / (2 * 2^2),
+        tolerance = 1e-8
+    )
+})
+
 test_that("binary initial coefficients are mapped to the sampled coordinates", {
     # theta = R beta with R = [2 1; 0 4].
     stan_data <- structure(list(), beta_to_theta = rbind(c(2, 1), c(0, 4)))
