@@ -422,39 +422,55 @@ test_that("Stan returns paired binary coefficients and correlations", {
     dat <- binary_trial()
     # binary_trial() repeats each response, which pushes the correlations to 1.
     dat$outcome[dat$visit == "late"] <- c(0L, 1L, 1L, 0L, 0L, 1L, 1L, 0L)
-    fit <- expect_no_warning(draws(
-        dat,
-        vars = set_vars(),
-        outcome = "binary",
-        quiet = TRUE,
-        method = method_bayes(
-            same_cov = FALSE,
-            n_samples = 200,
-            # Allow longer trajectories at the fixed restart step size and
-            # keep draws farther apart to reduce autocorrelation.
-            control = control_bayes(
-                warmup = 1000,
-                chains = 2,
-                thin = 5,
-                seed = 731,
-                two_step = TRUE,
-                control = list(max_treedepth = 13)
+    # Under LKJ(1) without a floor these weakly identified correlations can
+    # diverge, so only the regularised priors must sample without warnings.
+    priors <- list(
+        list(min_eigen = 1e-3),
+        list(lkj_eta = 2),
+        list(lkj_eta = 2, min_eigen = 1e-3)
+    )
+    for (prior in priors) {
+        fit <- expect_no_warning(draws(
+            dat,
+            vars = set_vars(),
+            outcome = "binary",
+            quiet = TRUE,
+            method = do.call(method_bayes, c(
+                prior,
+                list(
+                    same_cov = FALSE,
+                    n_samples = 200,
+                    # Allow longer trajectories at the fixed restart step size
+                    # and keep draws farther apart to reduce autocorrelation.
+                    control = control_bayes(
+                        warmup = 1000,
+                        chains = 2,
+                        thin = 5,
+                        seed = 731,
+                        two_step = TRUE,
+                        control = list(max_treedepth = 13)
+                    )
+                )
+            ))
+        ))
+        expect_s3_class(fit, "draws_binary")
+        expect_length(fit$samples, 200)
+        expect_length(fit$samples[[1]]$beta, 3)
+        expect_named(fit$samples[[1]]$sigma, levels(dat$group))
+        expect_equal(diag(fit$samples[[1]]$sigma$active), c(1, 1))
+        expect_length(fit$diagnostics, 2)
+        rho <- rstan::extract(fit$fit, pars = "rho")$rho
+        for (g in seq_along(levels(dat$group))) {
+            arm <- levels(dat$group)[g]
+            expect_equal(
+                vapply(
+                    fit$samples,
+                    function(s) s$sigma[[arm]][2, 1],
+                    numeric(1)
+                ),
+                as.numeric(rho[seq_along(fit$samples), g, 1])
             )
-        )
-    ))
-    expect_s3_class(fit, "draws_binary")
-    expect_length(fit$samples, 200)
-    expect_length(fit$samples[[1]]$beta, 3)
-    expect_named(fit$samples[[1]]$sigma, levels(dat$group))
-    expect_equal(diag(fit$samples[[1]]$sigma$active), c(1, 1))
-    expect_length(fit$diagnostics, 2)
-    rho <- rstan::extract(fit$fit, pars = "rho")$rho
-    for (g in seq_along(levels(dat$group))) {
-        arm <- levels(dat$group)[g]
-        expect_equal(
-            vapply(fit$samples, function(s) s$sigma[[arm]][2, 1], numeric(1)),
-            as.numeric(rho[seq_along(fit$samples), g, 1])
-        )
+        }
     }
 })
 
