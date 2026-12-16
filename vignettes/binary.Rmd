@@ -149,10 +149,11 @@ imputation, inspect trace plots, R-hat, bulk and tail effective sample sizes
 - **`chains` in `control_bayes()`** sets the number of independent chains.
   Use four when practical so that R-hat and trace plots can reveal differences
   between chains.
-- **`adapt_delta`** sets Stan's target acceptance rate. Pass it via
-  `control_bayes(control = list(adapt_delta = 0.95))`. Raising it generally
-  reduces the step size and can reduce divergences at the cost of more
-  computation per transition.
+- **`adapt_delta`** sets Stan's target acceptance rate. Binary fits use
+  `adapt_delta = 0.95` unless you set it, instead of Stan's default of 0.8.
+  Pass another value via `control_bayes(control = list(adapt_delta = 0.99))`.
+  Raising it generally reduces the step size and can reduce divergences at
+  the cost of more computation per transition.
 - **`max_treedepth`** caps the length of each Stan trajectory. Pass it via
   `control_bayes(control = list(max_treedepth = 12))`. Increasing it can help
   if otherwise well-mixing chains frequently reach the cap. When chains are

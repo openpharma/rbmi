@@ -270,7 +270,8 @@ get_stan_model_binary <- function() {
 #' @param stan_data Stan data from [prepare_stan_data_binary()], used to map
 #'   initial `beta` values to the sampled `theta`.
 #' @return Completed Stan sampling controls, including the iteration budget and
-#'   initialization. Random initialization defaults to `init_r = 0.5`.
+#'   initialization. Random initialization defaults to `init_r = 0.5` and
+#'   adaptation to `adapt_delta = 0.95`.
 #' @keywords internal
 complete_control_bayes_binary <- function(method, quiet, stan_data) {
     assert_that(
@@ -331,6 +332,9 @@ complete_control_bayes_binary <- function(method, quiet, stan_data) {
     )
     if (is.null(control$init_r)) {
         control$init_r <- 0.5
+    }
+    if (is.null(control$control$adapt_delta)) {
+        control$control$adapt_delta <- 0.95
     }
     beta_to_theta <- attr(stan_data, "beta_to_theta")
     convert <- function(values) {

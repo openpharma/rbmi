@@ -16,7 +16,8 @@ initial \code{beta} values to the sampled \code{theta}.}
 }
 \value{
 Completed Stan sampling controls, including the iteration budget and
-initialization. Random initialization defaults to \code{init_r = 0.5}.
+initialization. Random initialization defaults to \code{init_r = 0.5} and
+adaptation to \code{adapt_delta = 0.95}.
 }
 \description{
 Validate and complete binary probit sampler controls
