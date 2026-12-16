@@ -13,6 +13,7 @@ test_that("binary preparation aligns scheduled predictors and preserves retrieve
 })
 
 test_that("an additive binary model can use a flat prior with a missing cell", {
+    skip_if_not_installed("lpSolve")
     dat <- binary_trial()
     dat$outcome[dat$visit == "late" & dat$group == "active"] <- NA_integer_
     prepared <- prepare_binary_trial(dat, NULL, set_vars())
@@ -199,6 +200,7 @@ test_that("binary designs map to sampling coordinates and back exactly", {
 })
 
 test_that("flat binary priors reject complete and quasi-complete separation", {
+    skip_if_not_installed("lpSolve")
     design <- cbind(1, c(-1, 0, 0, 1))
     expect_error(check_binary_flat_prior(design, c(0, 0, 0, 1)), "separation")
     expect_error(check_binary_flat_prior(design, c(0, 0, 1, 1)), "separation")
@@ -419,6 +421,7 @@ test_that("binary fits default to adapt_delta = 0.95 and keep user sampler contr
 test_that("Stan returns paired binary coefficients and correlations", {
     skip_if_not(is_core_test())
     skip_if_not_installed("rstan")
+    skip_if_not_installed("lpSolve")
     dat <- binary_trial()
     # binary_trial() repeats each response, which pushes the correlations to 1.
     dat$outcome[dat$visit == "late"] <- c(0L, 1L, 1L, 0L, 0L, 1L, 1L, 0L)
@@ -557,6 +560,7 @@ test_that("a single scheduled visit fits group and covariates without a visit te
 })
 
 test_that("small overlapping margins allow a flat prior and logistic ML", {
+    skip_if_not_installed("lpSolve")
     dat <- expand.grid(i = 1:4, group = factor(c("a", "b")))
     dat$x <- c(-1, -1e-7, 1e-7, 1)[dat$i]
     dat$outcome <- c(0, 1, 0, 1)[dat$i]
@@ -574,6 +578,7 @@ test_that("small overlapping margins allow a flat prior and logistic ML", {
 })
 
 test_that("complete separation by continuous covariates is reported as separation", {
+    skip_if_not_installed("lpSolve")
     for (seed in c(1, 5, 6, 7, 11)) {
         set.seed(seed)
         dat <- data.frame(

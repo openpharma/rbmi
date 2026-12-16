@@ -37,6 +37,7 @@ Suggests:
     ggplot2,
     rstan (>= 2.32.0),
     TruncatedNormal,
+    lpSolve,
     brglm2,
     R.rsp,
     withr,
@@ -55,7 +56,6 @@ Imports:
     fs,
     stringr,
     lifecycle,
-    lpSolve,
     stats
 Depends: 
     R (>= 4.3.0)

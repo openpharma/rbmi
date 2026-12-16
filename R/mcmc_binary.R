@@ -215,6 +215,12 @@ scale_binary_design <- function(design) {
 #'   observations nonnegative signed margins and at least one positive margin.
 #' @keywords internal
 binary_design_separated <- function(design, outcome) {
+    if (!requireNamespace("lpSolve", quietly = TRUE)) {
+        stop(
+            "Install the 'lpSolve' package to check binary designs for separation.",
+            call. = FALSE
+        )
+    }
     # Separation requires nonnegative signed margins and at least one positive
     # margin. By rescaling the direction we can require their sum to be >= 1.
     signed <- unique(design * (2 * outcome - 1))
