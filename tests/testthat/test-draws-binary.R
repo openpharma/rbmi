@@ -109,8 +109,18 @@ test_that("binary Stan data carries the LKJ shape for shared and separate matric
             )
             expect_equal(stan$G, if (same_cov) 1 else 2)
             expect_identical(stan$lkj_eta, if (is.null(eta)) 1 else eta)
+            expect_identical(stan$min_eigen, 0)
         }
     }
+    stan <- prepare_stan_data_binary(
+        prepared$design,
+        fitted$subjid,
+        fitted$visit,
+        fitted$outcome,
+        fitted$group,
+        method_bayes(prior_beta_sd = 2, min_eigen = 1e-3)
+    )
+    expect_identical(stan$min_eigen, 1e-3)
 })
 
 test_that("binary Stan data packs blocks visit by visit in natural visit order", {
@@ -277,6 +287,79 @@ test_that("binary Stan likelihood handles extreme tails and nearly singular corr
     )
 })
 
+test_that("the eigenvalue floor restricts the LKJ prior and the reported correlations", {
+    skip_if_not(is_core_test())
+    skip_if_not_installed("rstan")
+    model <- get_stan_model_binary()
+    eta <- 3
+    # Two one-subject blocks with one visit each (visit 1 and visit 2), so the
+    # likelihood does not involve the correlation; only the prior does.
+    fixed_fit <- function(min_eigen, grainsize = 1L, r = 0.9) {
+        rstan::sampling(
+            model,
+            data = list(
+                D = 2L,
+                P = 1L,
+                G = 1L,
+                R = 2L,
+                B = 2L,
+                U = 0L,
+                Q = matrix(1, 2, 1),
+                R_inv = diag(1),
+                sign_y = c(1, -1),
+                K = array(c(1L, 1L)),
+                visit = rbind(c(1L, 1L), c(2L, 1L)),
+                n_subject = array(c(1L, 1L)),
+                start = array(1:2),
+                v_start = array(c(1L, 1L)),
+                cov_group = array(c(1L, 1L)),
+                leading = array(c(1L, 0L)),
+                beta_sd = 2,
+                lkj_eta = eta,
+                min_eigen = min_eigen,
+                grainsize = grainsize
+            ),
+            chains = 1,
+            iter = 1,
+            warmup = 0,
+            algorithm = "Fixed_param",
+            init = list(list(
+                theta = array(0.3),
+                L_Gamma = array(
+                    t(chol(matrix(c(1, r, r, 1), 2))),
+                    c(1, 2, 2)
+                )
+            )),
+            seed = 17,
+            refresh = 0
+        )
+    }
+    for (eps in c(0, 0.3)) {
+        # Gamma has off-diagonal r = 0.9; Omega = (1 - eps) Gamma + eps I.
+        fit <- fixed_fit(eps)
+        expect_equal(
+            as.numeric(rstan::extract(fit, "rho")$rho),
+            (1 - eps) * 0.9
+        )
+        # Unconstrained parameters: theta and atanh(r). Without the Jacobian,
+        # the prior on r is LKJ(eta) on Omega, det(Omega)^(eta - 1), with
+        # det(Omega) = 1 - ((1 - eps) r)^2.
+        lp <- function(r) {
+            rstan::log_prob(fit, c(0.3, atanh(r)), adjust_transform = FALSE)
+        }
+        log_det <- function(r) log(1 - ((1 - eps) * r)^2)
+        expect_equal(
+            lp(0.9) - lp(-0.2),
+            (eta - 1) * (log_det(0.9) - log_det(-0.2))
+        )
+        # Both blocks in one partial sum give the same target as one each.
+        expect_equal(
+            rstan::log_prob(fixed_fit(eps, 2L), c(0.3, atanh(0.5))),
+            rstan::log_prob(fit, c(0.3, atanh(0.5)))
+        )
+    }
+})
+
 test_that("binary initial coefficients are mapped to the sampled coordinates", {
     # theta = R beta with R = [2 1; 0 4].
     stan_data <- structure(list(), beta_to_theta = rbind(c(2, 1), c(0, 4)))
@@ -303,6 +386,10 @@ test_that("binary initial coefficients are mapped to the sampled coordinates", {
     }))$init
     # Chain 2 starts at beta = (2, 0), that is theta = (2 * 2, 0) = (4, 0).
     expect_equal(init(chain_id = 2), list(theta = c(4, 0)))
+    expect_error(
+        complete(control_bayes(init = list(list(L_Omega = diag(2))))),
+        "got `L_Omega`"
+    )
     expect_error(
         complete(control_bayes(init = list(list(beta = 1, theta = 1)))),
         "not both"

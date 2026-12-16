@@ -63,6 +63,20 @@ test_that("method_bayes accepts a positive finite LKJ shape parameter", {
     }
 })
 
+test_that("method_bayes accepts an eigenvalue floor in [0, 1) for binary outcomes only", {
+    expect_null(method_bayes()$min_eigen)
+    expect_identical(method_bayes(min_eigen = 0)$min_eigen, 0)
+    expect_identical(method_bayes(min_eigen = 1e-3)$min_eigen, 1e-3)
+    for (eps in list(-1e-3, 1, NA_real_, Inf, numeric(), c(0, 0.1), "0.1")) {
+        expect_error(method_bayes(min_eigen = eps), "[0, 1)", fixed = TRUE)
+    }
+    expect_error(
+        draws(NULL, vars = set_vars(), method = method_bayes(min_eigen = 0.1)),
+        "`min_eigen` applies to binary outcomes only.",
+        fixed = TRUE
+    )
+})
+
 test_that("draws rejects an explicit LKJ shape parameter for models without LKJ", {
     for (covariance in c("us", "ar1")) {
         expect_error(
