@@ -22,7 +22,8 @@ make_count_analysis_data <- function() {
         duration = duration,
         count = stats::rpois(
             number_subjects * periods,
-            lambda = duration * rep(exp(linear_predictor) * frailty, each = periods)
+            lambda = duration *
+                rep(exp(linear_predictor) * frailty, each = periods)
         ),
         group = rep(group_by_subject, each = periods),
         baseline = rep(baseline_by_subject, each = periods)
@@ -218,7 +219,12 @@ test_that("negative binomial regression handles nearly Poisson data", {
     )
     messages <- character()
     analysis <- withCallingHandlers(
-        analyse(imputations, neg_bin_regression, vars = vars, .validate = FALSE),
+        analyse(
+            imputations,
+            neg_bin_regression,
+            vars = vars,
+            .validate = FALSE
+        ),
         warning = function(w) {
             messages <<- c(messages, conditionMessage(w))
             invokeRestart("muffleWarning")
@@ -226,8 +232,10 @@ test_that("negative binomial regression handles nearly Poisson data", {
     )
     expect_length(messages, 1)
     expect_match(messages, "2/2: iteration limit reached", fixed = TRUE)
-    expect_true("iteration limit reached" %in%
-        attr(analysis$results[[1]], "rbmi_warnings"))
+    expect_true(
+        "iteration limit reached" %in%
+            attr(analysis$results[[1]], "rbmi_warnings")
+    )
     recorded <- analysis$results[[1]]
     attr(recorded, "rbmi_warnings") <- NULL
     expect_equal(recorded, result)
@@ -241,7 +249,6 @@ test_that("negative binomial regression handles nearly Poisson data", {
     expect_true(all(se / poisson_se >= 1 - 1e-8))
     expect_true(all(se / poisson_se < 1.1))
 })
-
 
 
 test_that("negative binomial covariance falls back for invalid shape information", {

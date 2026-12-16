@@ -1,0 +1,267 @@
+---
+title: "rbmi: Modeling binary outcomes"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+pkgdown:
+  as_is: true
+vignette: >
+  %\VignetteIndexEntry{rbmi: Modeling binary outcomes}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE)
+```
+
+This example estimates a Week 8 treatment odds ratio in a simulated two-arm
+trial. It uses copy increments in reference (CIR) to impute missing binary
+responses after treatment discontinuation. 
+The separate [statistical specification for binary outcomes](stat_specs_binary.html)
+vignette describes the model and the other imputation strategies in more detail.
+
+## Prepare scheduled visits and intercurrent events
+
+We supply one row per subject and visit, code outcomes as numeric 0 or 1, and
+keep the scheduled row with `NA` when a response is missing. Furthermore, we 
+use factors for the subject, visit, and treatment group variables. 
+The visit levels determine the order, so here Week 2 precedes Week 4 and Week 8.
+Let's simulate the trial data accordingly:
+
+```{r prepare}
+library(rbmi)
+
+set.seed(195)
+sigma <- 0.5^abs(outer(0:3, 0:3, "-"))
+pars_c <- set_simul_pars(
+    mu = qnorm(c(0.3, 0.4, 0.45, 0.5)),
+    sigma = sigma,
+    n = 60,
+    prob_ice1 = c(0, 0.35, 0),
+    prob_post_ice1_dropout = 0.25,
+    prob_miss = 0.1
+)
+pars_t <- pars_c
+pars_t$mu <- qnorm(c(0.3, 0.5, 0.6, 0.75))
+dat <- simulate_binary_data(pars_c, pars_t, post_ice1_traj = "CIR")
+levels(dat$group) <- c("Placebo", "Active")
+levels(dat$visit) <- c("Baseline", "Week 2", "Week 4", "Week 8")
+
+affected <- dat[dat$ind_ice1 == 1, c("id", "visit", "group")]
+first_affected <- affected[!duplicated(affected$id), ]
+ice <- data.frame(
+    id = first_affected$id,
+    visit = first_affected$visit,
+    strategy = ifelse(first_affected$group == "Active", "CIR", "MAR")
+)
+
+dat <- droplevels(dat[dat$visit != "Baseline", ])
+```
+
+The simulation uses `qnorm()` to specify the no-ICE response probabilities on
+the latent scale. It allows treatment discontinuation between Week 2 and Week 4.
+The `ice` data frame records each affected subject's first visit with
+`ind_ice1 == 1`, including when the response is observed. Some subjects have
+observed responses after discontinuation and others drop out at Week 4.
+For the active arm, CIR masks observed post-discontinuation responses when
+fitting the model and conditions on them during imputation. The placebo arm
+uses MAR. The model uses the three follow-up visits.
+
+## Draw model parameters
+
+Use `method_bayes()` and `outcome = "binary"` to fit the multivariate probit
+model. By default, only the main effects of visit and treatment are included.
+We include the interaction between visit and treatment to estimate a separate
+intercept for each arm and visit.
+The model uses a common latent correlation matrix with `same_cov = TRUE`.
+
+```{r fit}
+vars <- set_vars(
+    subjid = "id",
+    visit = "visit",
+    group = "group",
+    outcome = "outcome",
+    covariates = "visit * group"
+)
+fit <- draws(
+    data = dat, 
+    data_ice = ice, 
+    vars = vars,
+    outcome = "binary",
+    method = method_bayes(
+        n_samples = 1000,
+        control = control_bayes(
+            warmup = 500, 
+            chains = 4, 
+            thin = 4, 
+            seed = 243
+        )
+    ),
+    quiet = TRUE
+)
+fit
+```
+
+We can double check the convergence of the MCMC analysis:
+
+```{r check_convergence}
+print(fit$fit, pars = c("beta", "rho"))
+rstan::check_hmc_diagnostics(fit$fit)
+```
+
+## Troubleshoot convergence with many visits or high missingness
+
+An unstructured model estimates a latent correlation for every pair of
+visits. With heavy missingness, especially late in follow-up, few subjects
+may have responses at both visits in a pair. Check how much observed data
+supports each visit and visit pair after applying the ICE strategies. Before
+imputation, inspect trace plots, R-hat, bulk and tail effective sample sizes
+(ESS), divergences, and maximum treedepth hits for the fitted model.
+
+- **`init_r` in `control_bayes()`** sets the radius for random initialization
+  on Stan's unconstrained scale. Try a smaller radius such as `init_r = 0.1`
+  if chains get stuck near the start. This gives distinct starting correlation
+  matrices close to the identity and can help avoid nearly singular starts.
+- **`lkj_eta` in `method_bayes()`** controls the prior on latent correlations.
+  The default is 1. Values above 1 shrink correlations toward zero and can
+  improve sampling when correlations are weakly informed. This changes the
+  posterior. Compare plausible values and check sensitivity of the pooled
+  treatment effect, especially when sizeable correlations are expected.
+- **`prior_beta_sd` in `method_bayes()`** sets the standard deviation of
+  independent, mean-zero normal priors on the probit coefficients. A proper
+  prior regularizes sparse or separated arm-by-visit cells. Choose the scale
+  with the covariate scales and contrast coding in mind.
+- **`same_cov` in `method_bayes()`** shares one correlation matrix across arms
+  when `TRUE`. This uses observations from both arms to estimate the same
+  correlations. Use it when a common correlation structure is plausible.
+- **`warmup` in `control_bayes()`** sets the number of iterations per chain
+  used to adapt the sampler before saving draws. Try more warmup if adaptation
+  appears inadequate and recheck the resulting chains.
+- **`chains` in `control_bayes()`** sets the number of independent chains.
+  Use four when practical so that R-hat and trace plots can reveal differences
+  between chains.
+- **`adapt_delta`** sets Stan's target acceptance rate. Pass it via
+  `control_bayes(control = list(adapt_delta = 0.95))`. Raising it generally
+  reduces the step size and can reduce divergences at the cost of more
+  computation per transition.
+- **`max_treedepth`** caps the length of each Stan trajectory. Pass it via
+  `control_bayes(control = list(max_treedepth = 12))`. Increasing it can help
+  if otherwise well-mixing chains frequently reach the cap. When chains are
+  stuck, inspect initialization and adaptation first.
+- **`n_samples` in `method_bayes()`** sets the total number of retained draws
+  across chains. Increase it when the chains mix well but ESS is too low for
+  the precision needed.
+- **`thin` in `control_bayes()`** saves every `thin`-th post-warmup draw.
+  At fixed `n_samples`, `thin = 2` runs twice as many post-warmup transitions
+  and may increase ESS per retained draw. Start with `thin = 1` when storage
+  and the number of imputations permit. For a fixed number of transitions,
+  retaining every draw generally gives higher ESS than thinning.
+- **`two_step` in `control_bayes()`** optionally restarts the adapted chains
+  with a common capped step size and unit metric. If you try it, compare
+  diagnostics and runtime with the default sampler before using its draws.
+
+In a simulated two-arm trial with 12 follow-up visits and missingness rising
+from 5% to 90%, changing `lkj_eta` to 10 with the original initialization
+still left chains stuck. With `init_r = 0.1`, `lkj_eta = 4` gave zero
+divergences and zero treedepth hits. Keeping 4,000 draws and increasing
+`thin` from 1 to 2 improved ESS for two visit 1 coefficients. Check the
+diagnostics again for each dataset and prior you use.
+[Stan's guide to R-hat, ESS and thinning](https://mc-stan.org/docs/reference-manual/analysis.html)
+
+## Impute
+
+In the next imputation step, we map each randomized arm to its reference arm. 
+With CIR, the reference arm supplies post-ICE increments on the latent scale. 
+We also set the seed to reproduce the imputation draws.
+
+```{r impute}
+set.seed(368)
+imp <- impute(
+    fit, 
+    references = c(Active = "Placebo", Placebo = "Placebo")
+)
+imp
+```
+
+The full imputation object can go directly into `analyse()`.
+
+## Analyse and pool
+
+`binary_logistic()` fits a logistic model separately at each requested visit, adjusting for
+the covariates supplied in the analysis `vars`. Here we use `set_vars()`
+for a treatment-only analysis at Week 8.
+For example, `visits = c("Week 4", "Week 8")` returns contrasts at both visits.
+Omitting `visits` includes every visit present in the data.
+The group factor levels put Placebo first, so the odds ratio compares Active with Placebo.
+With additional arms, each subsequent factor level is also compared with Placebo.
+To reverse the comparison, use
+`group_contrasts = list(placebo_vs_active = c("Placebo", "Active"))` in `set_vars()`.
+Maximum likelihood is the default. If every subject in an arm has the same
+outcome in a completed dataset, use `method = "firth"` to fit with
+mean bias reduction.
+
+```{r pool}
+results <- analyse(
+    imp, 
+    fun = binary_logistic, 
+    vars = set_vars(subjid = "id"),
+    visits = "Week 8"
+)
+pooled <- pool(results)
+pooled
+```
+
+The default parameter name here is `log_odds_ratio_Week 8`.
+Rubin pooling uses the log odds ratios and their standard errors. The
+reported odds ratio and confidence limits are exponentiated after pooling.
+
+In `as.data.frame(pooled)`, `group_level_1` identifies the numerator arm and
+`group_level_2` identifies the denominator arm for each pairwise odds ratio:
+
+```{r pooled_df}
+as.data.frame(pooled)
+```
+
+Use `as.data.frame(pooled, scale = "original")` for the log odds ratio.
+
+## Use visit-level treatment status under MAR
+
+For an analysis that models recorded off-treatment responses, we can set the ICE
+strategy to MAR and include treatment status as a predictor. We supply the
+status at every scheduled visit, including rows with missing outcomes.
+
+```{r status}
+dat$off_treatment <- dat$ind_ice1
+ice$strategy <- "MAR"
+status_fit <- draws(
+    dat, 
+    data_ice = ice, 
+    vars = set_vars(
+        subjid = "id",
+        covariates = c("group * visit", "off_treatment")
+    ),
+    outcome = "binary",
+    method = method_bayes(
+        n_samples = 1000,
+        control = control_bayes(
+            warmup = 500, 
+            chains = 4, 
+            thin = 4, 
+            seed = 413
+        )
+    ),
+    quiet = TRUE
+)
+status_imp <- impute(status_fit)
+status_ana <- analyse(
+    status_imp,
+    fun = binary_logistic,
+    vars = set_vars(subjid = "id"),
+    visits = "Week 8"
+)
+pool(status_ana)
+```
+
+We see that the result is relatively close to the analysis that ignored off-treatment status.
+Note that many different off-treatment models are possible, and the choice of model can influence the imputed values and subsequent analysis.

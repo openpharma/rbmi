@@ -34,21 +34,23 @@ compute_sigma <- function(sigma_group, sigma_ref, index_mar) {
         return(sigma_ref)
     }
 
-    T_11 <- sigma_group[index_mar, index_mar]
-    inv_R_11 <- solve(sigma_ref[index_mar, index_mar])
+    T_11 <- sigma_group[index_mar, index_mar, drop = FALSE]
+    inv_R_11 <- solve(sigma_ref[index_mar, index_mar, drop = FALSE])
 
     sigma_11 <- T_11
 
-    sigma_21 <- sigma_ref[!index_mar, index_mar] %*% inv_R_11 %*% T_11
+    sigma_21 <- sigma_ref[!index_mar, index_mar, drop = FALSE] %*%
+        inv_R_11 %*%
+        T_11
 
     sigma_12 <- t(sigma_21)
 
-    sigma_22 <- sigma_ref[!index_mar, !index_mar] -
-        sigma_ref[!index_mar, index_mar] %*%
+    sigma_22 <- sigma_ref[!index_mar, !index_mar, drop = FALSE] -
+        sigma_ref[!index_mar, index_mar, drop = FALSE] %*%
             inv_R_11 %*%
-            (sigma_ref[index_mar, index_mar] - T_11) %*%
+            (sigma_ref[index_mar, index_mar, drop = FALSE] - T_11) %*%
             inv_R_11 %*%
-            sigma_ref[index_mar, !index_mar]
+            sigma_ref[index_mar, !index_mar, drop = FALSE]
 
     sigma <- rbind(
         cbind(sigma_11, sigma_12),

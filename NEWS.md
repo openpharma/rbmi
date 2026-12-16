@@ -2,6 +2,12 @@
 
 ## New Features
 
+* `draws(outcome = "binary", method = method_bayes())` supports longitudinal binary outcomes with multivariate probit modelling. Use `impute()` for MAR or reference-based imputation and `binary_logistic()` with `analyse()` and `pool()` to report odds ratios from maximum-likelihood or Firth logistic regression.
+
+* `simulate_binary_data()` simulates longitudinal binary outcomes, intercurrent events, and missingness in two-arm trials using latent Gaussian trajectories.
+
+* `method_bayes(lkj_eta = ...)` controls correlation regularization parameter `lkj_eta` for binary models and unstructured continuous models with `prior_cov = "lkj"`. The default remains LKJ(1), i.e. a flat proper prior on the correlation matrix. Larger values shrink the correlation matrix more towards an identity matrix.
+
 * Count outcomes with negative multinomial regression imputation models are now supported. Please see the new counts outcomes vignette, as well as the corresponding new statistical specifications for count outcomes vignette, for an introduction. In addition to new S3 methods and new arguments for existing functions, the analysis function `neg_bin_regression()` conducting negative binomial regression analysis, the simulation function `simulate_count_data()`, as well as the data wrangling function `split_time()` to support more complex time period patterns, have been added. Controlled count imputation strategies are defined with `count_strategy()` and collected with `get_count_strategies()`.
 
 * `draws()` has a new `outcome` argument. By default the outcome type is determined from `vars`: count outcomes are specified with `set_vars(period = , duration = )`.
@@ -24,6 +30,8 @@
 * **Breaking change:** one-sided confidence intervals from `pool()` now point in the same direction as the hypothesis test, consistent with `stats::t.test()`. With `alternative = "greater"` the interval is now `(lower, Inf)` and with `alternative = "less"` it is `(-Inf, upper)`. Previously the directions were swapped, so that a one-sided interval could contain the null value even though the corresponding one-sided p-value was significant (and vice versa). This affects all pooling methods (Rubin's rules, jackknife and bootstrap). The direction swap leaves p-values, point estimates, standard errors and two-sided results unchanged. One-sided confidence limits from previous versions will differ. (#635)
 
 * Percentile bootstrap p-values for mixed-sign draws without zeros now invert the type-6 quantile by direct interpolation when the draws bracketing zero are finite. This removes discrepancies near the test cutoff due to root-finding tolerance. Percentile p-values may change slightly (confidence limits do not change). (#635)
+
+* `simulate_data()` now supports trials with baseline and a single follow-up visit.
 
 * Bayesian controls now default to `init = "auto"`, preserving the existing model-specific defaults. Count models honour custom Stan initial values and reject explicit `init = "mmrm"`. Draws print the resolved initialisation setting.
 

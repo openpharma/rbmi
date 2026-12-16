@@ -89,7 +89,7 @@
 #' exactly which visits have been imputed.
 #'
 #' Additive delta adjustments are supported only for continuous outcomes.
-#' For count outcomes, `delta` must be `NULL` in both this function and
+#' For count and binary outcomes, `delta` must be `NULL` in both this function and
 #' [extract_imputed_dfs()]. Use rate multipliers in [count_strategy()] for
 #' count sensitivity analyses.
 #'
@@ -250,7 +250,7 @@ analyse <- function(
     }
 
     if (!is.null(delta)) {
-        assert_delta_supported(vars)
+        assert_delta_supported(vars, imputations)
         expected_vars <- c(
             vars$subjid,
             vars$visit,
@@ -370,6 +370,8 @@ analyse <- function(
         par_meta = par_meta,
         outcome_type = if (has_class(imputations, "imputation_count")) {
             "count"
+        } else if (has_class(imputations, "imputation_binary")) {
+            "binary"
         } else {
             "continuous"
         }
@@ -380,17 +382,37 @@ analyse <- function(
     })
     distinct_messages <- unique(unlist(warning_messages, use.names = FALSE))
     if (length(distinct_messages)) {
-        counts <- vapply(distinct_messages, function(message) {
-            sum(vapply(warning_messages, function(messages) {
-                message %in% messages
-            }, logical(1)))
-        }, integer(1))
-        warning(paste0(
-            "Analysis warnings (datasets affected out of ", length(results), "):\n",
-            paste0("- ", counts, "/", length(results), ": ", distinct_messages,
-                   collapse = "\n"),
-            '\nSee attr(result, "rbmi_warnings") for each entry in $results.'
-        ), call. = FALSE)
+        counts <- vapply(
+            distinct_messages,
+            function(message) {
+                sum(vapply(
+                    warning_messages,
+                    function(messages) {
+                        message %in% messages
+                    },
+                    logical(1)
+                ))
+            },
+            integer(1)
+        )
+        warning(
+            paste0(
+                "Analysis warnings (datasets affected out of ",
+                length(results),
+                "):\n",
+                paste0(
+                    "- ",
+                    counts,
+                    "/",
+                    length(results),
+                    ": ",
+                    distinct_messages,
+                    collapse = "\n"
+                ),
+                '\nSee attr(result, "rbmi_warnings") for each entry in $results.'
+            ),
+            call. = FALSE
+        )
     }
     return(ret)
 }
@@ -407,7 +429,7 @@ analyse <- function(
 #' all datasets within the `imputations` object will be returned.
 #' @param delta A `data.frame` containing the delta transformation to be
 #' applied to the imputed dataset. See [analyse()] for details on the
-#' format and specification of this `data.frame`. Must be `NULL` for count outcomes.
+#' format and specification of this `data.frame`. Must be `NULL` for count and binary outcomes.
 #' @param idmap Logical. The subject IDs in the imputed `data.frame`'s are
 #' replaced with new IDs to ensure they are unique. Setting this argument to
 #' `TRUE` attaches an attribute, called `idmap`, to the returned `data.frame`'s
@@ -430,7 +452,9 @@ extract_imputed_dfs <- function(
     delta = NULL,
     idmap = FALSE
 ) {
-    if (!is.null(delta)) assert_delta_supported(imputations$data$vars)
+    if (!is.null(delta)) {
+        assert_delta_supported(imputations$data$vars, imputations)
+    }
     x <- imputations$imputations[index]
     lapply(
         x,
@@ -460,7 +484,9 @@ extract_imputed_dfs <- function(
 #' @returns A `data.frame`.
 extract_imputed_df <- function(imputation, ld, delta = NULL, idmap = FALSE) {
     vars <- ld$vars
-    if (!is.null(delta)) assert_delta_supported(vars)
+    if (!is.null(delta)) {
+        assert_delta_supported(vars)
+    }
     dat <- ld$get_data(imputation, idmap = TRUE)
     id_map <- attr(dat, "idmap")
 
@@ -521,7 +547,7 @@ as_analysis <- function(
     fun = NULL,
     fun_name = NULL,
     par_meta = NULL,
-    outcome_type = c("continuous", "count")
+    outcome_type = c("continuous", "count", "binary")
 ) {
     outcome_type <- match.arg(outcome_type)
     next_class <- switch(

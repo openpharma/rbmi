@@ -765,6 +765,19 @@ test_that("prepare_prior_params gives one row of correlations per group with two
     }
 })
 
+test_that("continuous Stan data carries the LKJ shape for shared and separate matrices", {
+    sigma <- list(diag(2), 2 * diag(2))
+    for (same_cov in c(TRUE, FALSE)) {
+        for (eta in list(NULL, 4)) {
+            stan <- prepare_prior_params(list(), "us", "lkj", list(sigma = sigma), same_cov, eta)
+            expect_identical(stan$lkj_eta, if (is.null(eta)) 1 else eta)
+            expect_identical(stan$Sigma_par, if (same_cov) sigma[1L] else sigma)
+        }
+    }
+    stan <- prepare_prior_params(list(), "us", "default", list(sigma = sigma), TRUE)
+    expect_false("lkj_eta" %in% names(stan))
+})
+
 test_that("prepare_prior_params works for AR1", {
     skip_if_not(is_extended_test())
 
@@ -1704,5 +1717,67 @@ test_that("count Stan data names the model terms without positive-count support"
             term_names = c("(Intercept)", "groupB", "period2", "groupB:period2")
         ),
         "not identified by cells with positive counts.*`groupB:period2`"
+    )
+})
+
+test_that("two-step sampling returns production chains for each outcome", {
+    skip_if_not(is_extended_test())
+    skip_if_not_installed("rstan")
+    set.seed(91)
+    dat <- binary_trial()
+    dat$duration <- 1
+    method <- method_bayes(
+        n_samples = 7,
+        control = control_bayes(
+            two_step = TRUE,
+            init = 0,
+            seed = 91,
+            chains = 2,
+            cores = 1,
+            warmup = 30,
+            thin = 2
+        )
+    )
+    for (outcome in c("binary", "continuous", "count")) {
+        vars <- set_vars()
+        if (outcome == "continuous") {
+            dat$outcome <- rnorm(nrow(dat))
+        }
+        if (outcome == "count") {
+            dat$outcome <- rpois(nrow(dat), 2)
+            vars <- set_vars(period = "visit", duration = "duration")
+        }
+        result <- suppressWarnings(draws(
+            dat,
+            vars = vars,
+            outcome = outcome,
+            method = method,
+            quiet = TRUE
+        ))
+        expect_length(result$samples, 7)
+        expect_equal(result$fit@sim$warmup, 0)
+        diagnostics <- rstan::get_sampler_params(result$fit, inc_warmup = FALSE)
+        expect_equal(vapply(diagnostics, nrow, integer(1)), c(4L, 4L))
+        steps <- unique(unlist(lapply(diagnostics, function(x) {
+            x[, "stepsize__"]
+        })))
+        expect_length(steps, 1)
+        expect_gt(steps, 0)
+        expect_lte(steps, 0.005)
+    }
+})
+
+test_that("two-step sampling requires an adaptive warmup", {
+    expect_error(sample_two_step(list(warmup = 0)), "positive warmup")
+    expect_error(
+        sample_two_step(list(
+            warmup = 1,
+            control = list(adapt_engaged = FALSE)
+        )),
+        "sampler adaptation"
+    )
+    expect_error(
+        sample_two_step(list(warmup = 1, algorithm = "Fixed_param")),
+        "sampler adaptation"
     )
 })

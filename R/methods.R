@@ -19,9 +19,25 @@
 #' In the case of `method_condmean(type = "jackknife")` this argument
 #' must be set to `NULL`. See details.
 #'
+#' @param prior_beta_sd For binary outcomes, the positive standard deviation
+#'   of independent mean-zero normal priors on the probit coefficients.
+#'   The default `NULL` selects flat priors and requires a full-rank fitted
+#'   design with neither complete nor quasi-complete separation. Continuous
+#'   and count outcomes don't use `prior_beta_sd` and therefore it should not
+#'   be specified by the user. Binary models
+#'   require `covariance = "us"` and use an LKJ correlation prior for both
+#'   settings of `prior_cov`.
 #' @param prior_cov a character string that specifies the prior used for the covariance model
 #' parameters. Must be one of `"default"` (default) or `"lkj"` (for the unstructured covariance
-#' model). See the Statistical Specifications vignette for details.
+#' model). Count outcomes require the default `prior_cov = "default"` because
+#' it is not used.
+#' See the Statistical Specifications vignette for details.
+#' @param lkj_eta Positive finite shape parameter for the LKJ correlation prior.
+#'   The default `NULL` uses 1 wherever the model uses LKJ. At 1, the prior is
+#'   uniform over correlation matrices. Values above 1 concentrate the prior
+#'   toward zero correlations. Applies to binary outcomes and to continuous
+#'   outcomes with `covariance = "us"` and `prior_cov = "lkj"`. With separate
+#'   matrices by arm, each matrix uses the same shape parameter.
 #'
 #' @param control a list which specifies further lower level details of the computations.
 #' Currently only used by `method_bayes()`, please see [control_bayes()] for details and
@@ -34,7 +50,8 @@
 #'
 #' @param covariance a character string that specifies the structure of the covariance
 #' matrix to be used in the imputation model. Must be one of `"us"` (default), `"ad"`,
-#' `"adh"`, `"ar1"`, `"ar1h"`, `"cs"`, `"csh"`, `"toep"`, or `"toeph"`). See details.
+#' `"adh"`, `"ar1"`, `"ar1h"`, `"cs"`, `"csh"`, `"toep"`, or `"toeph"`.
+#' Count outcomes require the default `covariance = "us"` because it is not used. See details.
 #'
 #' @param threshold a numeric between 0 and 1, specifies the proportion of bootstrap
 #' datasets that can fail to produce valid samples before an error is thrown.
@@ -141,7 +158,9 @@ method_bayes <- function(
     prior_cov = c("default", "lkj"),
     control = control_bayes(),
     burn_in = NULL,
-    burn_between = NULL
+    burn_between = NULL,
+    prior_beta_sd = NULL,
+    lkj_eta = NULL
 ) {
     assertthat::assert_that(
         is.null(burn_in) && is.null(burn_between),
@@ -168,6 +187,26 @@ method_bayes <- function(
         prior_cov = prior_cov,
         control = control
     )
+    if (!is.null(prior_beta_sd)) {
+        assert_that(
+            is.numeric(prior_beta_sd) &&
+                length(prior_beta_sd) == 1L &&
+                is.finite(prior_beta_sd) &&
+                prior_beta_sd > 0,
+            msg = "`prior_beta_sd` must be a positive finite number."
+        )
+        x$prior_beta_sd <- prior_beta_sd
+    }
+    if (!is.null(lkj_eta)) {
+        assert_that(
+            is.numeric(lkj_eta) &&
+                length(lkj_eta) == 1L &&
+                is.finite(lkj_eta) &&
+                lkj_eta > 0,
+            msg = "`lkj_eta` must be a positive finite number."
+        )
+        x$lkj_eta <- lkj_eta
+    }
     return(as_class(x, c("method", "bayes")))
 }
 

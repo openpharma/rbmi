@@ -1086,10 +1086,18 @@ test_that("reference-based imputation keeps the coding of the treatment factor",
         visit = factor(rep(c("1", "2", "3"), n)),
         group = factor(rep(c("A", "B"), each = 3 * n / 2), ordered = TRUE)
     )
-    dat$y <- rnorm(nrow(dat), mean = 0.5 * (dat$group == "B") * as.integer(dat$visit))
+    dat$y <- rnorm(
+        nrow(dat),
+        mean = 0.5 * (dat$group == "B") * as.integer(dat$visit)
+    )
     ice_ids <- c(1:5, 21:25)
     dat$y[dat$id %in% ice_ids & dat$visit == "3"] <- NA
-    vars <- set_vars(subjid = "id", visit = "visit", outcome = "y", group = "group")
+    vars <- set_vars(
+        subjid = "id",
+        visit = "visit",
+        outcome = "y",
+        group = "group"
+    )
     ice <- data.frame(id = as.character(ice_ids), visit = "3", strategy = "JR")
 
     fit <- draws(

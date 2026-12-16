@@ -35,7 +35,7 @@ sampling. See details.}
 \item{strategy}{The name of the "strategy" variable. A length 1 character vector.}
 
 \item{group_contrasts}{Optional specification of the treatment-group contrasts to be
-estimated by \code{\link[=ancova]{ancova()}}. Either \code{NULL} (the default) or a fully named list whose
+estimated by \code{\link[=ancova]{ancova()}} or \code{\link[=binary_logistic]{binary_logistic()}}. Either \code{NULL} (the default) or a fully named list whose
 elements are one of:
 \itemize{
 \item a length-2 character vector \code{c(minuend, subtrahend)} giving a pairwise contrast
@@ -76,7 +76,7 @@ to include interaction terms these need to be manually specified i.e.
 \code{covariates = c("group*visit", "age*sex")}. Please note that the use of the \code{\link[=I]{I()}} function to
 inhibit the interpretation/conversion of objects is not supported.
 
-The \code{group_contrasts} argument is only used by \code{\link[=ancova]{ancova()}}. If \code{NULL} (default) a
+The \code{group_contrasts} argument is used by \code{\link[=ancova]{ancova()}} and \code{\link[=binary_logistic]{binary_logistic()}}. If \code{NULL} (default) a
 treatment effect is estimated for every non-reference group versus the reference group
 (the first factor level of \code{group}). Alternatively a bespoke set of contrasts can be
 requested. Pairwise contrasts are given as length-2 character vectors, e.g.

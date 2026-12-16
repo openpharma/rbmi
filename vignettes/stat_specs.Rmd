@@ -246,7 +246,13 @@ We choose $S$ equal to the estimated covariance matrix from the frequentist REML
 
 #### LKJ and scaled inverse chi-squared priors for unstructured covariance matrix
 
-Alternatively, the user can specify to use an LKJ prior for the unstructured correlation matrix, combined with independent scaled inverse chi-squared priors for the variances. The LKJ prior has density proportional to 1, i.e. it is a uniform prior on the space of correlation matrices. 
+Use `method_bayes(covariance = "us", prior_cov = "lkj")` to combine an LKJ
+prior for the unstructured correlation matrix with independent scaled inverse
+chi-squared priors for the variances. The LKJ density is proportional to
+$\det(\Omega)^{\eta - 1}$ for correlation matrix $\Omega$ and shape $\eta > 0$.
+The default uses $\eta = 1$, which is uniform over correlation matrices.
+Set `lkj_eta` above 1 to concentrate the prior toward the identity matrix.
+Separate matrices by arm use the same $\eta$ and have independent priors.
 
 For a single variance $y$, we use a scaled inverse chi-square prior with density given by:
 

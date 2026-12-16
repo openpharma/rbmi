@@ -96,7 +96,10 @@ test_that("formula_has_interaction ignores main effects and unrelated interactio
 test_that("formula_has_interaction handles transformations and non-syntactic names", {
     expect_true(formula_has_interaction(y ~ factor(arm) * age, "arm"))
     expect_true(formula_has_interaction(y ~ arm * I(age^2), "arm"))
-    expect_true(formula_has_interaction(y ~ `treatment arm` * age, "treatment arm"))
+    expect_true(formula_has_interaction(
+        y ~ `treatment arm` * age,
+        "treatment arm"
+    ))
     expect_false(formula_has_interaction(y ~ arm + I(age^2), "arm"))
     expect_false(formula_has_interaction(y ~ I(arm * age), "arm"))
 })
@@ -461,7 +464,6 @@ test_that("frm_find_and_replace works as expected", {
     environment(actual) <- globalenv()
     environment(expected) <- globalenv()
     expect_equal(actual, expected)
-
 
     # Doesn't alter core functions that happen to have the same name as variables
     frm <- x ~ a + log(b) + log(log) + log * log
