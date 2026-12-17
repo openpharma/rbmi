@@ -12,7 +12,8 @@ check_rhat(stan_fit, threshold = 1.05)
 \item{threshold}{Largest acceptable R-hat.}
 }
 \value{
-A warning message in case of detected problems.
+\code{NULL}, invisibly. Called for its side effect of raising a warning when
+a problem is detected; it does not stop the fit.
 }
 \description{
 Check that the rank-normalized split R-hat of every saved parameter and of

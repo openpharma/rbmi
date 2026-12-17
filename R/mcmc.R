@@ -727,7 +727,8 @@ check_hmc_diagn <- function(stan_fit) {
 #' and [check_hmc_diagn()] for details.
 #'
 #' @returns
-#' A warning message in case of detected problems.
+#' `NULL`, invisibly. Called for its side effect of raising a warning when
+#' a problem is detected; it does not stop the fit.
 #'
 check_mcmc <- function(stan_fit, n_draws, threshold_lowESS = 0.4) {
     check_ESS(
