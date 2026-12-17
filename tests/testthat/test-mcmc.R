@@ -157,14 +157,14 @@ test_that("split_dim creates a list from an array as expected", {
 })
 
 
-test_that("get_ESS includes lp__ with the saved parameters", {
+test_that("get_ESS excludes lp__ from the saved parameters", {
     methods::setClass("stanfit_ess_test", slots = c(sim = "list"))
     methods::setMethod(
         "summary",
         "stanfit_ess_test",
         function(object, pars) {
-            expect_identical(pars, c("beta", "lp__", "sigma"))
-            list(summary = cbind(n_eff = c(beta = 100, lp__ = 50, sigma = 200)))
+            expect_identical(pars, c("beta", "sigma"))
+            list(summary = cbind(n_eff = c(beta = 100, sigma = 200)))
         }
     )
     withr::defer(methods::removeMethod("summary", "stanfit_ess_test"))
@@ -175,7 +175,7 @@ test_that("get_ESS includes lp__ with the saved parameters", {
 
     ESS <- get_ESS(stan_fit)
 
-    expect_identical(ESS, c(beta = 100, lp__ = 50, sigma = 200))
+    expect_identical(ESS, c(beta = 100, sigma = 200))
 })
 
 

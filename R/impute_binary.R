@@ -178,10 +178,16 @@ impute_binary_subject <- function(
                 error = function(e) {
                     stop(
                         sprintf(
-                            "Binary sampling failed for subject %s, draw %d: %s",
+                            paste(
+                                "Binary sampling failed for subject %s, draw %d: %s.",
+                                "The observed responses are nearly impossible under this draw's",
+                                "latent correlation matrix (smallest eigenvalue %.1e).",
+                                "Refit with `method_bayes(min_eigen = )`, for example 1e-3."
+                            ),
                             id,
                             draw,
-                            conditionMessage(e)
+                            conditionMessage(e),
+                            min(eigen(pars$sigma, TRUE, TRUE)$values)
                         ),
                         call. = FALSE
                     )

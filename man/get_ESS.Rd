@@ -10,8 +10,10 @@ get_ESS(stan_fit)
 \item{stan_fit}{A \code{stanfit} object.}
 }
 \value{
-A named vector containing the ESS for each saved parameter of the model and
-for \code{lp__}.
+A named vector containing the ESS for each saved parameter of the model.
+\code{lp__} is excluded: without thinning its ESS is often below the warning
+threshold although the parameters mix well. Its mixing is checked with
+R-hat in \code{\link[=check_rhat]{check_rhat()}}.
 }
 \description{
 Extract the Effective Sample Size (ESS) from a \code{stanfit} object

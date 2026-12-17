@@ -586,8 +586,10 @@ extract_draws <- function(stan_fit, n_samples) {
 #' @param stan_fit A `stanfit` object.
 #'
 #' @return
-#' A named vector containing the ESS for each saved parameter of the model and
-#' for `lp__`.
+#' A named vector containing the ESS for each saved parameter of the model.
+#' `lp__` is excluded: without thinning its ESS is often below the warning
+#' threshold although the parameters mix well. Its mixing is checked with
+#' R-hat in [check_rhat()].
 #'
 get_ESS <- function(stan_fit) {
     # `sampling()` retains only the parameters requested in `pars`.  These are
@@ -595,7 +597,7 @@ get_ESS <- function(stan_fit) {
     # declared in the Stan program (including parameters that were not saved).
     return(rstan::summary(
         stan_fit,
-        pars = stan_fit@sim$pars_oi
+        pars = setdiff(stan_fit@sim$pars_oi, "lp__")
     )$summary[, "n_eff"])
 }
 

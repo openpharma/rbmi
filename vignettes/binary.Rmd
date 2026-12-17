@@ -171,9 +171,10 @@ imputation, inspect trace plots, R-hat, bulk and tail effective sample sizes
   thread count but differ between thread counts.
 
 `draws()` warns when R-hat of a coefficient, a correlation or the log
-posterior `lp__` exceeds 1.05, or when their effective sample size is below
-40% of the retained draws. The model's auxiliary variables are not saved, so
-poor mixing among them shows up in `lp__`.
+posterior `lp__` exceeds 1.05, or when the effective sample size of a
+coefficient or a correlation is below 40% of the retained draws. The model's
+auxiliary variables are not saved, so poor mixing among them shows up in the
+R-hat of `lp__`.
 
 In a simulated two-arm trial with 12 follow-up visits and missingness rising
 from 5% to 90%, changing `lkj_eta` to 10 with the original initialization
