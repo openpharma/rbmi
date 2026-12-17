@@ -476,7 +476,7 @@ visit. The model uses a common latent correlation matrix with
 <span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="co">#&gt; rho[1,2]  0.32    0.01 0.16 -0.02  0.22  0.33  0.44  0.63   849    1</span></span>
 <span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a><span class="co">#&gt; rho[1,3]  0.40    0.01 0.16  0.06  0.29  0.40  0.51  0.67   831    1</span></span>
 <span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a><span class="co">#&gt; Samples were drawn using NUTS(diag_e) at Thu Dec 17 11:57:12 2026.</span></span>
+<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a><span class="co">#&gt; Samples were drawn using NUTS(diag_e) at Thu Dec 17 14:13:18 2026.</span></span>
 <span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a><span class="co">#&gt; For each parameter, n_eff is a crude measure of effective sample size,</span></span>
 <span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a><span class="co">#&gt; and Rhat is the potential scale reduction factor on split chains (at </span></span>
 <span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a><span class="co">#&gt; convergence, Rhat=1).</span></span>
@@ -568,10 +568,10 @@ reproducible for a fixed seed and thread count but differ between thread
 counts.</li>
 </ul>
 <p><code>draws()</code> warns when R-hat of a coefficient, a correlation
-or the log posterior <code>lp__</code> exceeds 1.05, or when their
-effective sample size is below 40% of the retained draws. The model’s
-auxiliary variables are not saved, so poor mixing among them shows up in
-<code>lp__</code>.</p>
+or the log posterior <code>lp__</code> exceeds 1.05, or when the
+effective sample size of a coefficient or a correlation is below 40% of
+the retained draws. The model’s auxiliary variables are not saved, so
+poor mixing among them shows up in the R-hat of <code>lp__</code>.</p>
 <p>In a simulated two-arm trial with 12 follow-up visits and missingness
 rising from 5% to 90%, changing <code>lkj_eta</code> to 10 with the
 original initialization still left chains stuck. With
