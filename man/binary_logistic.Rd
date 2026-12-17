@@ -37,7 +37,7 @@ With adjustment covariates, the log odds ratio is conditional on them.
 Odds ratios are non-collapsible, so even in a randomised trial the
 conditional odds ratio generally differs from the marginal odds ratio,
 which compares response probabilities averaged over the population.
-Without covariates the estimate is the marginal odds ratio. For a marginal
+Without covariates the estimate is the marginal odds ratio. In order to obtain a marginal
 risk difference, risk ratio or odds ratio, pass your own analysis function
 to \code{\link[=analyse]{analyse()}}, for example using the \code{beeca} or \code{RobinCar} packages.
 Maximum likelihood requires both outcomes in every arm. Mean bias

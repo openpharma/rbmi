@@ -41,9 +41,10 @@
 #' @param min_eigen For binary outcomes, a floor in `[0, 1)` on the smallest
 #'   eigenvalue of each latent correlation matrix. The model samples a
 #'   correlation matrix `Gamma` and uses
-#'   `(1 - min_eigen) * Gamma + min_eigen * I`, so the LKJ prior is restricted
+#'   `(1 - min_eigen) * Gamma + min_eigen * I`, so the LKJ prior is truncated
 #'   to matrices whose smallest eigenvalue is at least `min_eigen`. The default
-#'   `NULL` uses 0, which leaves the prior unrestricted.
+#'   `NULL` uses 0, which does not reduce the support of the correlation
+#'   matrix prior distribution.
 #'
 #' @param control a list which specifies further lower level details of the computations.
 #' Currently only used by `method_bayes()`, please see [control_bayes()] for details and
