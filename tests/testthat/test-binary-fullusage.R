@@ -2,6 +2,7 @@ test_that("binary draws, imputation and pooling use retrieved outcomes and treat
     skip_if_not(is_core_test())
     skip_if_not_installed("rstan")
     skip_if_not_installed("TruncatedNormal")
+    skip_if_not_installed("lpSolve")
     set.seed(391)
     dat <- expand.grid(
         subjid = factor(seq_len(120)),

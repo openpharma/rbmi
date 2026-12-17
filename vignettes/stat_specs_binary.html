@@ -264,7 +264,8 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 <li><a href="#appendix-evaluating-the-likelihood-and-sampling-missing-responses" id="toc-appendix-evaluating-the-likelihood-and-sampling-missing-responses"><span class="toc-section-number">3</span> Appendix: Evaluating the likelihood and sampling missing responses</a>
 <ul>
 <li><a href="#observed-data-likelihood" id="toc-observed-data-likelihood"><span class="toc-section-number">3.1</span> Observed-data likelihood</a></li>
-<li><a href="#conditioning-on-a-later-observed-sign" id="toc-conditioning-on-a-later-observed-sign"><span class="toc-section-number">3.2</span> Conditioning on a later observed sign</a></li>
+<li><a href="#implementation-in-the-stan-model" id="toc-implementation-in-the-stan-model"><span class="toc-section-number">3.2</span> Implementation in the Stan model</a></li>
+<li><a href="#conditioning-on-a-later-observed-sign" id="toc-conditioning-on-a-later-observed-sign"><span class="toc-section-number">3.3</span> Conditioning on a later observed sign</a></li>
 </ul></li>
 <li><a href="#references" id="toc-references">References</a></li>
 </ul>
@@ -312,24 +313,23 @@ Consequently <span class="math inline">\(\Omega_a\)</span> also equals the laten
 the <span class="math inline">\(D\)</span>-dimensional normal distribution, with its mean vector as the first
 argument and covariance matrix as the second. Conditional on the model
 parameters and predictors, subjects are independent and</p>
-<p><span class="math display">\[
-Z_i \mid X_i, a_i, \beta, \Omega \sim N_D(X_i\beta,\Omega_{a_i}).
-\]</span></p>
+<p><span class="math display">\[Z_i \mid X_i, a_i, \beta, \Omega \sim N_D(X_i\beta,\Omega_{a_i}).\]</span></p>
 <p>Let <span class="math inline">\(\Phi\)</span> denote the standard normal cumulative distribution function.
 Since <span class="math inline">\(Z_{ij}\)</span> has mean <span class="math inline">\(\mu_{ij}\)</span> and variance one, the probability of a
 response at visit <span class="math inline">\(j\)</span>, before conditioning on outcomes at other visits, is</p>
-<p><span class="math display">\[
-\mathbb{P}(Y_{ij}=1\mid x_{ij},a_i,\beta,\Omega)
+<p><span class="math display">\[\mathbb{P}(Y_{ij}=1\mid x_{ij},a_i,\beta,\Omega)
 =\mathbb{P}(Z_{ij}&gt;0\mid x_{ij},a_i,\beta,\Omega)
-=\Phi(\mu_{ij}).
-\]</span></p>
+=\Phi(\mu_{ij}).\]</span></p>
 <p>The default design, that defines the contents of <span class="math inline">\(x_{ij}\)</span>,
 includes an intercept and additive arm and visit effects.
 With a single visit it includes the intercept and arm effect. Terms in
-<code>set_vars(covariates = ...)</code> extend the design. For example, include
-<code>group * visit</code> (using the corresponding column names) to allow the arm
-effect on the latent mean to vary by visit. A recorded off-treatment
-indicator can also enter the design as a visit-level predictor.</p>
+<code>set_vars(covariates = ...)</code> extend the design. We recommend including
+<code>group * visit</code> (using the corresponding column names), which lets the arm
+effect on the latent mean vary by visit, together with the covariates of the
+analysis model. Without the interaction the model assumes a common arm effect
+across visits, and imputed values pull visit-specific effects towards it. A
+recorded off-treatment indicator can also enter the design as a visit-level
+predictor.</p>
 </div>
 <div id="priors" class="section level3" number="2.2">
 <h3><span class="header-section-number">2.2</span> Priors</h3>
@@ -340,6 +340,15 @@ uniform over correlation matrices. Values above 1 concentrate the prior
 toward the identity matrix. With <code>same_cov = TRUE</code>, the arms share one
 matrix. Separate matrices use the same <span class="math inline">\(\eta\)</span>. Both settings of <code>prior_cov</code>
 use LKJ for binary outcomes.</p>
+<p>A lower bound <span class="math inline">\(\varepsilon\)</span> in <span class="math inline">\([0, 1)\)</span> on the smallest eigenvalue, set with
+<code>method_bayes(min_eigen = ...)</code>, truncates this prior to correlation matrices
+with smallest eigenvalue at least <span class="math inline">\(\varepsilon\)</span>. The model samples a
+correlation matrix <span class="math inline">\(\Gamma_a\)</span> and uses
+<span class="math inline">\(\Omega_a = (1-\varepsilon)\Gamma_a + \varepsilon I\)</span> in the likelihood and in the
+reported correlations. The map is linear with a constant Jacobian, so a
+uniform <span class="math inline">\(\Gamma_a\)</span> gives a uniform <span class="math inline">\(\Omega_a\)</span> on the truncated set. The model
+adds <span class="math inline">\((\eta-1)\log\det\Omega_a\)</span> for the LKJ shape. The default
+<span class="math inline">\(\varepsilon = 0\)</span> leaves the prior without truncation.</p>
 <p>An omitted <code>prior_beta_sd</code> uses a flat coefficient prior and requires a full-rank design
 with neither complete nor quasi-complete separation among fitted observations.
 A positive <code>prior_beta_sd</code> specifies the standard deviation of independent,
@@ -347,7 +356,17 @@ mean-zero normal priors. Each visit requires at least one observed
 response for fitting across the arms after applying the ICE strategies.
 The choice of scale and contrast coding matters for the
 normal prior. If an observation pattern carries no likelihood information
-about a parameter, inference for that parameter depends on its prior.</p>
+about a parameter, inference for that parameter depends on its prior.
+For efficient sampling, Stan works with transformed coefficients <span class="math inline">\(\theta\)</span> and
+reports <span class="math inline">\(\beta = R^{-1}\theta\)</span>, so the latent means are <span class="math inline">\(X\beta = Q\theta\)</span>
+with <span class="math inline">\(Q = X R^{-1}\)</span>. If the fitted design rows <span class="math inline">\(X\)</span> have full rank, <span class="math inline">\(X = QR\)</span> is
+their thin QR decomposition. Otherwise, which a positive
+<code>prior_beta_sd</code> allows, <span class="math inline">\(Q\)</span> is a copy of <span class="math inline">\(X\)</span> in which each non-constant
+column is divided by its standard deviation and, if <span class="math inline">\(X\)</span> has an intercept,
+centred; <span class="math inline">\(\theta\)</span> holds the coefficients of those rescaled columns. In both
+cases this only changes the coordinates the sampler moves in: the normal
+prior is placed on <span class="math inline">\(\beta\)</span>, the coefficients of the original columns, and the
+posterior of <span class="math inline">\(\beta\)</span> is the same as without the transformation.</p>
 </div>
 <div id="fitting-after-intercurrent-events" class="section level3" number="2.3">
 <h3><span class="header-section-number">2.3</span> Fitting after intercurrent events</h3>
@@ -355,10 +374,8 @@ about a parameter, inference for that parameter depends on its prior.</p>
 observed responses contribute to the likelihood. For a reference-based
 strategy or LMCF, only observed responses before the ICE contribute.
 Let <span class="math inline">\(O_i\)</span> be the indices included in the fit. Subject <span class="math inline">\(i\)</span> contributes</p>
-<p><span class="math display">\[
-\mathbb{P}\!\left((2Y_{ij}-1)Z_{ij}&gt;0 \text{ for each } j\in O_i
-\mid \beta,\Omega\right).
-\]</span></p>
+<p><span class="math display">\[\mathbb{P}\!\left((2Y_{ij}-1)Z_{ij}&gt;0 \text{ for each } j\in O_i
+\mid \beta,\Omega\right).\]</span></p>
 <p>The fit uses only the marginal normal distribution at visits in <span class="math inline">\(O_i\)</span>.
 A subject with no fitted outcomes contributes no likelihood term. The appendix
 gives the details for the numerical evaluation of this probability.</p>
@@ -419,12 +436,23 @@ each selected visit, adjusting for the covariates in the <code>vars</code> objec
 to <code>analyse()</code>. Both fitting methods follow the <code>ancova()</code> convention of
 allowing covariate interactions while excluding terms involving visit and
 interactions with treatment. The odds ratio compares arms at the same
-covariate values. By default it compares each arm with
+covariate values, so with adjustment covariates it is a conditional odds
+ratio. Odds ratios are non-collapsible: even in a randomised trial, the
+conditional odds ratio generally differs from the marginal odds ratio, which
+compares the response probabilities averaged over the population, and is
+typically further from 1. Without adjustment covariates the estimate is the
+marginal odds ratio. The estimand should state which of the two is targeted.
+A marginal risk difference, risk ratio or odds ratio can be estimated by
+passing a custom analysis function to <code>analyse()</code>, for example using the
+<code>beeca</code> or <code>RobinCar</code> packages. By default the odds ratio compares each arm with
 the first arm factor level. Named contrasts can be specified through
 <code>set_vars(group_contrasts = ...)</code>. For fitted arm log odds <span class="math inline">\(\hat\alpha\)</span> at common covariate values, estimated
 covariance <span class="math inline">\(C\)</span>, and contrast weights <span class="math inline">\(w\)</span>, the estimate is <span class="math inline">\(w^\top\hat\alpha\)</span>
 with standard error <span class="math inline">\(\sqrt{w^\top C w}\)</span>. The fitted logistic model supplies this
-large-sample standard error for each completed dataset.</p>
+large-sample standard error for each completed dataset. The imputation model
+uses a probit link whereas the analysis model uses a logit link, as in
+<span class="citation">Cro et al. (<a href="#ref-Cro2025">2025</a>)</span>, so the two models are not exactly congenial. This is an assumption
+of the approach.</p>
 <p>Maximum likelihood requires responses and nonresponses in every arm.
 With separation, <code>method = &quot;firth&quot;</code> uses mean bias reduction in <code>brglm2</code>.
 When no adjustment covariates are specified, an arm with <span class="math inline">\(s\)</span> responses and <span class="math inline">\(f\)</span> nonresponses
@@ -455,9 +483,7 @@ group, let <span class="math inline">\(L\)</span> be the Cholesky factor of the 
 <span class="math inline">\(e_j\)</span> are independent standard normals before conditioning. Given earlier
 innovations, the conditional mean is <span class="math inline">\(c_j=\mu_j+\sum_{k&lt;j}L_{jk}e_k\)</span>.
 For observed sign <span class="math inline">\(s_j=2Y_j-1\)</span>, the conditional sign probability is</p>
-<p><span class="math display">\[
-p_j=\Phi(s_j c_j/L_{jj}).
-\]</span></p>
+<p><span class="math display">\[p_j=\Phi(s_j c_j/L_{jj}).\]</span></p>
 <p>Applying the normal rectangle transformation of <span class="citation">Genz (<a href="#ref-Genz1992">1992</a>)</span> with zero as the
 threshold at each fitted visit expresses the joint sign probability as the
 integral of <span class="math inline">\(\prod_{j=1}^K p_j\)</span> over <span class="math inline">\(K-1\)</span> independent uniform coordinates.
@@ -472,8 +498,40 @@ probabilities on the log scale, and adds <span class="math inline">\(\sum_j\log 
 The last visit contributes its sign probability directly. For one visit this
 reduces to the ordinary probit likelihood with no auxiliary variables.</p>
 </div>
-<div id="conditioning-on-a-later-observed-sign" class="section level3" number="3.2">
-<h3><span class="header-section-number">3.2</span> Conditioning on a later observed sign</h3>
+<div id="implementation-in-the-stan-model" class="section level3" number="3.2">
+<h3><span class="header-section-number">3.2</span> Implementation in the Stan model</h3>
+<p>The Stan function <code>block_log_weight()</code> evaluates this recursion for one block
+of subjects that share the same fitted visits and covariance group. Within a
+block, design rows, signs and auxiliary variables are stored visit by visit,
+so each step of the recursion is a vector operation over subjects.</p>
+<ul>
+<li><strong>Correlation factor.</strong> If the block’s visits are the first <span class="math inline">\(K\)</span> visits, <span class="math inline">\(L\)</span>
+is the leading <span class="math inline">\(K \times K\)</span> block of the Cholesky factor of <span class="math inline">\(\Omega_a\)</span>.
+Otherwise, let <span class="math inline">\(A\)</span> be the rows of that factor for the block’s visits, so that
+<span class="math inline">\(AA^\top\)</span> is the correlation submatrix. With <code>min_eigen</code> of at least
+<span class="math inline">\(10^{-4}\)</span>, <span class="math inline">\(L\)</span> is the Cholesky factor of that submatrix. Otherwise the thin
+QR decomposition <span class="math inline">\(A^\top = \tilde Q \tilde R\)</span> gives
+<span class="math inline">\(AA^\top = \tilde R^\top \tilde R\)</span>, so <span class="math inline">\(L = \tilde R^\top\)</span>, which stays
+accurate for a nearly singular matrix.</li>
+<li><strong>Log scale.</strong> The model evaluates <span class="math inline">\(\log p_j\)</span> and <span class="math inline">\(\log u_j\)</span> and computes
+<span class="math inline">\(e_j\)</span> with the normal quantile function, switching to its log-scale
+version when <span class="math inline">\(u_j p_j\)</span> is too small for double precision. When <span class="math inline">\(u_j p_j &gt; 1/2\)</span>,
+it uses <span class="math inline">\(-\Phi^{-1}(q) = \Phi^{-1}(1-q)\)</span> and evaluates
+<span class="math inline">\(1 - u_j p_j = (1-u_j) + u_j(1-p_j)\)</span> on the log scale, so neither
+probability rounds to one.</li>
+<li><strong>Parallel sums.</strong> <code>partial_log_weight()</code> adds the log weights of a slice of
+blocks and is passed to <code>reduce_sum_static()</code>. A fixed slice size keeps the
+summation order, and hence the draws, reproducible for a given number of
+threads.</li>
+<li><strong>Eigenvalue truncation.</strong> With <span class="math inline">\(\varepsilon &gt; 0\)</span>, the model samples
+<span class="math inline">\(\Gamma_a\)</span> with an LKJ(1) prior, forms the Cholesky factor of
+<span class="math inline">\(\Omega_a = (1-\varepsilon)\Gamma_a + \varepsilon I\)</span> for the likelihood, and
+adds <span class="math inline">\((\eta - 1)\log\det\Omega_a = 2(\eta - 1)\sum_j \log L_{jj}\)</span> for the LKJ
+shape, where <span class="math inline">\(L\)</span> is the Cholesky factor of <span class="math inline">\(\Omega_a\)</span>.</li>
+</ul>
+</div>
+<div id="conditioning-on-a-later-observed-sign" class="section level3" number="3.3">
+<h3><span class="header-section-number">3.3</span> Conditioning on a later observed sign</h3>
 <p>The likelihood recursion weights each latent history by the probability of
 the signs that follow it. At imputation, <span class="citation">Cro et al. (<a href="#ref-Cro2025">2025</a>)</span> (Section 3.3, Step 5)
 draw latent values in a single forward pass. Each draw conditions on earlier
@@ -485,21 +543,42 @@ its latent value uncertain.</p>
 a response, and their latent variables have zero means, unit variances and
 correlation <span class="math inline">\(\rho\)</span>. The density of <span class="math inline">\(Z_1=z\)</span> given the later response is
 proportional to</p>
-<p><span class="math display">\[
-\phi(z)\,\Phi\!\left(\frac{\rho z}{\sqrt{1-\rho^2}}\right),
-\]</span></p>
+<p><span class="math display">\[\phi(z)\,\Phi\!\left(\frac{\rho z}{\sqrt{1-\rho^2}}\right),\]</span></p>
 <p>where <span class="math inline">\(\phi\)</span> is the standard normal density. With positive correlation,
 the later response raises the probability of a response at visit 1 above
 one half. Drawing visit 1 from its marginal distribution and then truncating
 visit 2 would leave that probability at one half. To condition on all signs
-simultaneously, <code>rbmi</code> uses <code>TruncatedNormal::rtmvnorm()</code> with lower bound
-zero for responses, upper bound zero for nonresponses, and unrestricted
-bounds for missing outcomes.</p>
+simultaneously, <code>rbmi</code> draws the whole latent vector <span class="math inline">\(Z\)</span> from its normal
+distribution truncated to lower bound zero for responses and upper bound zero
+for nonresponses, with unrestricted bounds for missing outcomes. Write <span class="math inline">\(\mu\)</span>
+and <span class="math inline">\(\Sigma\)</span> for the mean and covariance matrix of <span class="math inline">\(Z\)</span> under the subject’s
+imputation strategy. The draw uses two steps.</p>
+<ol style="list-style-type: decimal">
+<li>Let <span class="math inline">\(O\)</span> index the observed visits. Draw <span class="math inline">\(Z_O\)</span> from its normal distribution
+truncated to the observed signs. <code>rbmi</code> proposes up to 64 draws of
+<span class="math inline">\(Z_O\)</span> from <span class="math inline">\(N(\mu_O, \Sigma_{OO})\)</span> and keeps the first one with the
+observed signs. If none has them, which happens when the observed pattern
+is unlikely a priori, it uses <code>TruncatedNormal::rtmvnorm()</code>, which samples
+exactly by minimax tilting <span class="citation">(<a href="#ref-Botev2017">Botev 2017</a>)</span>.</li>
+<li>Let <span class="math inline">\(M\)</span> index the missing visits. Draw <span class="math inline">\(Z_M\)</span> from the normal distribution
+conditional on <span class="math inline">\(Z_O\)</span>, with mean
+<span class="math inline">\(\mu_M + \Sigma_{MO}\Sigma_{OO}^{-1}(Z_O - \mu_O)\)</span> and covariance
+<span class="math inline">\(\Sigma_{MM} - \Sigma_{MO}\Sigma_{OO}^{-1}\Sigma_{OM}\)</span>.</li>
+</ol>
+<p>Both steps give exact draws. An accepted proposal is a draw from
+<span class="math inline">\(N(\mu_O, \Sigma_{OO})\)</span> conditional on the observed signs, which is the
+target distribution of step 1. Only the bounds of the observed visits truncate
+<span class="math inline">\(Z\)</span>, so the truncated distribution of <span class="math inline">\(Z\)</span> factors into that of <span class="math inline">\(Z_O\)</span> and the
+normal conditional distribution of <span class="math inline">\(Z_M\)</span> given <span class="math inline">\(Z_O\)</span>, without truncation. Imputed
+outcomes are the signs of <span class="math inline">\(Z_M\)</span>.</p>
 </div>
 </div>
 <div id="references" class="section level2 unnumbered">
 <h2>References</h2>
 <div id="refs" class="references csl-bib-body hanging-indent">
+<div id="ref-Botev2017" class="csl-entry">
+Botev, Zdravko I. 2017. <span>“The Normal Law under Linear Restrictions: Simulation and Estimation via Minimax Tilting.”</span> <em>Journal of the Royal Statistical Society: Series B (Statistical Methodology)</em> 79 (1): 125–48. <a href="https://doi.org/10.1111/rssb.12162">https://doi.org/10.1111/rssb.12162</a>.
+</div>
 <div id="ref-Cerullo2022" class="csl-entry">
 Cerullo, Enzo, Hayley E. Jones, Olivia Carter, Terry J. Quinn, Nicola J. Cooper, and Alex J. Sutton. 2022. <span>“Meta-Analysis of Dichotomous and Ordinal Tests with an Imperfect Gold Standard.”</span> <em>Research Synthesis Methods</em> 13 (5): 595–611. <a href="https://doi.org/10.1002/jrsm.1567">https://doi.org/10.1002/jrsm.1567</a>.
 </div>
@@ -513,7 +592,7 @@ Genz, Alan. 1992. <span>“Numerical Computation of Multivariate Normal Probabil
 Goodrich, Ben. 2016. <em>A Better Parameterization of the Multivariate Probit Model</em>. Stan example models, GitHub. <a href="https://github.com/stan-dev/example-models/commit/d6f0282d64382b627dfddca6b7f9a551bda3f537">https://github.com/stan-dev/example-models/commit/d6f0282d64382b627dfddca6b7f9a551bda3f537</a>.
 </div>
 <div id="ref-Rehal2026" class="csl-entry">
-Rehal, Sunita, Nicky Best, Sarah Watts, and Thomas Drury. 2026. <span>“Using Off-Treatment Sequential Multiple Imputation for Binary Outcomes to Address Intercurrent Events Handled by a Treatment Policy Strategy.”</span> <em>Pharmaceutical Statistics</em> 25 (2). <a href="https://doi.org/10.1002/pst.70070">https://doi.org/10.1002/pst.70070</a>.
+Rehal, Sunita, Nicky Best, Sarah Watts, and Thomas Drury. 2026. <span>“Using off-Treatment Sequential Multiple Imputation for Binary Outcomes to Address Intercurrent Events Handled by a Treatment Policy Strategy.”</span> <em>Pharmaceutical Statistics</em> 25 (2). <a href="https://doi.org/10.1002/pst.70070">https://doi.org/10.1002/pst.70070</a>.
 </div>
 </div>
 </div>

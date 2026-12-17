@@ -13,6 +13,35 @@ binary_trial <- function() {
     dat
 }
 
+#' Exact probabilities of the missing response patterns given the observed ones
+#'
+#' @param y Binary responses with NA at missing visits.
+#' @param mu Latent normal mean vector.
+#' @param sigma Latent covariance matrix.
+#' @return Named vector of conditional probabilities of each 0/1 pattern of the
+#'   missing visits, named by the pattern (e.g. `"01"`), from orthant
+#'   probabilities computed with `mvtnorm::pmvnorm()`.
+#' @noRd
+binary_pattern_probabilities <- function(y, mu, sigma) {
+    missing <- which(is.na(y))
+    patterns <- as.matrix(expand.grid(rep(list(0:1), length(missing))))
+    joint <- apply(patterns, 1, function(pattern) {
+        v <- y
+        v[missing] <- pattern
+        mvtnorm::pmvnorm(
+            lower = ifelse(v == 1, 0, -Inf),
+            upper = ifelse(v == 1, Inf, 0),
+            mean = mu,
+            sigma = sigma,
+            algorithm = mvtnorm::Miwa()
+        )[[1]]
+    })
+    stats::setNames(
+        joint / sum(joint),
+        apply(patterns, 1, paste, collapse = "")
+    )
+}
+
 #' Construct deterministic posterior samples for imputation tests
 #'
 #' @param dat Scheduled trial data.

@@ -141,6 +141,7 @@ test_that("default visit order follows observed factor levels regardless of row 
 })
 
 test_that("binary fits use the analysis covariates for visit-specific contrasts", {
+    skip_if_not_installed("lpSolve")
     set.seed(611)
     dat <- data.frame(
         visit = factor("endpoint"),
@@ -192,6 +193,7 @@ test_that("binary fits use the analysis covariates for visit-specific contrasts"
 })
 
 test_that("binary contrasts use a fitted profile for inline factors", {
+    skip_if_not_installed("lpSolve")
     dat <- expand.grid(group = factor(c("a", "b")), x = 1:2, outcome = 0:1)
     dat$visit <- factor("v")
     dat <- rbind(transform(dat[1, ], x = NA_integer_), dat)

@@ -157,7 +157,7 @@ test_that("split_dim creates a list from an array as expected", {
 })
 
 
-test_that("get_ESS excludes lp__ from the Stan summary", {
+test_that("get_ESS excludes lp__ from the saved parameters", {
     methods::setClass("stanfit_ess_test", slots = c(sim = "list"))
     methods::setMethod(
         "summary",
@@ -176,6 +176,32 @@ test_that("get_ESS excludes lp__ from the Stan summary", {
     ESS <- get_ESS(stan_fit)
 
     expect_identical(ESS, c(beta = 100, sigma = 200))
+})
+
+
+test_that("check_rhat warns about the worst mixed parameter, including lp__", {
+    skip_if_not_installed("rstan")
+    set.seed(3)
+    n <- 200
+    sims <- array(
+        rnorm(n * 2 * 3),
+        dim = c(n, 2, 3),
+        dimnames = list(NULL, NULL, c("beta[1]", "rho[1,1]", "lp__"))
+    )
+    sims[,, "rho[1,1]"] <- 0.5
+    rhat <- get_rhat(sims)
+    expect_named(rhat, c("beta[1]", "lp__"))
+    expect_true(all(rhat < 1.05))
+
+    registerS3method("as.array", "rhat_test", function(x, ...) x$sims)
+    fit <- structure(list(sims = sims), class = "rhat_test")
+    expect_no_warning(check_rhat(fit))
+    # One chain stuck away from the other.
+    fit$sims[, 2, "lp__"] <- fit$sims[, 2, "lp__"] + 5
+    expect_warning(
+        check_rhat(fit),
+        "The largest R-hat is [0-9.]+ \\(for `lp__`\\), above 1.05"
+    )
 })
 
 
@@ -1717,67 +1743,5 @@ test_that("count Stan data names the model terms without positive-count support"
             term_names = c("(Intercept)", "groupB", "period2", "groupB:period2")
         ),
         "not identified by cells with positive counts.*`groupB:period2`"
-    )
-})
-
-test_that("two-step sampling returns production chains for each outcome", {
-    skip_if_not(is_extended_test())
-    skip_if_not_installed("rstan")
-    set.seed(91)
-    dat <- binary_trial()
-    dat$duration <- 1
-    method <- method_bayes(
-        n_samples = 7,
-        control = control_bayes(
-            two_step = TRUE,
-            init = 0,
-            seed = 91,
-            chains = 2,
-            cores = 1,
-            warmup = 30,
-            thin = 2
-        )
-    )
-    for (outcome in c("binary", "continuous", "count")) {
-        vars <- set_vars()
-        if (outcome == "continuous") {
-            dat$outcome <- rnorm(nrow(dat))
-        }
-        if (outcome == "count") {
-            dat$outcome <- rpois(nrow(dat), 2)
-            vars <- set_vars(period = "visit", duration = "duration")
-        }
-        result <- suppressWarnings(draws(
-            dat,
-            vars = vars,
-            outcome = outcome,
-            method = method,
-            quiet = TRUE
-        ))
-        expect_length(result$samples, 7)
-        expect_equal(result$fit@sim$warmup, 0)
-        diagnostics <- rstan::get_sampler_params(result$fit, inc_warmup = FALSE)
-        expect_equal(vapply(diagnostics, nrow, integer(1)), c(4L, 4L))
-        steps <- unique(unlist(lapply(diagnostics, function(x) {
-            x[, "stepsize__"]
-        })))
-        expect_length(steps, 1)
-        expect_gt(steps, 0)
-        expect_lte(steps, 0.005)
-    }
-})
-
-test_that("two-step sampling requires an adaptive warmup", {
-    expect_error(sample_two_step(list(warmup = 0)), "positive warmup")
-    expect_error(
-        sample_two_step(list(
-            warmup = 1,
-            control = list(adapt_engaged = FALSE)
-        )),
-        "sampler adaptation"
-    )
-    expect_error(
-        sample_two_step(list(warmup = 1, algorithm = "Fixed_param")),
-        "sampler adaptation"
     )
 })

@@ -10,7 +10,8 @@ check_hmc_diagn(stan_fit)
 \item{stan_fit}{A \code{stanfit} object.}
 }
 \value{
-A warning message in case of detected problems.
+\code{NULL}, invisibly. Called for its side effect of raising a warning when
+a problem is detected; it does not stop the fit.
 }
 \description{
 Check that:

@@ -416,6 +416,16 @@ benchmarked without changing the statistical target:
   `grainsize = 1`, then tune batch size and grainsize if useful. At this example's
   size, scheduling and automatic-differentiation overhead may outweigh threading
   gains; larger datasets offer more opportunity.
+- **Alternatives not adopted.** Albert and Chib (1993) data augmentation and
+  parameter-expanded data augmentation for the correlation matrix (Talhouk,
+  Doucet and Murphy 2012) are Gibbs-sampler schemes. Under HMC they replace the
+  $\sum_i (K_i - 1)$ auxiliary variables by $\sum_i K_i$ truncated latent
+  responses, so they do not reduce the posterior dimension and add truncation
+  boundaries. Integrating the last two visits exactly with a bivariate normal
+  CDF removes one auxiliary variable per subject, but autodiff through the
+  Genz algorithm was inaccurate at equal thresholds with $|r| \ge 0.925$, and
+  the eigenvalue truncation (`method_bayes(min_eigen = )`) removed the divergences
+  that motivated it.
 
 ### Shared and difference coordinates near a correlation boundary
 

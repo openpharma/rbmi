@@ -38,6 +38,13 @@
 #'   toward zero correlations. Applies to binary outcomes and to continuous
 #'   outcomes with `covariance = "us"` and `prior_cov = "lkj"`. With separate
 #'   matrices by arm, each matrix uses the same shape parameter.
+#' @param min_eigen For binary outcomes, a lower bound in `[0, 1)` on the
+#'   smallest eigenvalue of each latent correlation matrix. The model samples a
+#'   correlation matrix `Gamma` and uses
+#'   `(1 - min_eigen) * Gamma + min_eigen * I`, so the LKJ prior is truncated
+#'   to matrices whose smallest eigenvalue is at least `min_eigen`. The default
+#'   `NULL` uses 0, which does not reduce the support of the correlation
+#'   matrix prior distribution.
 #'
 #' @param control a list which specifies further lower level details of the computations.
 #' Currently only used by `method_bayes()`, please see [control_bayes()] for details and
@@ -160,7 +167,8 @@ method_bayes <- function(
     burn_in = NULL,
     burn_between = NULL,
     prior_beta_sd = NULL,
-    lkj_eta = NULL
+    lkj_eta = NULL,
+    min_eigen = NULL
 ) {
     assertthat::assert_that(
         is.null(burn_in) && is.null(burn_between),
@@ -206,6 +214,17 @@ method_bayes <- function(
             msg = "`lkj_eta` must be a positive finite number."
         )
         x$lkj_eta <- lkj_eta
+    }
+    if (!is.null(min_eigen)) {
+        assert_that(
+            is.numeric(min_eigen) &&
+                length(min_eigen) == 1L &&
+                is.finite(min_eigen) &&
+                min_eigen >= 0 &&
+                min_eigen < 1,
+            msg = "`min_eigen` must be a number in [0, 1)."
+        )
+        x$min_eigen <- min_eigen
     }
     return(as_class(x, c("method", "bayes")))
 }

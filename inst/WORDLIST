@@ -48,6 +48,7 @@ NSDCR
 NegMult
 NegativeBinomial
 Nonresponse
+OO
 ORCID
 Poisson
 Psychopharmacol
@@ -74,11 +75,8 @@ blockwise
 bmatrix
 cdot
 com
-<<<<<<< HEAD
-det
-=======
 cutoff
->>>>>>> origin/main
+det
 doi
 dotsc
 estimand
@@ -126,3 +124,4 @@ u
 un
 unimputed
 unrounded
+varepsilon

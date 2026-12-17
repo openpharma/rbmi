@@ -22,6 +22,10 @@ prepare_stan_data_binary(ddat, subjid, visit, outcome, group, method)
 \value{
 Stan data list with signed responses and design rows grouped by covariance
 group and observed visit pattern, block offsets, dimensions and prior settings.
+Within a block, rows and auxiliary variables are stored visit by visit. The
+design enters as \code{Q} and \code{R_inv} from \code{\link[=binary_design_transform]{binary_design_transform()}}, and the
+matrix mapping coefficients to \code{theta} is kept in attribute \code{"beta_to_theta"}.
+\code{grainsize} puts all blocks into one partial sum.
 }
 \description{
 Pack observed binary responses into Stan likelihood blocks

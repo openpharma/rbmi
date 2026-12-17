@@ -6,6 +6,13 @@
 #' these comparisons, as in [ancova()]. Both methods adjust for `vars$covariates`
 #' within each visit, excluding rows with missing model variables. As in ANCOVA,
 #' visit terms and treatment-group interactions are unsupported.
+#' With adjustment covariates, the log odds ratio is conditional on them.
+#' Odds ratios are non-collapsible, so even in a randomised trial the
+#' conditional odds ratio generally differs from the marginal odds ratio,
+#' which compares response probabilities averaged over the population.
+#' Without covariates the estimate is the marginal odds ratio. In order to obtain a marginal
+#' risk difference, risk ratio or odds ratio, pass your own analysis function
+#' to [analyse()], for example using the `beeca` or `RobinCar` packages.
 #' Maximum likelihood requires both outcomes in every arm. Mean bias
 #' reduction (Firth logistic regression) uses the `brglm2` package and
 #' can estimate the contrast under separation.
@@ -24,6 +31,26 @@
 #'   and `df = Inf` for large-sample complete-data inference. When used
 #'   with [analyse()], [pool()] also reports the odds ratio and its interval
 #'   by exponentiating the pooled log odds ratio and confidence limits.
+#' @examplesIf requireNamespace("lpSolve", quietly = TRUE)
+#' set.seed(195)
+#' sigma <- 0.5^abs(outer(0:3, 0:3, "-"))
+#' pars_c <- set_simul_pars(
+#'     mu = qnorm(c(0.3, 0.4, 0.45, 0.5)),
+#'     sigma = sigma,
+#'     n = 100
+#' )
+#' pars_t <- pars_c
+#' pars_t$mu <- qnorm(c(0.3, 0.5, 0.6, 0.7))
+#' data <- simulate_binary_data(pars_c, pars_t, post_ice1_traj = "MAR")
+#' # Outcomes without intercurrent events are complete, as after imputation.
+#' vars <- set_vars(
+#'     subjid = "id",
+#'     visit = "visit",
+#'     group = "group",
+#'     outcome = "outcome_noICE",
+#'     covariates = "outcome_bl"
+#' )
+#' binary_logistic(data, vars, visits = "3")
 #' @export
 binary_logistic <- function(
     data,

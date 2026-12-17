@@ -2,8 +2,6 @@ test_that("control_bayes", {
     set.seed(123)
 
     result <- control_bayes()
-    expect_error(control_bayes(two_step = NA), "two_step")
-    expect_error(control_bayes(two_step = 1), "two_step")
     expect_equal(
         control_bayes(),
         list(
@@ -11,8 +9,7 @@ test_that("control_bayes", {
             thin = 50,
             chains = 1,
             init = "auto",
-            seed = 1756553742,
-            two_step = FALSE
+            seed = 1756553742
         )
     )
     set.seed(123)
@@ -25,7 +22,6 @@ test_that("control_bayes", {
             chains = 1,
             init = "auto",
             seed = 1756553742,
-            two_step = FALSE,
             verbose = TRUE
         )
     )

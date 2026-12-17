@@ -4,15 +4,20 @@
 \alias{complete_control_bayes_binary}
 \title{Validate and complete binary probit sampler controls}
 \usage{
-complete_control_bayes_binary(method, quiet)
+complete_control_bayes_binary(method, quiet, stan_data)
 }
 \arguments{
 \item{method}{Bayesian method specification from \code{\link[=method_bayes]{method_bayes()}}.}
 
 \item{quiet}{Logical indicating whether to suppress sampler progress.}
+
+\item{stan_data}{Stan data from \code{\link[=prepare_stan_data_binary]{prepare_stan_data_binary()}}, used to map
+initial \code{beta} values to the sampled \code{theta}.}
 }
 \value{
-Completed Stan sampling controls, including the iteration budget and initialization.
+Completed Stan sampling controls, including the iteration budget and
+initialization. Random initialization defaults to \code{init_r = 0.5} and
+adaptation to \code{adapt_delta = 0.95}.
 }
 \description{
 Validate and complete binary probit sampler controls
