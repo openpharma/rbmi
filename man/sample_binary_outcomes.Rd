@@ -11,16 +11,15 @@ sample_binary_outcomes(y, pars, max_tries = 64L)
 
 \item{pars}{List with latent normal mean vector \code{mu} and covariance matrix \code{sigma}.}
 
-\item{max_tries}{Number of rejection proposals before the fallback.}
+\item{max_tries}{Number of rejection proposals, see \code{\link[=sample_truncated_mvnorm]{sample_truncated_mvnorm()}}.}
 }
 \value{
 Integer vector of sampled outcomes for the missing visits, in input order.
 }
 \description{
-The latent values of the observed visits are drawn from their truncated
-normal distribution, first by rejection sampling from up to \code{max_tries}
-normal proposals and otherwise with \code{\link[TruncatedNormal:rtmvnorm]{TruncatedNormal::rtmvnorm()}}. Both
-routes give exact draws. The missing visits are then drawn from their
-Gaussian distribution conditional on the observed latent values.
+Draws the latent vector from its normal distribution truncated to the
+observed signs (lower bound 0 for responses, upper bound 0 for
+nonresponses, unbounded for missing visits) and returns the signs of the
+missing visits.
 }
 \keyword{internal}

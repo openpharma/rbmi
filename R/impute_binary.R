@@ -195,68 +195,114 @@ impute_binary_subject <- function(
 
 #' Sample missing responses conditional on observed latent signs
 #'
-#' The latent values of the observed visits are drawn from their truncated
-#' normal distribution, first by rejection sampling from up to `max_tries`
-#' normal proposals and otherwise with [TruncatedNormal::rtmvnorm()]. Both
-#' routes give exact draws. The missing visits are then drawn from their
-#' Gaussian distribution conditional on the observed latent values.
+#' Draws the latent vector from its normal distribution truncated to the
+#' observed signs (lower bound 0 for responses, upper bound 0 for
+#' nonresponses, unbounded for missing visits) and returns the signs of the
+#' missing visits.
 #'
 #' @param y Scheduled binary responses with NA at missing visits.
 #' @param pars List with latent normal mean vector `mu` and covariance matrix `sigma`.
-#' @param max_tries Number of rejection proposals before the fallback.
+#' @param max_tries Number of rejection proposals, see [sample_truncated_mvnorm()].
 #' @return Integer vector of sampled outcomes for the missing visits, in input order.
 #' @keywords internal
 sample_binary_outcomes <- function(y, pars, max_tries = 64L) {
-    observed <- which(!is.na(y))
-    missing <- which(is.na(y))
-    if (!length(missing)) {
+    if (!anyNA(y)) {
         return(integer())
     }
-    sigma <- (pars$sigma + t(pars$sigma)) / 2
-    mu <- pars$mu
-    if (!length(observed)) {
-        latent <- mu + drop(crossprod(chol(sigma), stats::rnorm(length(y))))
-        return(as.integer(latent > 0))
-    }
-    positive <- y[observed] == 1
-    mu_o <- mu[observed]
-    sigma_oo <- sigma[observed, observed, drop = FALSE]
-    R_oo <- chol(sigma_oo)
-    candidates <- matrix(
-        stats::rnorm(max_tries * length(observed)),
-        max_tries,
-        length(observed)
-    ) %*%
-        R_oo +
-        rep(mu_o, each = max_tries)
-    accepted <- which(
-        rowSums((candidates > 0) == rep(positive, each = max_tries)) ==
-            length(observed)
+    lower <- ifelse(!is.na(y) & y == 1, 0, -Inf)
+    upper <- ifelse(!is.na(y) & y == 0, 0, Inf)
+    latent <- sample_truncated_mvnorm(
+        pars$mu,
+        pars$sigma,
+        lower,
+        upper,
+        max_tries
     )
-    latent_o <- if (length(accepted)) {
-        candidates[accepted[1L], ]
-    } else {
-        sample_truncated_latent(positive, mu_o, sigma_oo)
-    }
-    S_om <- sigma[observed, missing, drop = FALSE]
-    W <- backsolve(R_oo, forwardsolve(t(R_oo), S_om))
-    mu_c <- mu[missing] + drop(crossprod(W, latent_o - mu_o))
-    S_c <- sigma[missing, missing, drop = FALSE] - crossprod(S_om, W)
-    S_c <- (S_c + t(S_c)) / 2
-    latent_m <- mu_c + drop(crossprod(chol(S_c), stats::rnorm(length(missing))))
-    as.integer(latent_m > 0)
+    as.integer(latent[is.na(y)] > 0)
 }
 
-#' Draw observed latent values from their truncated normal distribution
+#' Draw one vector from a truncated multivariate normal distribution
 #'
-#' @param positive Logical vector, `TRUE` where the observed response is 1.
-#' @param mu Latent mean vector of the observed visits.
-#' @param sigma Latent covariance matrix of the observed visits.
-#' @return Numeric vector of latent values with the signs given by `positive`.
+#' A faster drop-in for `TruncatedNormal::rtmvnorm(1, mu, sigma, lb, ub)` when
+#' some coordinates are unbounded. The bounded coordinates are drawn from their
+#' truncated marginal distribution, first by rejection from up to `max_tries`
+#' normal proposals and otherwise with [TruncatedNormal::rtmvnorm()]. The
+#' unbounded coordinates are then drawn from their normal distribution
+#' conditional on the bounded ones. Both routes give exact draws.
+#'
+#' @param mu Mean vector.
+#' @param sigma Covariance matrix.
+#' @param lower,upper Lower and upper bounds; `-Inf` and `Inf` for none.
+#' @param max_tries Number of rejection proposals before the fallback.
+#' @return Numeric vector of length `length(mu)` within the bounds.
 #' @keywords internal
-sample_truncated_latent <- function(positive, mu, sigma) {
-    lower <- ifelse(positive, 0, -Inf)
-    upper <- ifelse(positive, Inf, 0)
+sample_truncated_mvnorm <- function(mu, sigma, lower, upper, max_tries = 64L) {
+    sigma <- (sigma + t(sigma)) / 2
+    bounded <- which(is.finite(lower) | is.finite(upper))
+    free <- setdiff(seq_along(mu), bounded)
+    if (!length(bounded)) {
+        return(mu + drop(crossprod(chol(sigma), stats::rnorm(length(mu)))))
+    }
+    latent <- numeric(length(mu))
+    sigma_bb <- sigma[bounded, bounded, drop = FALSE]
+    R_bb <- chol(sigma_bb)
+    latent_b <- sample_truncated_rejection(
+        mu[bounded],
+        R_bb,
+        lower[bounded],
+        upper[bounded],
+        max_tries
+    )
+    if (is.null(latent_b)) {
+        latent_b <- sample_truncated_rtmvnorm(
+            mu[bounded],
+            sigma_bb,
+            lower[bounded],
+            upper[bounded]
+        )
+    }
+    latent[bounded] <- latent_b
+    if (length(free)) {
+        # Gaussian conditional of the free coordinates given the bounded ones.
+        S_bf <- sigma[bounded, free, drop = FALSE]
+        W <- backsolve(R_bb, forwardsolve(t(R_bb), S_bf))
+        mu_c <- mu[free] + drop(crossprod(W, latent[bounded] - mu[bounded]))
+        S_c <- sigma[free, free, drop = FALSE] - crossprod(S_bf, W)
+        S_c <- (S_c + t(S_c)) / 2
+        latent[free] <- mu_c +
+            drop(crossprod(chol(S_c), stats::rnorm(length(free))))
+    }
+    latent
+}
+
+#' Draw a truncated normal vector by rejection
+#'
+#' @param mu Mean vector.
+#' @param R Upper Cholesky factor of the covariance matrix.
+#' @param lower,upper Lower and upper bounds.
+#' @param max_tries Number of normal proposals.
+#' @return The first proposal within the bounds, or `NULL` if none is.
+#' @keywords internal
+sample_truncated_rejection <- function(mu, R, lower, upper, max_tries) {
+    k <- length(mu)
+    candidates <- matrix(stats::rnorm(max_tries * k), max_tries, k) %*%
+        R +
+        rep(mu, each = max_tries)
+    inside <- candidates >= rep(lower, each = max_tries) &
+        candidates <= rep(upper, each = max_tries)
+    accepted <- which(rowSums(inside) == k)
+    if (length(accepted)) candidates[accepted[1L], ] else NULL
+}
+
+#' Draw a truncated normal vector with `TruncatedNormal`
+#'
+#' @param mu Mean vector.
+#' @param sigma Covariance matrix.
+#' @param lower,upper Lower and upper bounds.
+#' @return Numeric vector within the bounds. Warnings from
+#'   [TruncatedNormal::rtmvnorm()] are raised as errors.
+#' @keywords internal
+sample_truncated_rtmvnorm <- function(mu, sigma, lower, upper) {
     latent <- withCallingHandlers(
         as.numeric(TruncatedNormal::rtmvnorm(
             1L,
