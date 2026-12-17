@@ -39,26 +39,6 @@ test_that("binary imputation preserves observations and uses the regular extract
     )
 })
 
-binary_pattern_probabilities <- function(y, mu, sigma) {
-    missing <- which(is.na(y))
-    patterns <- as.matrix(expand.grid(rep(list(0:1), length(missing))))
-    joint <- apply(patterns, 1, function(pattern) {
-        v <- y
-        v[missing] <- pattern
-        mvtnorm::pmvnorm(
-            lower = ifelse(v == 1, 0, -Inf),
-            upper = ifelse(v == 1, Inf, 0),
-            mean = mu,
-            sigma = sigma,
-            algorithm = mvtnorm::Miwa()
-        )[[1]]
-    })
-    stats::setNames(
-        joint / sum(joint),
-        apply(patterns, 1, paste, collapse = "")
-    )
-}
-
 test_that("binary sampling matches the exact conditional response probabilities", {
     skip_if_not_installed("TruncatedNormal")
     skip_if_not_installed("mvtnorm")
