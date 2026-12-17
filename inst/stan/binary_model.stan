@@ -1,26 +1,42 @@
 functions {
   // GHK log weight of one block's observed signs at fixed auxiliary variables.
+  // All n subjects of a block share the same K fitted visits and covariance group.
   // Rows of Q, sign_y and v are visit-major: subject i at visit j is (j - 1) * n + i.
+  // See the appendix of vignette("stat_specs_binary") for the recursion.
+  //
+  // Q: design rows of the block in QR coordinates, n * K by P.
+  // theta: regression coefficients in QR coordinates.
+  // sign_y: observed signs 2 * y - 1, length n * K.
+  // v: standard normal auxiliary variables, length n * (K - 1); u = Phi(v).
+  // L: Cholesky factor of the latent correlation matrix of the K visits.
+  // n: number of subjects in the block.
+  // K: number of fitted visits in the block.
+  // Returns the sum over subjects of log P(observed signs | theta, L, v).
   real block_log_weight(matrix Q, vector theta, vector sign_y, vector v,
                         matrix L, int n, int K) {
-    matrix[n, K] mu = to_matrix(Q * theta, n, K);
+    matrix[n, K] mu = to_matrix(Q * theta, n, K); // latent means, subject by visit
     matrix[n, K] s = to_matrix(sign_y, n, K);
-    matrix[n, K - 1] u;
-    matrix[n, K - 1] e;
+    matrix[n, K - 1] u; // auxiliary variables on the standard normal scale
+    matrix[n, K - 1] e; // innovations of the visits already processed
     real log_weight = 0;
     if (K > 1) u = to_matrix(v, n, K - 1);
     for (j in 1:K) {
+      // Standardised conditional mean of visit j given earlier innovations,
+      // signed so that the observed sign has probability Phi(a).
       vector[n] a = col(mu, j);
       if (j > 1) a += block(e, 1, 1, n, j - 1) * L[j, 1:(j - 1)]';
       a = col(s, j) .* a / L[j, j];
       if (j == K) {
+        // The last visit needs no innovation; std_normal_lcdf sums over subjects.
         log_weight += std_normal_lcdf(a);
       } else {
         for (i in 1:n) {
-          real log_mass = std_normal_lcdf(a[i]);
-          real log_u = std_normal_lcdf(u[i, j]);
-          real log_q = log_u + log_mass;
+          real log_mass = std_normal_lcdf(a[i]); // log p_j
+          real log_u = std_normal_lcdf(u[i, j]); // log u_j
+          real log_q = log_u + log_mass; // log(u_j * p_j)
           log_weight += log_mass;
+          // Innovation e_j = -s_j * Phi^{-1}(u_j * p_j), computed on the log
+          // scale so that tiny probabilities do not underflow.
           if (log_q <= log(0.5)) {
             e[i, j] = -s[i, j] * std_normal_log_qf(log_q);
           } else {
@@ -33,6 +49,19 @@ functions {
     }
     return log_weight;
   }
+  // Sum of block_log_weight over a slice of blocks, for reduce_sum_static.
+  //
+  // blocks: block indices of this slice (the sliced argument).
+  // first, last: positions of the slice within all blocks (unused).
+  // theta: regression coefficients in QR coordinates.
+  // L_full: Cholesky factors of the D by D latent correlation matrix per group.
+  // Q, sign_y, v: design rows, observed signs and auxiliary variables of all blocks.
+  // K, visit: number of fitted visits per block and their visit indices.
+  // n_subject: number of subjects per block.
+  // start, v_start: first row of Q and sign_y, and first element of v, per block.
+  // cov_group: covariance group per block.
+  // leading: 1 if the block's visits are 1, ..., K.
+  // Returns the sum of the blocks' log weights.
   real partial_log_weight(array[] int blocks, int first, int last,
                           vector theta, array[] matrix L_full, matrix Q,
                           vector sign_y, vector v, array[] int K,
@@ -50,6 +79,8 @@ functions {
       } else {
         block_v = segment(v, v_start[b], n * (k - 1));
         if (leading[b]) {
+          // The leading submatrix of a Cholesky factor is the factor of the
+          // leading correlation submatrix.
           L = L_full[cov_group[b]][1:k, 1:k];
         } else {
           // A is the selected rows of L_full. QR of A' gives A * A' = R' * R.

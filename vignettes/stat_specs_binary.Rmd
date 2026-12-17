@@ -265,6 +265,34 @@ probabilities on the log scale, and adds $\sum_j\log p_j$ to the target.
 The last visit contributes its sign probability directly. For one visit this
 reduces to the ordinary probit likelihood with no auxiliary variables.
 
+### Implementation in the Stan model
+
+The Stan function `block_log_weight()` evaluates this recursion for one block
+of subjects that share the same fitted visits and covariance group. Within a
+block, design rows, signs and auxiliary variables are stored visit by visit,
+so each step of the recursion is a vector operation over subjects.
+
+- **Correlation factor.** If the block's visits are the first $K$ visits, $L$
+  is the leading $K \times K$ block of the Cholesky factor of $\Omega_a$.
+  Otherwise, let $A$ be the rows of that factor for the block's visits, so that
+  $AA^\top$ is the correlation submatrix. The thin QR decomposition
+  $A^\top = \tilde Q \tilde R$ gives $AA^\top = \tilde R^\top \tilde R$, so
+  $L = \tilde R^\top$.
+- **Log scale.** The model evaluates $\log p_j$ and $\log u_j$ and computes
+  $e_j$ with the log-scale normal quantile function. When $u_j p_j > 1/2$,
+  it uses $-\Phi^{-1}(q) = \Phi^{-1}(1-q)$ and evaluates
+  $1 - u_j p_j = (1-u_j) + u_j(1-p_j)$ on the log scale, so neither
+  probability rounds to one.
+- **Parallel sums.** `partial_log_weight()` adds the log weights of a slice of
+  blocks and is passed to `reduce_sum_static()`. A fixed slice size keeps the
+  summation order, and hence the draws, reproducible for a given number of
+  threads.
+- **Eigenvalue truncation.** With $\varepsilon > 0$, the model samples
+  $\Gamma_a$ with an LKJ(1) prior, forms the Cholesky factor of
+  $\Omega_a = (1-\varepsilon)\Gamma_a + \varepsilon I$ for the likelihood, and
+  adds $(\eta - 1)\log\det\Omega_a = 2(\eta - 1)\sum_j \log L_{jj}$ for the LKJ
+  shape, where $L$ is the Cholesky factor of $\Omega_a$.
+
 ### Conditioning on a later observed sign
 
 The likelihood recursion weights each latent history by the probability of
