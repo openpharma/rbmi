@@ -264,7 +264,8 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 <li><a href="#appendix-evaluating-the-likelihood-and-sampling-missing-responses" id="toc-appendix-evaluating-the-likelihood-and-sampling-missing-responses"><span class="toc-section-number">3</span> Appendix: Evaluating the likelihood and sampling missing responses</a>
 <ul>
 <li><a href="#observed-data-likelihood" id="toc-observed-data-likelihood"><span class="toc-section-number">3.1</span> Observed-data likelihood</a></li>
-<li><a href="#conditioning-on-a-later-observed-sign" id="toc-conditioning-on-a-later-observed-sign"><span class="toc-section-number">3.2</span> Conditioning on a later observed sign</a></li>
+<li><a href="#implementation-in-the-stan-model" id="toc-implementation-in-the-stan-model"><span class="toc-section-number">3.2</span> Implementation in the Stan model</a></li>
+<li><a href="#conditioning-on-a-later-observed-sign" id="toc-conditioning-on-a-later-observed-sign"><span class="toc-section-number">3.3</span> Conditioning on a later observed sign</a></li>
 </ul></li>
 <li><a href="#references" id="toc-references">References</a></li>
 </ul>
@@ -339,14 +340,15 @@ uniform over correlation matrices. Values above 1 concentrate the prior
 toward the identity matrix. With <code>same_cov = TRUE</code>, the arms share one
 matrix. Separate matrices use the same <span class="math inline">\(\eta\)</span>. Both settings of <code>prior_cov</code>
 use LKJ for binary outcomes.</p>
-<p>A floor <span class="math inline">\(\varepsilon\)</span> in <span class="math inline">\([0, 1)\)</span>, set with <code>method_bayes(min_eigen = ...)</code>,
-restricts this prior to correlation matrices with smallest eigenvalue at
-least <span class="math inline">\(\varepsilon\)</span>. The model samples a correlation matrix <span class="math inline">\(\Gamma_a\)</span> and uses
+<p>A lower bound <span class="math inline">\(\varepsilon\)</span> in <span class="math inline">\([0, 1)\)</span> on the smallest eigenvalue, set with
+<code>method_bayes(min_eigen = ...)</code>, truncates this prior to correlation matrices
+with smallest eigenvalue at least <span class="math inline">\(\varepsilon\)</span>. The model samples a
+correlation matrix <span class="math inline">\(\Gamma_a\)</span> and uses
 <span class="math inline">\(\Omega_a = (1-\varepsilon)\Gamma_a + \varepsilon I\)</span> in the likelihood and in the
 reported correlations. The map is linear with a constant Jacobian, so a
-uniform <span class="math inline">\(\Gamma_a\)</span> gives a uniform <span class="math inline">\(\Omega_a\)</span> on the restricted set. The model
+uniform <span class="math inline">\(\Gamma_a\)</span> gives a uniform <span class="math inline">\(\Omega_a\)</span> on the truncated set. The model
 adds <span class="math inline">\((\eta-1)\log\det\Omega_a\)</span> for the LKJ shape. The default
-<span class="math inline">\(\varepsilon = 0\)</span> gives the unrestricted prior.</p>
+<span class="math inline">\(\varepsilon = 0\)</span> leaves the prior without truncation.</p>
 <p>An omitted <code>prior_beta_sd</code> uses a flat coefficient prior and requires a full-rank design
 with neither complete nor quasi-complete separation among fitted observations.
 A positive <code>prior_beta_sd</code> specifies the standard deviation of independent,
@@ -496,8 +498,37 @@ probabilities on the log scale, and adds <span class="math inline">\(\sum_j\log 
 The last visit contributes its sign probability directly. For one visit this
 reduces to the ordinary probit likelihood with no auxiliary variables.</p>
 </div>
-<div id="conditioning-on-a-later-observed-sign" class="section level3" number="3.2">
-<h3><span class="header-section-number">3.2</span> Conditioning on a later observed sign</h3>
+<div id="implementation-in-the-stan-model" class="section level3" number="3.2">
+<h3><span class="header-section-number">3.2</span> Implementation in the Stan model</h3>
+<p>The Stan function <code>block_log_weight()</code> evaluates this recursion for one block
+of subjects that share the same fitted visits and covariance group. Within a
+block, design rows, signs and auxiliary variables are stored visit by visit,
+so each step of the recursion is a vector operation over subjects.</p>
+<ul>
+<li><strong>Correlation factor.</strong> If the block’s visits are the first <span class="math inline">\(K\)</span> visits, <span class="math inline">\(L\)</span>
+is the leading <span class="math inline">\(K \times K\)</span> block of the Cholesky factor of <span class="math inline">\(\Omega_a\)</span>.
+Otherwise, let <span class="math inline">\(A\)</span> be the rows of that factor for the block’s visits, so that
+<span class="math inline">\(AA^\top\)</span> is the correlation submatrix. The thin QR decomposition
+<span class="math inline">\(A^\top = \tilde Q \tilde R\)</span> gives <span class="math inline">\(AA^\top = \tilde R^\top \tilde R\)</span>, so
+<span class="math inline">\(L = \tilde R^\top\)</span>.</li>
+<li><strong>Log scale.</strong> The model evaluates <span class="math inline">\(\log p_j\)</span> and <span class="math inline">\(\log u_j\)</span> and computes
+<span class="math inline">\(e_j\)</span> with the log-scale normal quantile function. When <span class="math inline">\(u_j p_j &gt; 1/2\)</span>,
+it uses <span class="math inline">\(-\Phi^{-1}(q) = \Phi^{-1}(1-q)\)</span> and evaluates
+<span class="math inline">\(1 - u_j p_j = (1-u_j) + u_j(1-p_j)\)</span> on the log scale, so neither
+probability rounds to one.</li>
+<li><strong>Parallel sums.</strong> <code>partial_log_weight()</code> adds the log weights of a slice of
+blocks and is passed to <code>reduce_sum_static()</code>. A fixed slice size keeps the
+summation order, and hence the draws, reproducible for a given number of
+threads.</li>
+<li><strong>Eigenvalue truncation.</strong> With <span class="math inline">\(\varepsilon &gt; 0\)</span>, the model samples
+<span class="math inline">\(\Gamma_a\)</span> with an LKJ(1) prior, forms the Cholesky factor of
+<span class="math inline">\(\Omega_a = (1-\varepsilon)\Gamma_a + \varepsilon I\)</span> for the likelihood, and
+adds <span class="math inline">\((\eta - 1)\log\det\Omega_a = 2(\eta - 1)\sum_j \log L_{jj}\)</span> for the LKJ
+shape, where <span class="math inline">\(L\)</span> is the Cholesky factor of <span class="math inline">\(\Omega_a\)</span>.</li>
+</ul>
+</div>
+<div id="conditioning-on-a-later-observed-sign" class="section level3" number="3.3">
+<h3><span class="header-section-number">3.3</span> Conditioning on a later observed sign</h3>
 <p>The likelihood recursion weights each latent history by the probability of
 the signs that follow it. At imputation, <span class="citation">Cro et al. (<a href="#ref-Cro2025">2025</a>)</span> (Section 3.3, Step 5)
 draw latent values in a single forward pass. Each draw conditions on earlier
@@ -514,14 +545,37 @@ proportional to</p>
 the later response raises the probability of a response at visit 1 above
 one half. Drawing visit 1 from its marginal distribution and then truncating
 visit 2 would leave that probability at one half. To condition on all signs
-simultaneously, <code>rbmi</code> uses <code>TruncatedNormal::rtmvnorm()</code> with lower bound
-zero for responses, upper bound zero for nonresponses, and unrestricted
-bounds for missing outcomes.</p>
+simultaneously, <code>rbmi</code> draws the whole latent vector <span class="math inline">\(Z\)</span> from its normal
+distribution truncated to lower bound zero for responses and upper bound zero
+for nonresponses, with unrestricted bounds for missing outcomes. Write <span class="math inline">\(\mu\)</span>
+and <span class="math inline">\(\Sigma\)</span> for the mean and covariance matrix of <span class="math inline">\(Z\)</span> under the subject’s
+imputation strategy. The draw uses two steps.</p>
+<ol style="list-style-type: decimal">
+<li>Let <span class="math inline">\(O\)</span> index the observed visits. Draw <span class="math inline">\(Z_O\)</span> from its normal distribution
+truncated to the observed signs. <code>rbmi</code> proposes up to 64 draws of
+<span class="math inline">\(Z_O\)</span> from <span class="math inline">\(N(\mu_O, \Sigma_{OO})\)</span> and keeps the first one with the
+observed signs. If none has them, which happens when the observed pattern
+is unlikely a priori, it uses <code>TruncatedNormal::rtmvnorm()</code>, which samples
+exactly by minimax tilting <span class="citation">(<a href="#ref-Botev2017">Botev 2017</a>)</span>.</li>
+<li>Let <span class="math inline">\(M\)</span> index the missing visits. Draw <span class="math inline">\(Z_M\)</span> from the normal distribution
+conditional on <span class="math inline">\(Z_O\)</span>, with mean
+<span class="math inline">\(\mu_M + \Sigma_{MO}\Sigma_{OO}^{-1}(Z_O - \mu_O)\)</span> and covariance
+<span class="math inline">\(\Sigma_{MM} - \Sigma_{MO}\Sigma_{OO}^{-1}\Sigma_{OM}\)</span>.</li>
+</ol>
+<p>Both steps give exact draws. An accepted proposal is a draw from
+<span class="math inline">\(N(\mu_O, \Sigma_{OO})\)</span> conditional on the observed signs, which is the
+target distribution of step 1. Only the bounds of the observed visits truncate
+<span class="math inline">\(Z\)</span>, so the truncated distribution of <span class="math inline">\(Z\)</span> factors into that of <span class="math inline">\(Z_O\)</span> and the
+normal conditional distribution of <span class="math inline">\(Z_M\)</span> given <span class="math inline">\(Z_O\)</span>, without truncation. Imputed
+outcomes are the signs of <span class="math inline">\(Z_M\)</span>.</p>
 </div>
 </div>
 <div id="references" class="section level2 unnumbered">
 <h2>References</h2>
 <div id="refs" class="references csl-bib-body hanging-indent">
+<div id="ref-Botev2017" class="csl-entry">
+Botev, Zdravko I. 2017. <span>“The Normal Law under Linear Restrictions: Simulation and Estimation via Minimax Tilting.”</span> <em>Journal of the Royal Statistical Society: Series B (Statistical Methodology)</em> 79 (1): 125–48. <a href="https://doi.org/10.1111/rssb.12162">https://doi.org/10.1111/rssb.12162</a>.
+</div>
 <div id="ref-Cerullo2022" class="csl-entry">
 Cerullo, Enzo, Hayley E. Jones, Olivia Carter, Terry J. Quinn, Nicola J. Cooper, and Alex J. Sutton. 2022. <span>“Meta-Analysis of Dichotomous and Ordinal Tests with an Imperfect Gold Standard.”</span> <em>Research Synthesis Methods</em> 13 (5): 595–611. <a href="https://doi.org/10.1002/jrsm.1567">https://doi.org/10.1002/jrsm.1567</a>.
 </div>
