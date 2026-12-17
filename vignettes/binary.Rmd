@@ -130,9 +130,9 @@ imputation, inspect trace plots, R-hat, bulk and tail effective sample sizes
   improve sampling when correlations are weakly informed. This changes the
   posterior. Compare plausible values and check sensitivity of the pooled
   treatment effect, especially when sizeable correlations are expected.
-- **`min_eigen` in `method_bayes()`** restricts the LKJ prior to correlation
+- **`min_eigen` in `method_bayes()`** truncates the LKJ prior to correlation
   matrices whose smallest eigenvalue is at least `min_eigen`. The default 0
-  leaves the prior unrestricted. A small floor such as `min_eigen = 1e-3`,
+  does not truncate the prior. A small value such as `min_eigen = 1e-3`,
   together with `adapt_delta = 0.95`, can remove divergences caused by weakly
   identified, nearly singular correlations. It multiplies every correlation
   by `1 - min_eigen`.

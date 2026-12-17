@@ -38,8 +38,8 @@
 #'   toward zero correlations. Applies to binary outcomes and to continuous
 #'   outcomes with `covariance = "us"` and `prior_cov = "lkj"`. With separate
 #'   matrices by arm, each matrix uses the same shape parameter.
-#' @param min_eigen For binary outcomes, a floor in `[0, 1)` on the smallest
-#'   eigenvalue of each latent correlation matrix. The model samples a
+#' @param min_eigen For binary outcomes, a lower bound in `[0, 1)` on the
+#'   smallest eigenvalue of each latent correlation matrix. The model samples a
 #'   correlation matrix `Gamma` and uses
 #'   `(1 - min_eigen) * Gamma + min_eigen * I`, so the LKJ prior is truncated
 #'   to matrices whose smallest eigenvalue is at least `min_eigen`. The default

@@ -82,7 +82,7 @@ data {
   array[B] int<lower=0, upper=1> leading; // block visits are 1, ..., K
   real<lower=0> beta_sd; // zero selects a flat coefficient prior
   real<lower=0> lkj_eta; // LKJ correlation prior parameter
-  real<lower=0, upper=1> min_eigen; // floor on the smallest eigenvalue
+  real<lower=0, upper=1> min_eigen; // lower bound on the smallest eigenvalue
   int<lower=1> grainsize; // blocks per reduce_sum_static partial sum
 }
 transformed data {
@@ -90,7 +90,7 @@ transformed data {
 }
 parameters {
   vector[P] theta; // regression coefficients in QR coordinates
-  array[G] cholesky_factor_corr[D] L_Gamma; // Cholesky factors before the floor
+  array[G] cholesky_factor_corr[D] L_Gamma; // Cholesky factors before the eigenvalue truncation
   vector[U] v; // auxiliary variables
 }
 transformed parameters {
@@ -103,7 +103,7 @@ model {
       L_full[g] = cholesky_decompose(add_diag(
         (1 - min_eigen) * multiply_lower_tri_self_transpose(L_Gamma[g]),
         min_eigen));
-      // A uniform Gamma is uniform on the floored set; reweight to LKJ(eta).
+      // A uniform Gamma is uniform on the truncated set; reweight to LKJ(eta).
       L_Gamma[g] ~ lkj_corr_cholesky(1);
       target += 2 * (lkj_eta - 1) * sum(log(diagonal(L_full[g])));
     } else {

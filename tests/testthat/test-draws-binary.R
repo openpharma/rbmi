@@ -289,7 +289,7 @@ test_that("binary Stan likelihood handles extreme tails and nearly singular corr
     )
 })
 
-test_that("the eigenvalue floor restricts the LKJ prior and the reported correlations", {
+test_that("the eigenvalue truncation restricts the LKJ prior and the reported correlations", {
     skip_if_not(is_core_test())
     skip_if_not_installed("rstan")
     model <- get_stan_model_binary()
@@ -425,7 +425,7 @@ test_that("Stan returns paired binary coefficients and correlations", {
     dat <- binary_trial()
     # binary_trial() repeats each response, which pushes the correlations to 1.
     dat$outcome[dat$visit == "late"] <- c(0L, 1L, 1L, 0L, 0L, 1L, 1L, 0L)
-    # Under LKJ(1) without a floor these weakly identified correlations can
+    # Under LKJ(1) without truncation these weakly identified correlations can
     # diverge, so only the regularised priors must sample without warnings.
     priors <- list(
         list(min_eigen = 1e-3),

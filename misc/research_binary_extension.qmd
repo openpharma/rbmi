@@ -424,7 +424,7 @@ benchmarked without changing the statistical target:
   boundaries. Integrating the last two visits exactly with a bivariate normal
   CDF removes one auxiliary variable per subject, but autodiff through the
   Genz algorithm was inaccurate at equal thresholds with $|r| \ge 0.925$, and
-  the eigenvalue floor (`method_bayes(min_eigen = )`) removed the divergences
+  the eigenvalue truncation (`method_bayes(min_eigen = )`) removed the divergences
   that motivated it.
 
 ### Shared and difference coordinates near a correlation boundary

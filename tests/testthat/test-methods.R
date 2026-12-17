@@ -63,7 +63,7 @@ test_that("method_bayes accepts a positive finite LKJ shape parameter", {
     }
 })
 
-test_that("method_bayes accepts an eigenvalue floor in [0, 1) for binary outcomes only", {
+test_that("method_bayes accepts an eigenvalue lower bound in [0, 1) for binary outcomes only", {
     expect_null(method_bayes()$min_eigen)
     expect_identical(method_bayes(min_eigen = 0)$min_eigen, 0)
     expect_identical(method_bayes(min_eigen = 1e-3)$min_eigen, 1e-3)

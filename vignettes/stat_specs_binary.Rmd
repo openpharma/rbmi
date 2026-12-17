@@ -95,14 +95,15 @@ toward the identity matrix. With `same_cov = TRUE`, the arms share one
 matrix. Separate matrices use the same $\eta$. Both settings of `prior_cov`
 use LKJ for binary outcomes.
 
-A floor $\varepsilon$ in $[0, 1)$, set with `method_bayes(min_eigen = ...)`,
-restricts this prior to correlation matrices with smallest eigenvalue at
-least $\varepsilon$. The model samples a correlation matrix $\Gamma_a$ and uses
+A lower bound $\varepsilon$ in $[0, 1)$ on the smallest eigenvalue, set with
+`method_bayes(min_eigen = ...)`, truncates this prior to correlation matrices
+with smallest eigenvalue at least $\varepsilon$. The model samples a
+correlation matrix $\Gamma_a$ and uses
 $\Omega_a = (1-\varepsilon)\Gamma_a + \varepsilon I$ in the likelihood and in the
 reported correlations. The map is linear with a constant Jacobian, so a
-uniform $\Gamma_a$ gives a uniform $\Omega_a$ on the restricted set. The model
+uniform $\Gamma_a$ gives a uniform $\Omega_a$ on the truncated set. The model
 adds $(\eta-1)\log\det\Omega_a$ for the LKJ shape. The default
-$\varepsilon = 0$ gives the unrestricted prior.
+$\varepsilon = 0$ leaves the prior without truncation.
 
 An omitted `prior_beta_sd` uses a flat coefficient prior and requires a full-rank design
 with neither complete nor quasi-complete separation among fitted observations.

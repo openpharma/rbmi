@@ -95,8 +95,8 @@ toward zero correlations. Applies to binary outcomes and to continuous
 outcomes with \code{covariance = "us"} and \code{prior_cov = "lkj"}. With separate
 matrices by arm, each matrix uses the same shape parameter.}
 
-\item{min_eigen}{For binary outcomes, a floor in \verb{[0, 1)} on the smallest
-eigenvalue of each latent correlation matrix. The model samples a
+\item{min_eigen}{For binary outcomes, a lower bound in \verb{[0, 1)} on the
+smallest eigenvalue of each latent correlation matrix. The model samples a
 correlation matrix \code{Gamma} and uses
 \code{(1 - min_eigen) * Gamma + min_eigen * I}, so the LKJ prior is truncated
 to matrices whose smallest eigenvalue is at least \code{min_eigen}. The default
