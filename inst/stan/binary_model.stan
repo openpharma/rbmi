@@ -35,10 +35,13 @@ functions {
           real log_u = std_normal_lcdf(u[i, j]); // log u_j
           real log_q = log_u + log_mass; // log(u_j * p_j)
           log_weight += log_mass;
-          // Innovation e_j = -s_j * Phi^{-1}(u_j * p_j), computed on the log
-          // scale so that tiny probabilities do not underflow.
+          // Innovation e_j = -s_j * Phi^{-1}(u_j * p_j). The plain quantile is
+          // cheaper and exact while exp(log_q) is a normal double; below that the
+          // log-scale quantile keeps tiny probabilities from underflowing.
           if (log_q <= log(0.5)) {
-            e[i, j] = -s[i, j] * std_normal_log_qf(log_q);
+            e[i, j] = -s[i, j] * (log_q > -600
+                                  ? inv_Phi(exp(log_q))
+                                  : std_normal_log_qf(log_q));
           } else {
             // Evaluate 1 - Phi(u) * Phi(a) before either CDF rounds to one.
             e[i, j] = s[i, j] * std_normal_log_qf(log_sum_exp(
@@ -55,6 +58,8 @@ functions {
   // first, last: positions of the slice within all blocks (unused).
   // theta: regression coefficients in QR coordinates.
   // L_full: Cholesky factors of the D by D latent correlation matrix per group.
+  // Omega: the latent correlation matrices L_full * L_full' per group.
+  // well_conditioned: 1 if min_eigen bounds the smallest eigenvalue of Omega.
   // Q, sign_y, v: design rows, observed signs and auxiliary variables of all blocks.
   // K, visit: number of fitted visits per block and their visit indices.
   // n_subject: number of subjects per block.
@@ -63,8 +68,9 @@ functions {
   // leading: 1 if the block's visits are 1, ..., K.
   // Returns the sum of the blocks' log weights.
   real partial_log_weight(array[] int blocks, int first, int last,
-                          vector theta, array[] matrix L_full, matrix Q,
-                          vector sign_y, vector v, array[] int K,
+                          vector theta, array[] matrix L_full,
+                          array[] matrix Omega, int well_conditioned,
+                          matrix Q, vector sign_y, vector v, array[] int K,
                           array[,] int visit, array[] int n_subject,
                           array[] int start, array[] int v_start,
                           array[] int cov_group, array[] int leading) {
@@ -82,6 +88,11 @@ functions {
           // The leading submatrix of a Cholesky factor is the factor of the
           // leading correlation submatrix.
           L = L_full[cov_group[b]][1:k, 1:k];
+        } else if (well_conditioned) {
+          // The eigenvalue bound keeps the direct factor of the correlation
+          // submatrix accurate, and it is cheaper than the QR route.
+          L = cholesky_decompose(
+            Omega[cov_group[b]][visit[b, 1:k], visit[b, 1:k]]);
         } else {
           // A is the selected rows of L_full. QR of A' gives A * A' = R' * R.
           L = qr_thin_R(L_full[cov_group[b]][visit[b, 1:k], ]')';
@@ -129,24 +140,28 @@ transformed parameters {
 }
 model {
   array[G] matrix[D, D] L_full;
+  array[G] matrix[D, D] Omega;
   for (g in 1:G) {
     if (min_eigen > 0) {
-      L_full[g] = cholesky_decompose(add_diag(
+      Omega[g] = add_diag(
         (1 - min_eigen) * multiply_lower_tri_self_transpose(L_Gamma[g]),
-        min_eigen));
+        min_eigen);
+      L_full[g] = cholesky_decompose(Omega[g]);
       // A uniform Gamma is uniform on the truncated set; reweight to LKJ(eta).
       L_Gamma[g] ~ lkj_corr_cholesky(1);
       target += 2 * (lkj_eta - 1) * sum(log(diagonal(L_full[g])));
     } else {
       L_full[g] = L_Gamma[g];
+      Omega[g] = multiply_lower_tri_self_transpose(L_Gamma[g]);
       L_Gamma[g] ~ lkj_corr_cholesky(lkj_eta);
     }
   }
   v ~ std_normal();
   if (beta_sd > 0) beta ~ normal(0, beta_sd); // linear in theta: constant Jacobian
   target += reduce_sum_static(partial_log_weight, block_id, grainsize, theta,
-                              L_full, Q, sign_y, v, K, visit, n_subject,
-                              start, v_start, cov_group, leading);
+                              L_full, Omega, min_eigen >= 1e-4, Q, sign_y, v,
+                              K, visit, n_subject, start, v_start, cov_group,
+                              leading);
 }
 generated quantities {
   // Only retain stochastic elements so unit diagonals do not enter diagnostics.

@@ -176,6 +176,33 @@ test_that("binary Stan data packs blocks visit by visit in natural visit order",
     expect_equal(stan$grainsize, stan$B)
 })
 
+test_that("binary blocks are split to balance threads", {
+    dat <- binary_trial()
+    prepared <- prepare_binary_trial(dat, NULL, set_vars())
+    fitted <- extract_data_mnar_as_na(prepared$data)
+    stan_data <- function() {
+        prepare_stan_data_binary(
+            prepared$design,
+            fitted$subjid,
+            fitted$visit,
+            fitted$outcome,
+            fitted$group,
+            method_bayes(prior_beta_sd = 2)
+        )
+    }
+    single <- stan_data()
+    threads <- rstan::rstan_options(threads_per_chain = 4L)
+    withr::defer(rstan::rstan_options(threads_per_chain = threads))
+    split <- stan_data()
+    n_fitted <- sum(single$n_subject)
+    expect_lte(max(split$n_subject), ceiling(n_fitted / 32))
+    expect_gt(split$B, single$B)
+    # The same subjects, rows and auxiliary variables, only cut differently.
+    expect_equal(sum(split$n_subject), n_fitted)
+    expect_equal(split$R, single$R)
+    expect_equal(split$U, single$U)
+})
+
 test_that("binary designs map to sampling coordinates and back exactly", {
     set.seed(11)
     n <- 20
@@ -183,8 +210,8 @@ test_that("binary designs map to sampling coordinates and back exactly", {
     full <- binary_design_transform(design)
     expect_equal(unname(full$Q %*% full$R), unname(design))
     expect_equal(full$R %*% full$R_inv, diag(3))
-    # Orthogonal columns of squared length n - 1, as in QR_decomp().
-    expect_equal(unname(crossprod(full$Q)), diag(n - 1, 3))
+    # Orthonormal columns keep theta on the scale of the auxiliary variables.
+    expect_equal(unname(crossprod(full$Q)), diag(3))
 
     # w2 duplicates w and zero is constant, so the design is not of full rank.
     deficient <- cbind(design, w2 = 2 * design[, "w"], zero = 0)

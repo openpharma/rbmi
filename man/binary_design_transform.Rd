@@ -13,7 +13,7 @@ binary_design_transform(design)
 List with \code{Q}, the design in sampling coordinates, and invertible
 matrices \code{R} and \code{R_inv} such that \code{design = Q \%*\% R}, so the coefficients
 are \code{beta = R_inv \%*\% theta}. A full-rank design uses the thin QR
-decomposition scaled as in \code{\link[=QR_decomp]{QR_decomp()}}. Otherwise, which a positive
+decomposition with orthonormal \code{Q}. Otherwise, which a positive
 \code{prior_beta_sd} allows, non-constant columns are scaled and, given a
 nonzero constant column, centred.
 }

@@ -360,7 +360,7 @@ about a parameter, inference for that parameter depends on its prior.
 For efficient sampling, Stan works with transformed coefficients <span class="math inline">\(\theta\)</span> and
 reports <span class="math inline">\(\beta = R^{-1}\theta\)</span>, so the latent means are <span class="math inline">\(X\beta = Q\theta\)</span>
 with <span class="math inline">\(Q = X R^{-1}\)</span>. If the fitted design rows <span class="math inline">\(X\)</span> have full rank, <span class="math inline">\(X = QR\)</span> is
-their scaled thin QR decomposition. Otherwise, which a positive
+their thin QR decomposition. Otherwise, which a positive
 <code>prior_beta_sd</code> allows, <span class="math inline">\(Q\)</span> is a copy of <span class="math inline">\(X\)</span> in which each non-constant
 column is divided by its standard deviation and, if <span class="math inline">\(X\)</span> has an intercept,
 centred; <span class="math inline">\(\theta\)</span> holds the coefficients of those rescaled columns. In both
@@ -508,11 +508,14 @@ so each step of the recursion is a vector operation over subjects.</p>
 <li><strong>Correlation factor.</strong> If the block’s visits are the first <span class="math inline">\(K\)</span> visits, <span class="math inline">\(L\)</span>
 is the leading <span class="math inline">\(K \times K\)</span> block of the Cholesky factor of <span class="math inline">\(\Omega_a\)</span>.
 Otherwise, let <span class="math inline">\(A\)</span> be the rows of that factor for the block’s visits, so that
-<span class="math inline">\(AA^\top\)</span> is the correlation submatrix. The thin QR decomposition
-<span class="math inline">\(A^\top = \tilde Q \tilde R\)</span> gives <span class="math inline">\(AA^\top = \tilde R^\top \tilde R\)</span>, so
-<span class="math inline">\(L = \tilde R^\top\)</span>.</li>
+<span class="math inline">\(AA^\top\)</span> is the correlation submatrix. With <code>min_eigen</code> of at least
+<span class="math inline">\(10^{-4}\)</span>, <span class="math inline">\(L\)</span> is the Cholesky factor of that submatrix. Otherwise the thin
+QR decomposition <span class="math inline">\(A^\top = \tilde Q \tilde R\)</span> gives
+<span class="math inline">\(AA^\top = \tilde R^\top \tilde R\)</span>, so <span class="math inline">\(L = \tilde R^\top\)</span>, which stays
+accurate for a nearly singular matrix.</li>
 <li><strong>Log scale.</strong> The model evaluates <span class="math inline">\(\log p_j\)</span> and <span class="math inline">\(\log u_j\)</span> and computes
-<span class="math inline">\(e_j\)</span> with the log-scale normal quantile function. When <span class="math inline">\(u_j p_j &gt; 1/2\)</span>,
+<span class="math inline">\(e_j\)</span> with the normal quantile function, switching to its log-scale
+version when <span class="math inline">\(u_j p_j\)</span> is too small for double precision. When <span class="math inline">\(u_j p_j &gt; 1/2\)</span>,
 it uses <span class="math inline">\(-\Phi^{-1}(q) = \Phi^{-1}(1-q)\)</span> and evaluates
 <span class="math inline">\(1 - u_j p_j = (1-u_j) + u_j(1-p_j)\)</span> on the log scale, so neither
 probability rounds to one.</li>

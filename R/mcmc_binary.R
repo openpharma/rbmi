@@ -79,6 +79,17 @@ prepare_stan_data_binary <- function(
     }
     key <- paste(subject_group, apply(observed, 1L, paste0, collapse = ""))
     blocks <- split(keep, key[keep])
+    threads <- rstan::rstan_options("threads_per_chain")
+    if (threads > 1L) {
+        # reduce_sum slices by block, so cap the block size to balance the threads.
+        cap <- ceiling(length(keep) / (8 * threads))
+        blocks <- unlist(
+            lapply(blocks, function(ii) {
+                unname(split(ii, ceiling(seq_along(ii) / cap)))
+            }),
+            recursive = FALSE
+        )
+    }
     patterns <- lapply(blocks, function(ii) which(observed[ii[1L], ]))
     K <- lengths(patterns)
     n_subject <- lengths(blocks)
@@ -145,7 +156,7 @@ prepare_stan_data_binary <- function(
 #' @return List with `Q`, the design in sampling coordinates, and invertible
 #'   matrices `R` and `R_inv` such that `design = Q %*% R`, so the coefficients
 #'   are `beta = R_inv %*% theta`. A full-rank design uses the thin QR
-#'   decomposition scaled as in [QR_decomp()]. Otherwise, which a positive
+#'   decomposition with orthonormal `Q`. Otherwise, which a positive
 #'   `prior_beta_sd` allows, non-constant columns are scaled and, given a
 #'   nonzero constant column, centred.
 #' @keywords internal
@@ -154,10 +165,11 @@ binary_design_transform <- function(design) {
     decomposition <- qr(design)
     if (decomposition$rank == p) {
         assert_that(identical(decomposition$pivot, seq_len(p)))
-        scale <- sqrt(max(nrow(design) - 1, 1))
-        R <- qr.R(decomposition) / scale
+        # Orthonormal Q keeps theta on the unit scale of the auxiliary variables,
+        # which shortens warmup before the first mass matrix update.
+        R <- qr.R(decomposition)
         return(list(
-            Q = qr.Q(decomposition) * scale,
+            Q = qr.Q(decomposition),
             R = R,
             R_inv = backsolve(R, diag(p))
         ))

@@ -116,7 +116,7 @@ about a parameter, inference for that parameter depends on its prior.
 For efficient sampling, Stan works with transformed coefficients $\theta$ and
 reports $\beta = R^{-1}\theta$, so the latent means are $X\beta = Q\theta$
 with $Q = X R^{-1}$. If the fitted design rows $X$ have full rank, $X = QR$ is
-their scaled thin QR decomposition. Otherwise, which a positive
+their thin QR decomposition. Otherwise, which a positive
 `prior_beta_sd` allows, $Q$ is a copy of $X$ in which each non-constant
 column is divided by its standard deviation and, if $X$ has an intercept,
 centred; $\theta$ holds the coefficients of those rescaled columns. In both
@@ -275,11 +275,14 @@ so each step of the recursion is a vector operation over subjects.
 - **Correlation factor.** If the block's visits are the first $K$ visits, $L$
   is the leading $K \times K$ block of the Cholesky factor of $\Omega_a$.
   Otherwise, let $A$ be the rows of that factor for the block's visits, so that
-  $AA^\top$ is the correlation submatrix. The thin QR decomposition
-  $A^\top = \tilde Q \tilde R$ gives $AA^\top = \tilde R^\top \tilde R$, so
-  $L = \tilde R^\top$.
+  $AA^\top$ is the correlation submatrix. With `min_eigen` of at least
+  $10^{-4}$, $L$ is the Cholesky factor of that submatrix. Otherwise the thin
+  QR decomposition $A^\top = \tilde Q \tilde R$ gives
+  $AA^\top = \tilde R^\top \tilde R$, so $L = \tilde R^\top$, which stays
+  accurate for a nearly singular matrix.
 - **Log scale.** The model evaluates $\log p_j$ and $\log u_j$ and computes
-  $e_j$ with the log-scale normal quantile function. When $u_j p_j > 1/2$,
+  $e_j$ with the normal quantile function, switching to its log-scale
+  version when $u_j p_j$ is too small for double precision. When $u_j p_j > 1/2$,
   it uses $-\Phi^{-1}(q) = \Phi^{-1}(1-q)$ and evaluates
   $1 - u_j p_j = (1-u_j) + u_j(1-p_j)$ on the log scale, so neither
   probability rounds to one.

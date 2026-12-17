@@ -356,9 +356,13 @@ fit_mcmc <- function(
         control <- complete_control_bayes_binary(method, quiet, stan_data)
         model <- get_stan_model_binary()
         # One partial sum per thread keeps the summation order fixed for a thread count.
-        stan_data$grainsize <- as.integer(ceiling(
-            stan_data$B / rstan::rstan_options("threads_per_chain")
-        ))
+        threads <- rstan::rstan_options("threads_per_chain")
+        if (threads > 1L) {
+            # Blocks are split to similar sizes; several slices per thread even out the rest.
+            stan_data$grainsize <- as.integer(ceiling(
+                stan_data$B / (4 * threads)
+            ))
+        }
 
         sampling_args <- c(
             list(
