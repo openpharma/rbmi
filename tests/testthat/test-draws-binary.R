@@ -362,6 +362,30 @@ test_that("the eigenvalue truncation restricts the LKJ prior and the reported co
     }
 })
 
+test_that("binary initial values map beta to theta and pass the rest through", {
+    # theta = R beta with R = [2 1; 0 4].
+    beta_to_theta <- rbind(c(2, 1), c(0, 4))
+    L <- diag(2)
+    expect_equal(
+        binary_init_to_theta(
+            list(beta = c(1, 1), L_Gamma = L, v = 0.5),
+            beta_to_theta
+        ),
+        list(L_Gamma = L, v = 0.5, theta = c(3, 4))
+    )
+    values <- list(theta = c(0, 1), L_Gamma = L)
+    expect_identical(binary_init_to_theta(values, beta_to_theta), values)
+    expect_identical(binary_init_to_theta(list(), beta_to_theta), list())
+    expect_error(
+        binary_init_to_theta(list(L_Omega = L, rho = 0), beta_to_theta),
+        "got `L_Omega`, `rho`"
+    )
+    expect_error(
+        binary_init_to_theta(list(beta = 1, theta = 1), beta_to_theta),
+        "not both"
+    )
+})
+
 test_that("binary initial coefficients are mapped to the sampled coordinates", {
     # theta = R beta with R = [2 1; 0 4].
     stan_data <- structure(list(), beta_to_theta = rbind(c(2, 1), c(0, 4)))

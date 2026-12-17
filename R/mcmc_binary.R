@@ -343,41 +343,57 @@ complete_control_bayes_binary <- function(method, quiet, stan_data) {
         control$control$adapt_delta <- 0.95
     }
     beta_to_theta <- attr(stan_data, "beta_to_theta")
-    convert <- function(values) {
-        unknown <- setdiff(names(values), c("beta", "theta", "L_Gamma", "v"))
-        assert_that(
-            length(unknown) == 0L,
-            msg = paste0(
-                "Binary initial values must be named among `beta`, `theta`, ",
-                "`L_Gamma` and `v`; got ",
-                paste0("`", unknown, "`", collapse = ", "),
-                "."
-            )
-        )
-        if (!is.null(values$beta)) {
-            assert_that(
-                is.null(values$theta),
-                msg = "Specify binary initial coefficients as `beta` or `theta`, not both."
-            )
-            values$theta <- as.vector(beta_to_theta %*% values$beta)
-            values$beta <- NULL
-        }
-        values
-    }
     if (is.function(init)) {
         control$init <- function(chain_id = 1) {
-            convert(
-                if ("chain_id" %in% names(formals(init))) {
-                    init(chain_id = chain_id)
-                } else {
-                    init()
-                }
-            )
+            values <- if ("chain_id" %in% names(formals(init))) {
+                init(chain_id = chain_id)
+            } else {
+                init()
+            }
+            binary_init_to_theta(values, beta_to_theta)
         }
     } else if (is.list(init)) {
-        control$init <- lapply(init, convert)
+        control$init <- lapply(
+            init,
+            binary_init_to_theta,
+            beta_to_theta = beta_to_theta
+        )
     }
     control
+}
+
+#' Map binary initial values to the sampled Stan parameters
+#'
+#' The binary model samples coefficients in QR coordinates `theta`. Initial
+#' coefficients given as `beta` are converted to `theta`; other values are
+#' passed to Stan unchanged.
+#'
+#' @param values Named list of initial values for one chain, with names among
+#'   `beta`, `theta`, `L_Gamma` and `v`.
+#' @param beta_to_theta Matrix mapping regression coefficients to `theta`, as in
+#'   attribute `"beta_to_theta"` of [prepare_stan_data_binary()].
+#' @return `values` with `beta` replaced by the corresponding `theta`.
+#' @keywords internal
+binary_init_to_theta <- function(values, beta_to_theta) {
+    unknown <- setdiff(names(values), c("beta", "theta", "L_Gamma", "v"))
+    assert_that(
+        length(unknown) == 0L,
+        msg = paste0(
+            "Binary initial values must be named among `beta`, `theta`, ",
+            "`L_Gamma` and `v`; got ",
+            paste0("`", unknown, "`", collapse = ", "),
+            "."
+        )
+    )
+    if (!is.null(values$beta)) {
+        assert_that(
+            is.null(values$theta),
+            msg = "Specify binary initial coefficients as `beta` or `theta`, not both."
+        )
+        values$theta <- as.vector(beta_to_theta %*% values$beta)
+        values$beta <- NULL
+    }
+    values
 }
 
 #' Extract paired coefficient and correlation draws from the probit fit
