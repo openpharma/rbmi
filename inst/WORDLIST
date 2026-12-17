@@ -74,11 +74,8 @@ blockwise
 bmatrix
 cdot
 com
-<<<<<<< HEAD
-det
-=======
 cutoff
->>>>>>> origin/main
+det
 doi
 dotsc
 estimand
