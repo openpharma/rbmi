@@ -16,7 +16,7 @@ A warning message in case of detected problems.
 Check that:
 \enumerate{
 \item There are no divergent iterations.
-\item The Bayesian Fraction of Missing Information (BFMI) is sufficiently low.
+\item The Bayesian Fraction of Missing Information (BFMI) is available and sufficiently high.
 \item The number of iterations that saturated the max treedepth is zero.
 }
 
