@@ -15,12 +15,13 @@ check_mcmc(stan_fit, n_draws, threshold_lowESS = 0.4)
 value of the relative ESS. See details.}
 }
 \value{
-A warning message in case of detected problems.
+\code{NULL}, invisibly. Called for its side effect of raising a warning when
+a problem is detected; it does not stop the fit.
 }
 \description{
 Diagnostics of the MCMC
 }
 \details{
-Performs checks of the quality of the MCMC. See \code{\link[=check_ESS]{check_ESS()}} and \code{\link[=check_hmc_diagn]{check_hmc_diagn()}}
-for details.
+Performs checks of the quality of the MCMC. See \code{\link[=check_ESS]{check_ESS()}}, \code{\link[=check_rhat]{check_rhat()}}
+and \code{\link[=check_hmc_diagn]{check_hmc_diagn()}} for details.
 }

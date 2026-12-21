@@ -15,7 +15,8 @@ check_ESS(stan_fit, n_draws, threshold_lowESS = 0.4)
 value of the relative ESS. See details.}
 }
 \value{
-A warning message in case of detected problems.
+\code{NULL}, invisibly. Called for its side effect of raising a warning when
+a problem is detected; it does not stop the fit.
 }
 \description{
 Check the quality of the MCMC draws from the posterior distribution

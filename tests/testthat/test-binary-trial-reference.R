@@ -26,24 +26,24 @@ test_that("the Cro trial reproduces the prototype posterior and pooled Week 8 CI
         visit = colnames(Y)[last_on[off] + 1L],
         strategy = "CIR"
     )
-    fit <- draws(
-        dat,
-        ice,
-        vars = set_vars(covariates = "group * visit"),
-        outcome = "binary",
-        quiet = TRUE,
-        method = method_bayes(
-            same_cov = FALSE,
-            n_samples = 1000,
-            # Use a modest increase in the acceptance target to reduce
-            # divergences while keeping the reference run affordable.
-            control = control_bayes(
-                warmup = 750,
-                chains = 4,
-                cores = 4,
-                seed = 20261026,
-                init = 0,
-                control = list(adapt_delta = .995, max_treedepth = 12)
+    expect_no_warning(
+        fit <- draws(
+            dat,
+            ice,
+            vars = set_vars(covariates = "group * visit"),
+            outcome = "binary",
+            quiet = TRUE,
+            method = method_bayes(
+                same_cov = FALSE,
+                n_samples = 1000,
+                min_eigen = 1e-3,
+                control = control_bayes(
+                    warmup = 750,
+                    chains = 4,
+                    cores = 4,
+                    seed = 20261026,
+                    init = 0
+                )
             )
         )
     )

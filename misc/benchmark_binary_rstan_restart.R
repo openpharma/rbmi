@@ -41,10 +41,10 @@ run_chain <- function(id) {
         refresh = 0,
         control = list(adapt_delta = .99, max_treedepth = 12)
     )
-    state <- rstan::extract(pilot, pars = c("beta", "L_Omega", "v"))
+    state <- rstan::extract(pilot, pars = c("theta", "L_Gamma", "v"))
     init <- list(
-        beta = as.vector(state$beta),
-        L_Omega = state$L_Omega[1, , , ],
+        theta = as.vector(state$theta),
+        L_Gamma = state$L_Gamma[1, , , ],
         v = as.vector(state$v)
     )
     step <- rstan::get_sampler_params(pilot, FALSE)[[1]][1, "stepsize__"]

@@ -458,8 +458,7 @@ visit. The model uses a common latent correlation matrix with
 <span id="cb2-40"><a href="#cb2-40" tabindex="-1"></a><span class="co">#&gt;     thin: 4</span></span>
 <span id="cb2-41"><a href="#cb2-41" tabindex="-1"></a><span class="co">#&gt;     chains: 4</span></span>
 <span id="cb2-42"><a href="#cb2-42" tabindex="-1"></a><span class="co">#&gt;     init: random (auto)</span></span>
-<span id="cb2-43"><a href="#cb2-43" tabindex="-1"></a><span class="co">#&gt;     seed: 243</span></span>
-<span id="cb2-44"><a href="#cb2-44" tabindex="-1"></a><span class="co">#&gt;     two_step: FALSE</span></span></code></pre></div>
+<span id="cb2-43"><a href="#cb2-43" tabindex="-1"></a><span class="co">#&gt;     seed: 243</span></span></code></pre></div>
 <p>We can double check the convergence of the MCMC analysis:</p>
 <div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">print</span>(fit<span class="sc">$</span>fit, <span class="at">pars =</span> <span class="fu">c</span>(<span class="st">&quot;beta&quot;</span>, <span class="st">&quot;rho&quot;</span>))</span>
 <span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="co">#&gt; Inference for Stan model: rbmi_binary_model.</span></span>
@@ -467,17 +466,17 @@ visit. The model uses a common latent correlation matrix with
 <span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="co">#&gt; post-warmup draws per chain=250, total post-warmup draws=1000.</span></span>
 <span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="co">#&gt; </span></span>
 <span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="co">#&gt;           mean se_mean   sd  2.5%   25%   50%   75% 97.5% n_eff Rhat</span></span>
-<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="co">#&gt; beta[1]  -0.67    0.01 0.18 -1.01 -0.79 -0.67 -0.54 -0.32   885 1.01</span></span>
-<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="co">#&gt; beta[2]   0.61    0.01 0.24  0.15  0.44  0.60  0.77  1.10   776 1.00</span></span>
-<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="co">#&gt; beta[3]   0.64    0.01 0.21  0.25  0.50  0.64  0.78  1.04   933 1.00</span></span>
-<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a><span class="co">#&gt; beta[4]   0.81    0.01 0.23  0.36  0.67  0.82  0.96  1.27   848 1.01</span></span>
-<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="co">#&gt; beta[5]  -0.73    0.01 0.32 -1.35 -0.94 -0.72 -0.51 -0.12   903 1.00</span></span>
-<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a><span class="co">#&gt; beta[6]  -0.16    0.01 0.36 -0.88 -0.40 -0.15  0.08  0.49   813 1.00</span></span>
-<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="co">#&gt; rho[1,1]  0.44    0.01 0.14  0.15  0.34  0.45  0.54  0.70   825 1.00</span></span>
-<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="co">#&gt; rho[1,2]  0.33    0.00 0.16 -0.01  0.22  0.34  0.45  0.64  1107 1.00</span></span>
-<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a><span class="co">#&gt; rho[1,3]  0.40    0.00 0.16  0.08  0.29  0.40  0.51  0.68  1023 1.00</span></span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="co">#&gt; beta[1]  -0.67    0.01 0.18 -1.02 -0.79 -0.66 -0.54 -0.32  1096    1</span></span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="co">#&gt; beta[2]   0.61    0.01 0.24  0.13  0.44  0.61  0.77  1.08   968    1</span></span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="co">#&gt; beta[3]   0.64    0.01 0.21  0.24  0.50  0.64  0.79  1.07  1022    1</span></span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a><span class="co">#&gt; beta[4]   0.82    0.01 0.23  0.38  0.66  0.82  0.97  1.25   906    1</span></span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="co">#&gt; beta[5]  -0.74    0.01 0.32 -1.34 -0.96 -0.74 -0.54 -0.12   866    1</span></span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a><span class="co">#&gt; beta[6]  -0.18    0.01 0.35 -0.85 -0.42 -0.18  0.07  0.50   807    1</span></span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="co">#&gt; rho[1,1]  0.44    0.00 0.15  0.10  0.35  0.44  0.54  0.71   980    1</span></span>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="co">#&gt; rho[1,2]  0.34    0.01 0.17  0.00  0.23  0.35  0.46  0.64   905    1</span></span>
+<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a><span class="co">#&gt; rho[1,3]  0.40    0.01 0.16  0.06  0.30  0.41  0.51  0.70   952    1</span></span>
 <span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a><span class="co">#&gt; Samples were drawn using NUTS(diag_e) at Fri Dec  4 12:21:16 2026.</span></span>
+<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a><span class="co">#&gt; Samples were drawn using NUTS(diag_e) at Thu Dec 17 19:21:07 2026.</span></span>
 <span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a><span class="co">#&gt; For each parameter, n_eff is a crude measure of effective sample size,</span></span>
 <span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a><span class="co">#&gt; and Rhat is the potential scale reduction factor on split chains (at </span></span>
 <span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a><span class="co">#&gt; convergence, Rhat=1).</span></span>
@@ -504,15 +503,25 @@ for the fitted model.</p>
 <ul>
 <li><strong><code>init_r</code> in <code>control_bayes()</code></strong>
 sets the radius for random initialization on Stan’s unconstrained scale.
-Try a smaller radius such as <code>init_r = 0.1</code> if chains get
-stuck near the start. This gives distinct starting correlation matrices
-close to the identity and can help avoid nearly singular starts.</li>
+Binary fits use <code>init_r = 0.5</code> unless you set it, instead of
+Stan’s default of 2. Try a smaller radius such as
+<code>init_r = 0.1</code> if chains get stuck near the start. This gives
+distinct starting correlation matrices close to the identity and can
+help avoid nearly singular starts.</li>
 <li><strong><code>lkj_eta</code> in <code>method_bayes()</code></strong>
 controls the prior on latent correlations. The default is 1. Values
 above 1 shrink correlations toward zero and can improve sampling when
 correlations are weakly informed. This changes the posterior. Compare
 plausible values and check sensitivity of the pooled treatment effect,
 especially when sizeable correlations are expected.</li>
+<li><strong><code>min_eigen</code> in
+<code>method_bayes()</code></strong> truncates the LKJ prior to
+correlation matrices whose smallest eigenvalue is at least
+<code>min_eigen</code>. The default 0 does not truncate the prior. A
+small value such as <code>min_eigen = 1e-3</code>, together with
+<code>adapt_delta = 0.95</code>, can remove divergences caused by weakly
+identified, nearly singular correlations. It multiplies every
+correlation by <code>1 - min_eigen</code>.</li>
 <li><strong><code>prior_beta_sd</code> in
 <code>method_bayes()</code></strong> sets the standard deviation of
 independent, mean-zero normal priors on the probit coefficients. A
@@ -531,8 +540,9 @@ recheck the resulting chains.</li>
 sets the number of independent chains. Use four when practical so that
 R-hat and trace plots can reveal differences between chains.</li>
 <li><strong><code>adapt_delta</code></strong> sets Stan’s target
-acceptance rate. Pass it via
-<code>control_bayes(control = list(adapt_delta = 0.95))</code>. Raising
+acceptance rate. Binary fits use <code>adapt_delta = 0.95</code> unless
+you set it, instead of Stan’s default of 0.8. Pass another value via
+<code>control_bayes(control = list(adapt_delta = 0.99))</code>. Raising
 it generally reduces the step size and can reduce divergences at the
 cost of more computation per transition.</li>
 <li><strong><code>max_treedepth</code></strong> caps the length of each
@@ -552,12 +562,16 @@ post-warmup transitions and may increase ESS per retained draw. Start
 with <code>thin = 1</code> when storage and the number of imputations
 permit. For a fixed number of transitions, retaining every draw
 generally gives higher ESS than thinning.</li>
-<li><strong><code>two_step</code> in
-<code>control_bayes()</code></strong> optionally restarts the adapted
-chains with a common capped step size and unit metric. If you try it,
-compare diagnostics and runtime with the default sampler before using
-its draws.</li>
+<li><strong><code>rstan::rstan_options(threads_per_chain = 4)</code></strong>
+splits the likelihood of each chain across threads. Draws are
+reproducible for a fixed seed and thread count but differ between thread
+counts.</li>
 </ul>
+<p><code>draws()</code> warns when R-hat of a coefficient, a correlation
+or the log posterior <code>lp__</code> exceeds 1.05, or when the
+effective sample size of a coefficient or a correlation is below 40% of
+the retained draws. The model’s auxiliary variables are not saved, so
+poor mixing among them shows up in the R-hat of <code>lp__</code>.</p>
 <p>In a simulated two-arm trial with 12 follow-up visits and missingness
 rising from 5% to 90%, changing <code>lkj_eta</code> to 10 with the
 original initialization still left chains stuck. With
@@ -628,11 +642,11 @@ subject in an arm has the same outcome in a completed dataset, use
 <span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a><span class="co">#&gt; </span></span>
 <span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a><span class="co">#&gt; Results (transformed to the odds ratio scale; original-scale results are in `$pars`):</span></span>
 <span id="cb5-19"><a href="#cb5-19" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb5-20"><a href="#cb5-20" tabindex="-1"></a><span class="co">#&gt;   ======================================================================================================================================</span></span>
-<span id="cb5-21"><a href="#cb5-21" tabindex="-1"></a><span class="co">#&gt;          parameter         est    se     lci    uci   pval   estimate_type  group  group_level_1  group_level_2  contrast_label  visit  </span></span>
-<span id="cb5-22"><a href="#cb5-22" tabindex="-1"></a><span class="co">#&gt;   --------------------------------------------------------------------------------------------------------------------------------------</span></span>
-<span id="cb5-23"><a href="#cb5-23" tabindex="-1"></a><span class="co">#&gt;    log_odds_ratio_Week 8  1.663  0.686  0.741  3.733  0.218    contrast     group     Active         Placebo          &lt;NA&gt;       Week 8 </span></span>
-<span id="cb5-24"><a href="#cb5-24" tabindex="-1"></a><span class="co">#&gt;   --------------------------------------------------------------------------------------------------------------------------------------</span></span></code></pre></div>
+<span id="cb5-20"><a href="#cb5-20" tabindex="-1"></a><span class="co">#&gt;   =====================================================================================================================================</span></span>
+<span id="cb5-21"><a href="#cb5-21" tabindex="-1"></a><span class="co">#&gt;          parameter        est    se     lci    uci   pval   estimate_type  group  group_level_1  group_level_2  contrast_label  visit  </span></span>
+<span id="cb5-22"><a href="#cb5-22" tabindex="-1"></a><span class="co">#&gt;   -------------------------------------------------------------------------------------------------------------------------------------</span></span>
+<span id="cb5-23"><a href="#cb5-23" tabindex="-1"></a><span class="co">#&gt;    log_odds_ratio_Week 8  1.65  0.684  0.732  3.719  0.227    contrast     group     Active         Placebo          &lt;NA&gt;       Week 8 </span></span>
+<span id="cb5-24"><a href="#cb5-24" tabindex="-1"></a><span class="co">#&gt;   -------------------------------------------------------------------------------------------------------------------------------------</span></span></code></pre></div>
 <p>The default parameter name here is
 <code>log_odds_ratio_Week 8</code>. Rubin pooling uses the log odds
 ratios and their standard errors. The reported odds ratio and confidence
@@ -642,7 +656,7 @@ identifies the numerator arm and <code>group_level_2</code> identifies
 the denominator arm for each pairwise odds ratio:</p>
 <div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="fu">as.data.frame</span>(pooled)</span>
 <span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="co">#&gt;               parameter      est        se       lci      uci      pval</span></span>
-<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="co">#&gt; 1 log_odds_ratio_Week 8 1.663045 0.6859801 0.7409469 3.732681 0.2175308</span></span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="co">#&gt; 1 log_odds_ratio_Week 8 1.649975 0.6841766 0.7319952 3.719172 0.2271918</span></span>
 <span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="co">#&gt;   estimate_type group group_level_1 group_level_2 contrast_label  visit</span></span>
 <span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="co">#&gt; 1      contrast group        Active       Placebo           &lt;NA&gt; Week 8</span></span></code></pre></div>
 <p>Use <code>as.data.frame(pooled, scale = &quot;original&quot;)</code> for the
@@ -697,7 +711,7 @@ missing outcomes.</p>
 <span id="cb7-41"><a href="#cb7-41" tabindex="-1"></a><span class="co">#&gt;   ======================================================================================================================================</span></span>
 <span id="cb7-42"><a href="#cb7-42" tabindex="-1"></a><span class="co">#&gt;          parameter         est    se     lci    uci   pval   estimate_type  group  group_level_1  group_level_2  contrast_label  visit  </span></span>
 <span id="cb7-43"><a href="#cb7-43" tabindex="-1"></a><span class="co">#&gt;   --------------------------------------------------------------------------------------------------------------------------------------</span></span>
-<span id="cb7-44"><a href="#cb7-44" tabindex="-1"></a><span class="co">#&gt;    log_odds_ratio_Week 8  1.559  0.656  0.683  3.558  0.292    contrast     group     Active         Placebo          &lt;NA&gt;       Week 8 </span></span>
+<span id="cb7-44"><a href="#cb7-44" tabindex="-1"></a><span class="co">#&gt;    log_odds_ratio_Week 8  1.552  0.655  0.678  3.551  0.298    contrast     group     Active         Placebo          &lt;NA&gt;       Week 8 </span></span>
 <span id="cb7-45"><a href="#cb7-45" tabindex="-1"></a><span class="co">#&gt;   --------------------------------------------------------------------------------------------------------------------------------------</span></span></code></pre></div>
 <p>We see that the result is relatively close to the analysis that
 ignored off-treatment status. Note that many different off-treatment

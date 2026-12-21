@@ -39,19 +39,119 @@ test_that("binary imputation preserves observations and uses the regular extract
     )
 })
 
-test_that("latent sign conditioning gives the analytic binary response probabilities", {
+test_that("binary sampling matches the exact conditional response probabilities", {
     skip_if_not_installed("TruncatedNormal")
-    rho <- sin(pi / 4)
-    pars <- list(mu = c(0, 0), sigma = matrix(c(1, rho, rho, 1), 2))
-    set.seed(481)
-    rates <- vapply(
-        0:1,
-        function(y) {
-            mean(replicate(1000, sample_binary_outcomes(c(y, NA), pars)))
-        },
-        numeric(1)
+    skip_if_not_installed("mvtnorm")
+    ar <- function(rho, n) rho^abs(outer(seq_len(n), seq_len(n), "-"))
+    scale <- diag(sqrt(c(1, 1.5, 0.8)))
+    cases <- list(
+        list(y = c(1, NA, 0), mu = c(0.4, -0.3, 0.2), sigma = ar(0.7, 3)),
+        list(
+            y = c(1, NA, NA),
+            mu = c(0.4, -0.3, 0.2),
+            sigma = scale %*% ar(0.7, 3) %*% scale
+        ),
+        list(y = c(NA, NA), mu = c(0.5, -0.2), sigma = ar(0.6, 2)),
+        # Discordant signs of highly correlated visits are rare a priori.
+        list(
+            y = c(1, 0, NA),
+            mu = c(0.3, 0, 0.2),
+            sigma = matrix(c(1, .98, .5, .98, 1, .4, .5, .4, 1), 3)
+        )
     )
-    expect_true(all(abs(rates - c(.25, .75)) < .07))
+    n <- 4000
+    set.seed(612)
+    # max_tries = 0 sends every draw through the TruncatedNormal fallback.
+    for (max_tries in c(64L, 0L)) {
+        for (case in cases) {
+            expected <- binary_pattern_probabilities(
+                case$y,
+                case$mu,
+                case$sigma
+            )
+            draws <- replicate(n, {
+                values <- sample_binary_outcomes(
+                    case$y,
+                    case[c("mu", "sigma")],
+                    max_tries = max_tries
+                )
+                paste(values, collapse = "")
+            })
+            observed <- c(table(factor(draws, levels = names(expected)))) / n
+            expect_true(all(
+                abs(observed - expected) <
+                    4 * sqrt(expected * (1 - expected) / n)
+            ))
+        }
+    }
+})
+
+test_that("binary sampling conditions on observed signs that are unlikely a priori", {
+    skip_if_not_installed("TruncatedNormal")
+    sigma <- matrix(c(1, .9, .9, 1), 2)
+    set.seed(87)
+    expect_identical(
+        replicate(
+            200,
+            sample_binary_outcomes(c(1, NA), list(mu = c(-6, 0), sigma = sigma))
+        ),
+        rep(1L, 200)
+    )
+    expect_identical(
+        replicate(
+            200,
+            sample_binary_outcomes(c(0, NA), list(mu = c(6, 0), sigma = sigma))
+        ),
+        rep(0L, 200)
+    )
+})
+
+test_that("binary sampling returns no values when every visit is observed", {
+    skip_if_not_installed("TruncatedNormal")
+    pars <- list(mu = c(0, 0), sigma = matrix(c(1, .5, .5, 1), 2))
+    expect_identical(sample_binary_outcomes(c(1L, 0L), pars), integer())
+})
+
+test_that("truncated normal sampler matches TruncatedNormal with interval bounds", {
+    skip_if_not_installed("TruncatedNormal")
+    mu <- c(0.3, -0.5, 0.2, 0.1)
+    sigma <- matrix(
+        c(1, .6, .3, .5, .6, 1.5, .4, .2, .3, .4, .8, .3, .5, .2, .3, 1),
+        4
+    )
+    lower <- c(-0.5, 0, -Inf, -Inf)
+    upper <- c(1, Inf, -0.2, Inf)
+    n <- 4000
+    set.seed(915)
+    reference <- TruncatedNormal::rtmvnorm(n, mu, sigma, lower, upper)
+    # max_tries = 0 sends every draw through the TruncatedNormal fallback.
+    for (max_tries in c(64L, 0L)) {
+        draws <- t(replicate(
+            n,
+            sample_truncated_mvnorm(mu, sigma, lower, upper, max_tries)
+        ))
+        expect_true(all(
+            draws >= rep(lower, each = n) & draws <= rep(upper, each = n)
+        ))
+        se <- sqrt((apply(draws, 2, var) + apply(reference, 2, var)) / n)
+        expect_true(all(abs(colMeans(draws) - colMeans(reference)) < 4 * se))
+        expect_true(all(
+            abs(cov(draws) - cov(reference)) < 0.1
+        ))
+    }
+})
+
+test_that("truncated normal sampler draws from the normal without bounds", {
+    mu <- c(1, -1)
+    sigma <- matrix(c(1, .5, .5, 2), 2)
+    n <- 4000
+    set.seed(916)
+    draws <- t(replicate(
+        n,
+        sample_truncated_mvnorm(mu, sigma, c(-Inf, -Inf), c(Inf, Inf))
+    ))
+    expect_true(all(abs(colMeans(draws) - mu) < 4 * sqrt(diag(sigma) / n)))
+    expect_true(all(abs(cov(draws) - sigma) < 0.15))
 })
 
 test_that("binary strategy distributions use the fitted factor coding and covariance rules", {

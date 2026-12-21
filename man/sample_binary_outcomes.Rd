@@ -4,17 +4,22 @@
 \alias{sample_binary_outcomes}
 \title{Sample missing responses conditional on observed latent signs}
 \usage{
-sample_binary_outcomes(y, pars)
+sample_binary_outcomes(y, pars, max_tries = 64L)
 }
 \arguments{
 \item{y}{Scheduled binary responses with NA at missing visits.}
 
 \item{pars}{List with latent normal mean vector \code{mu} and covariance matrix \code{sigma}.}
+
+\item{max_tries}{Number of rejection proposals, see \code{\link[=sample_truncated_mvnorm]{sample_truncated_mvnorm()}}.}
 }
 \value{
 Integer vector of sampled outcomes for the missing visits, in input order.
 }
 \description{
-Sample missing responses conditional on observed latent signs
+Draws the latent vector from its normal distribution truncated to the
+observed signs (lower bound 0 for responses, upper bound 0 for
+nonresponses, unbounded for missing visits) and returns the signs of the
+missing visits.
 }
 \keyword{internal}

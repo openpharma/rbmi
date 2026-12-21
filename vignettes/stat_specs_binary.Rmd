@@ -77,10 +77,13 @@ $$
 The default design, that defines the contents of $x_{ij}$,
 includes an intercept and additive arm and visit effects.
 With a single visit it includes the intercept and arm effect. Terms in
-`set_vars(covariates = ...)` extend the design. For example, include
-`group * visit` (using the corresponding column names) to allow the arm
-effect on the latent mean to vary by visit. A recorded off-treatment
-indicator can also enter the design as a visit-level predictor.
+`set_vars(covariates = ...)` extend the design. We recommend including
+`group * visit` (using the corresponding column names), which lets the arm
+effect on the latent mean vary by visit, together with the covariates of the
+analysis model. Without the interaction the model assumes a common arm effect
+across visits, and imputed values pull visit-specific effects towards it. A
+recorded off-treatment indicator can also enter the design as a visit-level
+predictor.
 
 ### Priors
 
@@ -92,6 +95,16 @@ toward the identity matrix. With `same_cov = TRUE`, the arms share one
 matrix. Separate matrices use the same $\eta$. Both settings of `prior_cov`
 use LKJ for binary outcomes.
 
+A lower bound $\varepsilon$ in $[0, 1)$ on the smallest eigenvalue, set with
+`method_bayes(min_eigen = ...)`, truncates this prior to correlation matrices
+with smallest eigenvalue at least $\varepsilon$. The model samples a
+correlation matrix $\Gamma_a$ and uses
+$\Omega_a = (1-\varepsilon)\Gamma_a + \varepsilon I$ in the likelihood and in the
+reported correlations. The map is linear with a constant Jacobian, so a
+uniform $\Gamma_a$ gives a uniform $\Omega_a$ on the truncated set. The model
+adds $(\eta-1)\log\det\Omega_a$ for the LKJ shape. The default
+$\varepsilon = 0$ leaves the prior without truncation.
+
 An omitted `prior_beta_sd` uses a flat coefficient prior and requires a full-rank design
 with neither complete nor quasi-complete separation among fitted observations.
 A positive `prior_beta_sd` specifies the standard deviation of independent,
@@ -100,6 +113,16 @@ response for fitting across the arms after applying the ICE strategies.
 The choice of scale and contrast coding matters for the
 normal prior. If an observation pattern carries no likelihood information
 about a parameter, inference for that parameter depends on its prior.
+For efficient sampling, Stan works with transformed coefficients $\theta$ and
+reports $\beta = R^{-1}\theta$, so the latent means are $X\beta = Q\theta$
+with $Q = X R^{-1}$. If the fitted design rows $X$ have full rank, $X = QR$ is
+their thin QR decomposition. Otherwise, which a positive
+`prior_beta_sd` allows, $Q$ is a copy of $X$ in which each non-constant
+column is divided by its standard deviation and, if $X$ has an intercept,
+centred; $\theta$ holds the coefficients of those rescaled columns. In both
+cases this only changes the coordinates the sampler moves in: the normal
+prior is placed on $\beta$, the coefficients of the original columns, and the
+posterior of $\beta$ is the same as without the transformation.
 
 ### Fitting after intercurrent events
 
@@ -175,12 +198,23 @@ each selected visit, adjusting for the covariates in the `vars` object passed
 to `analyse()`. Both fitting methods follow the `ancova()` convention of
 allowing covariate interactions while excluding terms involving visit and
 interactions with treatment. The odds ratio compares arms at the same
-covariate values. By default it compares each arm with
+covariate values, so with adjustment covariates it is a conditional odds
+ratio. Odds ratios are non-collapsible: even in a randomised trial, the
+conditional odds ratio generally differs from the marginal odds ratio, which
+compares the response probabilities averaged over the population, and is
+typically further from 1. Without adjustment covariates the estimate is the
+marginal odds ratio. The estimand should state which of the two is targeted.
+A marginal risk difference, risk ratio or odds ratio can be estimated by
+passing a custom analysis function to `analyse()`, for example using the
+`beeca` or `RobinCar` packages. By default the odds ratio compares each arm with
 the first arm factor level. Named contrasts can be specified through
 `set_vars(group_contrasts = ...)`. For fitted arm log odds $\hat\alpha$ at common covariate values, estimated
 covariance $C$, and contrast weights $w$, the estimate is $w^\top\hat\alpha$
 with standard error $\sqrt{w^\top C w}$. The fitted logistic model supplies this
-large-sample standard error for each completed dataset.
+large-sample standard error for each completed dataset. The imputation model
+uses a probit link whereas the analysis model uses a logit link, as in
+@Cro2025, so the two models are not exactly congenial. This is an assumption
+of the approach.
 
 Maximum likelihood requires responses and nonresponses in every arm.
 With separation, `method = "firth"` uses mean bias reduction in `brglm2`.
@@ -231,6 +265,37 @@ probabilities on the log scale, and adds $\sum_j\log p_j$ to the target.
 The last visit contributes its sign probability directly. For one visit this
 reduces to the ordinary probit likelihood with no auxiliary variables.
 
+### Implementation in the Stan model
+
+The Stan function `block_log_weight()` evaluates this recursion for one block
+of subjects that share the same fitted visits and covariance group. Within a
+block, design rows, signs and auxiliary variables are stored visit by visit,
+so each step of the recursion is a vector operation over subjects.
+
+- **Correlation factor.** If the block's visits are the first $K$ visits, $L$
+  is the leading $K \times K$ block of the Cholesky factor of $\Omega_a$.
+  Otherwise, let $A$ be the rows of that factor for the block's visits, so that
+  $AA^\top$ is the correlation submatrix. With `min_eigen` of at least
+  $10^{-4}$, $L$ is the Cholesky factor of that submatrix. Otherwise the thin
+  QR decomposition $A^\top = \tilde Q \tilde R$ gives
+  $AA^\top = \tilde R^\top \tilde R$, so $L = \tilde R^\top$, which stays
+  accurate for a nearly singular matrix.
+- **Log scale.** The model evaluates $\log p_j$ and $\log u_j$ and computes
+  $e_j$ with the normal quantile function, switching to its log-scale
+  version when $u_j p_j$ is too small for double precision. When $u_j p_j > 1/2$,
+  it uses $-\Phi^{-1}(q) = \Phi^{-1}(1-q)$ and evaluates
+  $1 - u_j p_j = (1-u_j) + u_j(1-p_j)$ on the log scale, so neither
+  probability rounds to one.
+- **Parallel sums.** `partial_log_weight()` adds the log weights of a slice of
+  blocks and is passed to `reduce_sum_static()`. A fixed slice size keeps the
+  summation order, and hence the draws, reproducible for a given number of
+  threads.
+- **Eigenvalue truncation.** With $\varepsilon > 0$, the model samples
+  $\Gamma_a$ with an LKJ(1) prior, forms the Cholesky factor of
+  $\Omega_a = (1-\varepsilon)\Gamma_a + \varepsilon I$ for the likelihood, and
+  adds $(\eta - 1)\log\det\Omega_a = 2(\eta - 1)\sum_j \log L_{jj}$ for the LKJ
+  shape, where $L$ is the Cholesky factor of $\Omega_a$.
+
 ### Conditioning on a later observed sign
 
 The likelihood recursion weights each latent history by the probability of
@@ -254,8 +319,28 @@ where $\phi$ is the standard normal density. With positive correlation,
 the later response raises the probability of a response at visit 1 above
 one half. Drawing visit 1 from its marginal distribution and then truncating
 visit 2 would leave that probability at one half. To condition on all signs
-simultaneously, `rbmi` uses `TruncatedNormal::rtmvnorm()` with lower bound
-zero for responses, upper bound zero for nonresponses, and unrestricted
-bounds for missing outcomes.
+simultaneously, `rbmi` draws the whole latent vector $Z$ from its normal
+distribution truncated to lower bound zero for responses and upper bound zero
+for nonresponses, with unrestricted bounds for missing outcomes. Write $\mu$
+and $\Sigma$ for the mean and covariance matrix of $Z$ under the subject's
+imputation strategy. The draw uses two steps.
+
+1. Let $O$ index the observed visits. Draw $Z_O$ from its normal distribution
+   truncated to the observed signs. `rbmi` proposes up to 64 draws of
+   $Z_O$ from $N(\mu_O, \Sigma_{OO})$ and keeps the first one with the
+   observed signs. If none has them, which happens when the observed pattern
+   is unlikely a priori, it uses `TruncatedNormal::rtmvnorm()`, which samples
+   exactly by minimax tilting [@Botev2017].
+2. Let $M$ index the missing visits. Draw $Z_M$ from the normal distribution
+   conditional on $Z_O$, with mean
+   $\mu_M + \Sigma_{MO}\Sigma_{OO}^{-1}(Z_O - \mu_O)$ and covariance
+   $\Sigma_{MM} - \Sigma_{MO}\Sigma_{OO}^{-1}\Sigma_{OM}$.
+
+Both steps give exact draws. An accepted proposal is a draw from
+$N(\mu_O, \Sigma_{OO})$ conditional on the observed signs, which is the
+target distribution of step 1. Only the bounds of the observed visits truncate
+$Z$, so the truncated distribution of $Z$ factors into that of $Z_O$ and the
+normal conditional distribution of $Z_M$ given $Z_O$, without truncation. Imputed
+outcomes are the signs of $Z_M$.
 
 ## References

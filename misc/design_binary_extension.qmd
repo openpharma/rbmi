@@ -2508,6 +2508,10 @@ cap at the end of warmup. Either change could preserve each chain's learned
 scaling when applying the cap. Convergence and computational cost still
 need to be evaluated for each fit.
 
+**Update**: this option was removed before release. With the correlation
+eigenvalue truncation and the binary `adapt_delta = 0.95` default, the binary
+paired-draws test samples without warnings under ordinary adaptation.
+
 ### 8. Benchmark improvements to binary sampler efficiency
 
 Use standard adaptive NUTS as the baseline. On the two-visit binary

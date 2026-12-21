@@ -165,6 +165,8 @@
 #'   For continuous and binary outcomes the default is `outcome ~ 1 + visit + group`.
 #'   Please note that the `group*visit` interaction is **not** included in the model by default.
 #'   (Add `group*visit` to include it.)
+#'   For binary outcomes, we recommend including `group*visit` and the
+#'   covariates of the analysis model.
 #'   For count outcomes, you can include the period factor in `covariates` to fit period
 #'   effects, or e.g. include a separate numeric period covariate to fit a continuous period trend.
 #' - `strata`: for continuous outcomes, covariates used as stratification variables in the bootstrap sampling.
@@ -181,8 +183,8 @@
 #' Please see the corresponding statistical specification vignettes for details on the methods.
 #'
 #' In our experience, Bayesian MI (`method = method_bayes()`) with a relatively low number of
-#' samples (e.g. `n_samples` below 100) frequently triggers STAN warnings about R-hat such as
-#' "The largest R-hat is X.XX, indicating chains have not mixed".  In many instances, this warning
+#' samples (e.g. `n_samples` below 100) frequently triggers warnings about R-hat such as
+#' "The largest R-hat is X.XX (for `lp__`), above 1.05, indicating chains have not mixed".  In many instances, this warning
 #' might be spurious, i.e. standard diagnostics analysis of the MCMC samples do not indicate any
 #' issues and results look reasonable. Increasing the number of samples to e.g. above 150 usually
 #' gets rid of the warning.
@@ -320,6 +322,10 @@ validate_method_choices <- function(method, outcome) {
     assert_that(
         outcome == "binary" || is.null(method$prior_beta_sd),
         msg = "`prior_beta_sd` applies to binary outcomes only."
+    )
+    assert_that(
+        outcome == "binary" || is.null(method$min_eigen),
+        msg = "`min_eigen` applies to binary outcomes only."
     )
     assert_that(
         is.null(method$lkj_eta) ||

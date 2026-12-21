@@ -120,14 +120,22 @@ imputation, inspect trace plots, R-hat, bulk and tail effective sample sizes
 (ESS), divergences, and maximum treedepth hits for the fitted model.
 
 - **`init_r` in `control_bayes()`** sets the radius for random initialization
-  on Stan's unconstrained scale. Try a smaller radius such as `init_r = 0.1`
-  if chains get stuck near the start. This gives distinct starting correlation
-  matrices close to the identity and can help avoid nearly singular starts.
+  on Stan's unconstrained scale. Binary fits use `init_r = 0.5` unless you set
+  it, instead of Stan's default of 2. Try a smaller radius such as
+  `init_r = 0.1` if chains get stuck near the start. This gives distinct
+  starting correlation matrices close to the identity and can help avoid
+  nearly singular starts.
 - **`lkj_eta` in `method_bayes()`** controls the prior on latent correlations.
   The default is 1. Values above 1 shrink correlations toward zero and can
   improve sampling when correlations are weakly informed. This changes the
   posterior. Compare plausible values and check sensitivity of the pooled
   treatment effect, especially when sizeable correlations are expected.
+- **`min_eigen` in `method_bayes()`** truncates the LKJ prior to correlation
+  matrices whose smallest eigenvalue is at least `min_eigen`. The default 0
+  does not truncate the prior. A small value such as `min_eigen = 1e-3`,
+  together with `adapt_delta = 0.95`, can remove divergences caused by weakly
+  identified, nearly singular correlations. It multiplies every correlation
+  by `1 - min_eigen`.
 - **`prior_beta_sd` in `method_bayes()`** sets the standard deviation of
   independent, mean-zero normal priors on the probit coefficients. A proper
   prior regularizes sparse or separated arm-by-visit cells. Choose the scale
@@ -141,10 +149,11 @@ imputation, inspect trace plots, R-hat, bulk and tail effective sample sizes
 - **`chains` in `control_bayes()`** sets the number of independent chains.
   Use four when practical so that R-hat and trace plots can reveal differences
   between chains.
-- **`adapt_delta`** sets Stan's target acceptance rate. Pass it via
-  `control_bayes(control = list(adapt_delta = 0.95))`. Raising it generally
-  reduces the step size and can reduce divergences at the cost of more
-  computation per transition.
+- **`adapt_delta`** sets Stan's target acceptance rate. Binary fits use
+  `adapt_delta = 0.95` unless you set it, instead of Stan's default of 0.8.
+  Pass another value via `control_bayes(control = list(adapt_delta = 0.99))`.
+  Raising it generally reduces the step size and can reduce divergences at
+  the cost of more computation per transition.
 - **`max_treedepth`** caps the length of each Stan trajectory. Pass it via
   `control_bayes(control = list(max_treedepth = 12))`. Increasing it can help
   if otherwise well-mixing chains frequently reach the cap. When chains are
@@ -157,9 +166,15 @@ imputation, inspect trace plots, R-hat, bulk and tail effective sample sizes
   and may increase ESS per retained draw. Start with `thin = 1` when storage
   and the number of imputations permit. For a fixed number of transitions,
   retaining every draw generally gives higher ESS than thinning.
-- **`two_step` in `control_bayes()`** optionally restarts the adapted chains
-  with a common capped step size and unit metric. If you try it, compare
-  diagnostics and runtime with the default sampler before using its draws.
+- **`rstan::rstan_options(threads_per_chain = 4)`** splits the likelihood of
+  each chain across threads. Draws are reproducible for a fixed seed and
+  thread count but differ between thread counts.
+
+`draws()` warns when R-hat of a coefficient, a correlation or the log
+posterior `lp__` exceeds 1.05, or when the effective sample size of a
+coefficient or a correlation is below 40% of the retained draws. The model's
+auxiliary variables are not saved, so poor mixing among them shows up in the
+R-hat of `lp__`.
 
 In a simulated two-arm trial with 12 follow-up visits and missingness rising
 from 5% to 90%, changing `lkj_eta` to 10 with the original initialization
