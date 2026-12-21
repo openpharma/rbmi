@@ -604,7 +604,7 @@ check_ESS <- function(stan_fit, n_draws, threshold_lowESS = 0.4) {
 #' @description
 #' Check that:
 #' 1. There are no divergent iterations.
-#' 2. The Bayesian Fraction of Missing Information (BFMI) is sufficiently low.
+#' 2. The Bayesian Fraction of Missing Information (BFMI) is available and sufficiently high.
 #' 3. The number of iterations that saturated the max treedepth is zero.
 #'
 #' Please see `rstan::check_hmc_diagnostics()` for details.
@@ -614,9 +614,14 @@ check_ESS <- function(stan_fit, n_draws, threshold_lowESS = 0.4) {
 #' @inherit check_mcmc return
 #'
 check_hmc_diagn <- function(stan_fit) {
+    bfmi <- rstan::get_bfmi(stan_fit)
+    if (any(!is.finite(bfmi))) {
+        warning("BFMI is unavailable for one or more chains.", call. = FALSE)
+    }
+
     if (
         any(rstan::get_divergent_iterations(stan_fit)) || # draws "out of the distribution"
-            isTRUE(rstan::get_bfmi(stan_fit) < 0.2) || # exploring well the target distribution
+            any(bfmi[is.finite(bfmi)] < 0.2) || # exploring well the target distribution
             any(rstan::get_max_treedepth_iterations(stan_fit)) # efficiency of the algorithm
     ) {
         warning(
