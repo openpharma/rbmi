@@ -177,6 +177,7 @@ test_that("extract_covariates", {
     expect_equal(extract_covariates(c("age", " age * sex")), c("age", "sex"))
     expect_equal(extract_covariates(c("age", " age :   sex ")), c("age", "sex"))
     expect_equal(extract_covariates(""), character(0))
+    expect_null(extract_covariates(NULL))
 })
 
 

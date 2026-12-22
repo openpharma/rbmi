@@ -9,10 +9,20 @@ extract_covariates(x)
 \arguments{
 \item{x}{string of variable names potentially including interaction terms}
 }
+\value{
+A character vector of unique variable names.
+Returns \code{NULL} if \code{x} is \code{NULL}.
+}
 \description{
 Takes a string including potentially model terms like \code{*} and \code{:} and
 extracts out the individual variables
 }
 \details{
 i.e.  \code{c("v1", "v2", "v2*v3", "v1:v2")} becomes \code{c("v1", "v2", "v3")}
+}
+\examples{
+extract_covariates(c("age", "sex"))
+extract_covariates(c("age", "age*sex", "bmi:height"))
+extract_covariates(NULL)
+
 }

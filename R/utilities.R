@@ -340,6 +340,16 @@ is_absent <- function(x, na = TRUE, blank = TRUE) {
 #' i.e.  `c("v1", "v2", "v2*v3", "v1:v2")` becomes `c("v1", "v2", "v3")`
 #'
 #' @param x string of variable names potentially including interaction terms
+#'
+#' @return A character vector of unique variable names.
+#'   Returns `NULL` if `x` is `NULL`.
+#'
+#' @examples
+#' extract_covariates(c("age", "sex"))
+#' extract_covariates(c("age", "age*sex", "bmi:height"))
+#' extract_covariates(NULL)
+#'
+#' @export
 extract_covariates <- function(x) {
     if (is.null(x)) {
         return(x)
@@ -996,7 +1006,11 @@ compile_stan_model <- function(model_string, model_name) {
     # non-reproducibility as compiling is conditional on whether a cached model
     # is available. Restore the state so both paths behave identically.
     # See https://github.com/openpharma/rbmi/issues/469
-    seed_existed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
+    seed_existed <- exists(
+        ".Random.seed",
+        envir = globalenv(),
+        inherits = FALSE
+    )
     current_seed_state <- globalenv()$.Random.seed
     on.exit({
         if (seed_existed) {
@@ -1006,7 +1020,9 @@ compile_stan_model <- function(model_string, model_name) {
                 envir = globalenv(),
                 inherits = FALSE
             )
-        } else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
+        } else if (
+            exists(".Random.seed", envir = globalenv(), inherits = FALSE)
+        ) {
             rm(".Random.seed", envir = globalenv(), inherits = FALSE)
         }
     })
