@@ -2,8 +2,6 @@
 
 ## New Features
 
-* `extract_covariates()` is now exported. This utility splits covariate specifications containing interaction operators (`*`, `:`) into individual variable names.(#652)
-
 * Count outcomes with negative multinomial regression imputation models are now supported. Please see the new counts outcomes vignette, as well as the corresponding new statistical specifications for count outcomes vignette, for an introduction. In addition to new S3 methods and new arguments for existing functions, the analysis function `neg_bin_regression()` conducting negative binomial regression analysis, the simulation function `simulate_count_data()`, as well as the data wrangling function `split_time()` to support more complex time period patterns, have been added. Controlled count imputation strategies are defined with `count_strategy()` and collected with `get_count_strategies()`.
 
 * `draws()` has a new `outcome` argument. By default the outcome type is determined from `vars`: count outcomes are specified with `set_vars(period = , duration = )`.
@@ -48,6 +46,8 @@
 * Getting a Stan model no longer leaves `.Random.seed` set to `NULL` when no random seed existed beforehand, which previously caused a warning on the next random draw.
 
 ## Miscellaneous
+
+* Export`extract_covariates()`(#652).
 
 * The minimum required R version is now 4.3.0. Examples, tests and scripts use the native pipe instead of magrittr pipes. (#630)
 
