@@ -48,6 +48,7 @@ NSDCR
 NegMult
 NegativeBinomial
 Nonresponse
+OO
 ORCID
 Poisson
 Psychopharmacol
@@ -75,6 +76,7 @@ bmatrix
 cdot
 com
 cutoff
+det
 doi
 dotsc
 estimand
@@ -82,9 +84,12 @@ estimands
 etc
 frac
 geq
+iD
 ij
 ik
 infty
+jj
+jk
 ldots
 leq
 lsmean
@@ -101,6 +106,8 @@ noncentrality
 nonfinite
 nonpositive
 nonresponse
+nonresponses
+nonzero
 obs
 precompilation
 pst
@@ -117,3 +124,4 @@ u
 un
 unimputed
 unrounded
+varepsilon

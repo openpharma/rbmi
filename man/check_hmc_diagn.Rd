@@ -10,7 +10,7 @@ check_hmc_diagn(stan_fit)
 \item{stan_fit}{A \code{stanfit} object.}
 }
 \value{
-A warning message in case of detected problems.
+A vector of BFMI values, one per chain.
 }
 \description{
 Check that:
@@ -21,4 +21,10 @@ Check that:
 }
 
 Please see \code{rstan::check_hmc_diagnostics()} for details.
+}
+\examples{
+\dontrun{
+# drawObjBayes is the Bayesian draws object from the draws() example.
+check_hmc_diagn(drawObjBayes$fit)
+}
 }

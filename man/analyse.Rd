@@ -132,7 +132,7 @@ this provides utility variables such as \code{is_missing} which can be used to i
 exactly which visits have been imputed.
 
 Additive delta adjustments are supported only for continuous outcomes.
-For count outcomes, \code{delta} must be \code{NULL} in both this function and
+For count and binary outcomes, \code{delta} must be \code{NULL} in both this function and
 \code{\link[=extract_imputed_dfs]{extract_imputed_dfs()}}. Use rate multipliers in \code{\link[=count_strategy]{count_strategy()}} for
 count sensitivity analyses.
 

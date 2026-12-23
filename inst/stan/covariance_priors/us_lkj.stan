@@ -2,6 +2,7 @@
 
 data {
     array[G] matrix[n_visit, n_visit] Sigma_par; // Used to extract variance prior parameters.
+    real<lower=0> lkj_eta; // LKJ correlation prior parameter.
 }
 
 transformed data {
@@ -31,7 +32,7 @@ model {
     for(g in 1:G){
         // Note that this is not vectorized in the matrices so we have to do this
         // inside this loop.
-        corr_chol[g] ~ lkj_corr_cholesky(1.0); 
+        corr_chol[g] ~ lkj_corr_cholesky(lkj_eta);
         // Note that we need to pass the estimated sigma, not sigma^2 here as 
         // the scale parameter.
         // Note also the parallel vectorization in the vars[g]/sds_par[g] elements.

@@ -15,4 +15,6 @@ articles:
         - '`CondMean_Inference`'        
         - count
         - '`stat_specs_counts`'
+        - binary
+        - '`stat_specs_binary`'
         - FAQ

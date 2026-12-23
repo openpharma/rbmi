@@ -46,6 +46,7 @@ adjust_dimensions <- function(same_cov, param_list) {
 #' @param mmrm_initial A list containing the initial MMRM fit results, which includes
 #'   the relevant frequentist estimates.
 #' @param same_cov A logical indicating whether to use the same covariance structure for all groups.
+#' @param lkj_eta A positive shape parameter for the LKJ prior, if specified.
 #' @return Modified `stan_data` with prior parameters added.
 #'
 #' @keywords internal
@@ -54,10 +55,14 @@ prepare_prior_params <- function(
     covariance,
     prior_cov,
     mmrm_initial,
-    same_cov
+    same_cov,
+    lkj_eta = NULL
 ) {
     if (covariance == "us") {
         stan_data$Sigma_par <- adjust_dimensions(same_cov, mmrm_initial$sigma)
+        if (prior_cov == "lkj") {
+            stan_data$lkj_eta <- if (is.null(lkj_eta)) 1 else lkj_eta
+        }
     } else if (covariance %in% c("ar1", "cs")) {
         stan_data$sd_par <- adjust_dimensions(same_cov, mmrm_initial$sd)
         stan_data$rho_par <- adjust_dimensions(same_cov, mmrm_initial$rho)
@@ -114,7 +119,10 @@ unidentified_design_terms <- function(designmat, term_names = NULL) {
     if (design_qr$rank == ncol(designmat)) {
         return(character(0))
     }
-    unidentified <- design_qr$pivot[seq.int(design_qr$rank + 1, ncol(designmat))]
+    unidentified <- design_qr$pivot[seq.int(
+        design_qr$rank + 1,
+        ncol(designmat)
+    )]
     term_names[unidentified]
 }
 
@@ -136,7 +144,11 @@ unidentified_design_terms <- function(designmat, term_names = NULL) {
 #'   column rank; otherwise raises an error.
 #'
 #' @keywords internal
-check_continuous_design_rank <- function(designmat, outcome, term_names = NULL) {
+check_continuous_design_rank <- function(
+    designmat,
+    outcome,
+    term_names = NULL
+) {
     observed_design <- as.matrix(designmat[!is.na(outcome), , drop = FALSE])
     unidentified <- unidentified_design_terms(observed_design, term_names)
     if (length(unidentified) > 0) {
@@ -216,7 +228,7 @@ check_continuous_design_rank <- function(designmat, outcome, term_names = NULL) 
 #'
 #' @import methods
 fit_mcmc <- function(
-    outcome_type = c("continuous", "count"),
+    outcome_type = c("continuous", "count", "binary"),
     designmat,
     outcome,
     outcome_unscaled = NULL,
@@ -231,12 +243,8 @@ fit_mcmc <- function(
 ) {
     outcome_type <- match.arg(outcome_type)
 
-    # `fit_mcmc()` is also used directly in tests and by downstream code.  The
-    # main `draws.bayes()` path supplies already scaled inputs and a scaler for
-    # converting the posterior draws back to the original scale.  Preserve the
-    # former direct-call interface by preparing those inputs when no scaler is
-    # supplied.
-    if (is.null(scaler)) {
+    # Binary fits condition the design in binary_design_transform() instead.
+    if (outcome_type != "binary" && is.null(scaler)) {
         outcome_unscaled <- outcome
         model_df <- cbind(outcome, designmat)
         scaler <- scalerConstructor$new(model_df)
@@ -285,7 +293,8 @@ fit_mcmc <- function(
             covariance = method$covariance,
             prior_cov = method$prior_cov,
             mmrm_initial = mmrm_initial,
-            same_cov = method$same_cov
+            same_cov = method$same_cov,
+            lkj_eta = method$lkj_eta
         )
 
         control <- complete_control_bayes(
@@ -309,12 +318,7 @@ fit_mcmc <- function(
             ),
             control
         )
-    } else {
-        assert_that(
-            outcome_type == "count",
-            msg = "Currently only continuous and count outcomes are supported"
-        )
-
+    } else if (outcome_type == "count") {
         stan_data <- prepare_stan_data_count(
             ddat = designmat,
             subjid = subjid,
@@ -339,11 +343,38 @@ fit_mcmc <- function(
             ),
             control
         )
+    } else {
+        stan_data <- prepare_stan_data_binary(
+            designmat,
+            subjid,
+            visit,
+            outcome_unscaled,
+            group,
+            method
+        )
+
+        control <- complete_control_bayes_binary(method, quiet, stan_data)
+        model <- get_stan_model_binary()
+        # One partial sum per thread keeps the summation order fixed for a thread count.
+        threads <- rstan::rstan_options("threads_per_chain")
+        if (threads > 1L) {
+            # Blocks are split to similar sizes; several slices per thread even out the rest.
+            stan_data$grainsize <- as.integer(ceiling(
+                stan_data$B / (4 * threads)
+            ))
+        }
+
+        sampling_args <- c(
+            list(
+                object = model,
+                data = stan_data,
+                pars = c("beta", if (stan_data$D > 1) "rho")
+            ),
+            control
+        )
     }
 
-    stan_fit <- record({
-        do.call(rstan::sampling, sampling_args)
-    })
+    stan_fit <- record(do.call(rstan::sampling, sampling_args))
 
     if (!is.null(stan_fit$errors)) {
         stop(stan_fit$errors)
@@ -366,8 +397,12 @@ fit_mcmc <- function(
 
     # handle warning: display only warnings if
     # 1) the warning is not in ignorable_warnings
+    # 2) the warning is not rstan's R-hat warning, which check_rhat() replaces
     warnings <- stan_fit$warnings
-    warnings_not_allowed <- warnings[!warnings %in% ignorable_warnings]
+    warnings_not_allowed <- warnings[
+        !warnings %in% ignorable_warnings &
+            !grepl("^The largest R-hat is", warnings)
+    ]
     for (warning_i in warnings_not_allowed) {
         warning(warning_i, call. = FALSE)
     }
@@ -398,7 +433,7 @@ fit_mcmc <- function(
         draws$sigma <- lapply(draws$sigma, function(covs) {
             lapply(covs, scaler$unscale_sigma)
         })
-    } else {
+    } else if (outcome_type == "count") {
         draws <- extract_draws_count(fit, method$n_samples)
 
         if (!method$same_cov) {
@@ -419,6 +454,8 @@ fit_mcmc <- function(
         }
 
         draws$beta <- lapply(draws$beta, scaler$unscale_beta_log_link)
+    } else {
+        draws <- extract_draws_binary(fit, method, stan_data$D, levels(group))
     }
 
     ret_obj <- list(
@@ -426,6 +463,13 @@ fit_mcmc <- function(
         "fit" = fit,
         "initialisation" = attr(control, "initialisation")
     )
+
+    if (outcome_type == "binary") {
+        ret_obj$diagnostics <- rstan::get_sampler_params(
+            fit,
+            inc_warmup = FALSE
+        )
+    }
 
     return(ret_obj)
 }
@@ -546,7 +590,10 @@ extract_draws <- function(stan_fit, n_samples) {
 #' @param stan_fit A `stanfit` object.
 #'
 #' @return
-#' A named vector containing the ESS for each parameter of the model.
+#' A named vector containing the ESS for each saved parameter of the model.
+#' `lp__` is excluded: without thinning its ESS is often below the warning
+#' threshold although the parameters mix well. Its mixing is checked with
+#' R-hat in [check_rhat()].
 #'
 get_ESS <- function(stan_fit) {
     # `sampling()` retains only the parameters requested in `pars`.  These are
@@ -571,18 +618,24 @@ get_ESS <- function(stan_fit) {
 #' `check_ESS()` works as follows:
 #' 1. Extract the ESS from `stan_fit` for each parameter of the model.
 #' 2. Compute the relative ESS (i.e. the ESS divided by the number of draws).
-#' 3. Check whether for any of the parameter the ESS is lower than `threshold`.
+#' 3. Check whether for any parameter the relative ESS is lower than `threshold_lowESS`.
 #'    If for at least one parameter the relative ESS is below the threshold,
 #'    a warning is thrown.
 #'
-#' @inherit check_mcmc return
-#'
+#' @return A named vector of ESS values for saved parameters, excluding `lp__`.
+#' @examples
+#' \dontrun{
+#' # drawObjBayes is the Bayesian draws object from the draws() example.
+#' check_ESS(drawObjBayes$fit, n_draws = 150)
+#' }
+#' @export
 check_ESS <- function(stan_fit, n_draws, threshold_lowESS = 0.4) {
     ESS <- get_ESS(stan_fit)
 
-    n_low_ESS <- sum((ESS / n_draws) < threshold_lowESS)
+    # Stan reports undefined ESS for constant parameters such as correlation diagonals.
+    n_low_ESS <- sum((ESS / n_draws) < threshold_lowESS, na.rm = TRUE)
 
-    if (any((ESS / n_draws) < threshold_lowESS)) {
+    if (n_low_ESS > 0) {
         warning(
             paste0(
                 "The Effective Sample Size is below ",
@@ -595,7 +648,57 @@ check_ESS <- function(stan_fit, n_draws, threshold_lowESS = 0.4) {
         )
     }
 
-    return(invisible(NULL))
+    return(ESS)
+}
+
+
+#' Diagnostics of the MCMC based on R-hat
+#'
+#' @description
+#' Check that the rank-normalized split R-hat of every saved parameter and of
+#' `lp__` is at most `threshold`. Mixing of parameters that are not saved, such
+#' as the auxiliary variables of the binary model, shows up in `lp__`.
+#'
+#' @param stan_fit A `stanfit` object.
+#' @param threshold Largest acceptable R-hat.
+#'
+#' @return A named vector of R-hat values for saved parameters and `lp__`,
+#' omitting values that cannot be computed.
+#' @examples
+#' \dontrun{
+#' # drawObjBayes is the Bayesian draws object from the draws() example.
+#' check_rhat(drawObjBayes$fit)
+#' }
+#' @export
+check_rhat <- function(stan_fit, threshold = 1.05) {
+    rhat <- get_rhat(as.array(stan_fit))
+    if (length(rhat) && max(rhat) > threshold) {
+        worst <- which.max(rhat)
+        warning(
+            sprintf(
+                "The largest R-hat is %.3g (for `%s`), above %s, indicating chains have not mixed. %s",
+                rhat[worst],
+                names(rhat)[worst],
+                threshold,
+                "Please consider increasing burn-in and/or burn-between, or the number of samples"
+            ),
+            call. = FALSE
+        )
+    }
+    return(rhat)
+}
+
+
+#' Rank-normalized split R-hat of posterior draws
+#'
+#' @param sims Array of draws with dimensions iterations, chains and parameters.
+#' @return Named vector of R-hat values, omitting parameters without variation.
+#' @keywords internal
+get_rhat <- function(sims) {
+    rhat <- apply(sims, 3L, function(x) {
+        if (length(unique(as.vector(x))) > 1L) rstan::Rhat(x) else NA_real_
+    })
+    rhat[!is.na(rhat)]
 }
 
 
@@ -611,8 +714,13 @@ check_ESS <- function(stan_fit, n_draws, threshold_lowESS = 0.4) {
 #'
 #' @param stan_fit A `stanfit` object.
 #'
-#' @inherit check_mcmc return
-#'
+#' @return A vector of BFMI values, one per chain.
+#' @examples
+#' \dontrun{
+#' # drawObjBayes is the Bayesian draws object from the draws() example.
+#' check_hmc_diagn(drawObjBayes$fit)
+#' }
+#' @export
 check_hmc_diagn <- function(stan_fit) {
     bfmi <- rstan::get_bfmi(stan_fit)
     if (any(!is.finite(bfmi))) {
@@ -630,34 +738,45 @@ check_hmc_diagn <- function(stan_fit) {
         )
     }
 
-    return(invisible(NULL))
+    return(bfmi)
 }
 
 
 #' Diagnostics of the MCMC
 #'
-#' @param stan_fit A `stanfit` object.
-#' @param n_draws Number of MCMC draws.
+#' @param stan_fit A `stanfit` object, available as the `fit` component of a
+#' Bayesian [draws()] result.
+#' @param n_draws Total number of retained MCMC draws across chains, corresponding
+#' to `n_samples` supplied to [method_bayes()].
 #' @param threshold_lowESS A number in `[0,1]` indicating the minimum acceptable
 #' value of the relative ESS. See details.
 #'
 #' @details
-#' Performs checks of the quality of the MCMC. See [check_ESS()] and [check_hmc_diagn()]
-#' for details.
+#' Performs checks of the quality of the MCMC. See [check_ESS()], [check_rhat()]
+#' and [check_hmc_diagn()] for details.
 #'
 #' @returns
-#' A warning message in case of detected problems.
-#'
+#' A list with `ESS`, `rhat`, and `bfmi` components, as returned by the
+#' individual diagnostic functions. The checks also warn about potential problems.
+#' @examples
+#' \dontrun{
+#' # drawObjBayes is the Bayesian draws object from the draws() example.
+#' diagnostics <- check_mcmc(drawObjBayes$fit, n_draws = 150)
+#' diagnostics$rhat
+#' }
+#' @export
 check_mcmc <- function(stan_fit, n_draws, threshold_lowESS = 0.4) {
-    check_ESS(
+    ESS <- check_ESS(
         stan_fit = stan_fit,
         n_draws = n_draws,
         threshold_lowESS = threshold_lowESS
     )
 
-    check_hmc_diagn(stan_fit)
+    rhat <- check_rhat(stan_fit)
 
-    return(invisible(NULL))
+    bfmi <- check_hmc_diagn(stan_fit)
+
+    return(list(ESS = ESS, rhat = rhat, bfmi = bfmi))
 }
 
 

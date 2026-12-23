@@ -7,8 +7,11 @@ devtools::install(dependencies = FALSE)
 
 render_timed <- function(vignette) {
     start <- proc.time()[["elapsed"]]
-    on.exit(cat(sprintf("\n%s: %.2f seconds\n", vignette,
-                        proc.time()[["elapsed"]] - start)))
+    on.exit(cat(sprintf(
+        "\n%s: %.2f seconds\n",
+        vignette,
+        proc.time()[["elapsed"]] - start
+    )))
     rmarkdown::render(
         input = file.path("./vignettes", paste0(vignette, ".Rmd")),
         output_dir = "./vignettes/",
@@ -18,6 +21,8 @@ render_timed <- function(vignette) {
 
 render_timed("quickstart")
 render_timed("stat_specs")
+render_timed("binary")
+render_timed("stat_specs_binary")
 render_timed("count")
 render_timed("stat_specs_counts")
 render_timed("advanced")

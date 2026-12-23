@@ -157,7 +157,7 @@ test_that("split_dim creates a list from an array as expected", {
 })
 
 
-test_that("get_ESS excludes lp__ from the Stan summary", {
+test_that("get_ESS excludes lp__ from the saved parameters", {
     methods::setClass("stanfit_ess_test", slots = c(sim = "list"))
     methods::setMethod(
         "summary",
@@ -176,6 +176,32 @@ test_that("get_ESS excludes lp__ from the Stan summary", {
     ESS <- get_ESS(stan_fit)
 
     expect_identical(ESS, c(beta = 100, sigma = 200))
+})
+
+
+test_that("check_rhat warns about the worst mixed parameter, including lp__", {
+    skip_if_not_installed("rstan")
+    set.seed(3)
+    n <- 200
+    sims <- array(
+        rnorm(n * 2 * 3),
+        dim = c(n, 2, 3),
+        dimnames = list(NULL, NULL, c("beta[1]", "rho[1,1]", "lp__"))
+    )
+    sims[,, "rho[1,1]"] <- 0.5
+    rhat <- get_rhat(sims)
+    expect_named(rhat, c("beta[1]", "lp__"))
+    expect_true(all(rhat < 1.05))
+
+    registerS3method("as.array", "rhat_test", function(x, ...) x$sims)
+    fit <- structure(list(sims = sims), class = "rhat_test")
+    expect_equal(check_rhat(fit), rhat)
+    # One chain stuck away from the other.
+    fit$sims[, 2, "lp__"] <- fit$sims[, 2, "lp__"] + 5
+    expect_warning(
+        check_rhat(fit),
+        "The largest R-hat is [0-9.]+ \\(for `lp__`\\), above 1.05"
+    )
 })
 
 
@@ -204,7 +230,7 @@ test_that("HMC diagnostics report low and unavailable BFMI", {
     unavailable_warning <- "BFMI is unavailable for one or more chains."
     hmc_warning <- "Lack of efficiency in the HMC sampler: please consider increasing the burn-in period."
 
-    expect_no_warning(check_hmc_diagn(NULL))
+    expect_identical(check_hmc_diagn(NULL), bfmi)
     for (unavailable in c(NA_real_, NaN, Inf, -Inf)) {
         bfmi <- c(unavailable, 0.2)
         expect_identical(collect_warnings(), unavailable_warning)
@@ -217,6 +243,38 @@ test_that("HMC diagnostics report low and unavailable BFMI", {
     bfmi <- c(NaN, 0.5)
     divergent <- TRUE
     expect_identical(collect_warnings(), c(unavailable_warning, hmc_warning))
+})
+
+
+test_that("diagnostic checks return their results", {
+    skip_if_not(is_core_test())
+    ess <- c(beta = 100, sigma = 200)
+    local_mocked_bindings(get_ESS = function(stan_fit) ess)
+    expect_identical(check_ESS(NULL, n_draws = 200), ess)
+    expect_warning(result <- check_ESS(NULL, n_draws = 1000), "Effective Sample Size")
+    expect_identical(result, ess)
+})
+
+
+test_that("check_mcmc combines diagnostic results", {
+    skip_if_not(is_core_test())
+    ess <- c(beta = 100)
+    rhat <- c(beta = 1.01)
+    bfmi <- c(0.5, 0.6)
+    local_mocked_bindings(
+        check_ESS = function(stan_fit, n_draws, threshold_lowESS) {
+            expect_identical(stan_fit, "fit")
+            expect_identical(n_draws, 200)
+            expect_identical(threshold_lowESS, 0.3)
+            ess
+        },
+        check_rhat = function(stan_fit) rhat,
+        check_hmc_diagn = function(stan_fit) bfmi
+    )
+    expect_identical(
+        check_mcmc("fit", 200, 0.3),
+        list(ESS = ess, rhat = rhat, bfmi = bfmi)
+    )
 })
 
 
@@ -806,6 +864,32 @@ test_that("prepare_prior_params gives one row of correlations per group with two
     }
 })
 
+test_that("continuous Stan data carries the LKJ shape for shared and separate matrices", {
+    sigma <- list(diag(2), 2 * diag(2))
+    for (same_cov in c(TRUE, FALSE)) {
+        for (eta in list(NULL, 4)) {
+            stan <- prepare_prior_params(
+                list(),
+                "us",
+                "lkj",
+                list(sigma = sigma),
+                same_cov,
+                eta
+            )
+            expect_identical(stan$lkj_eta, if (is.null(eta)) 1 else eta)
+            expect_identical(stan$Sigma_par, if (same_cov) sigma[1L] else sigma)
+        }
+    }
+    stan <- prepare_prior_params(
+        list(),
+        "us",
+        "default",
+        list(sigma = sigma),
+        TRUE
+    )
+    expect_false("lkj_eta" %in% names(stan))
+})
+
 test_that("prepare_prior_params works for AR1", {
     skip_if_not(is_extended_test())
 
@@ -900,6 +984,12 @@ test_that("fit_mcmc can recover known values with same_cov = TRUE", {
         method = method,
         quiet = TRUE
     )
+
+    # Reuse the fitted model to check the public diagnostics together.
+    diagnostics <- check_mcmc(fit$fit, method$n_samples)
+    expect_equal(diagnostics$ESS, check_ESS(fit$fit, method$n_samples))
+    expect_equal(diagnostics$rhat, check_rhat(fit$fit))
+    expect_equal(diagnostics$bfmi, check_hmc_diagn(fit$fit))
 
     beta_within <- get_within(fit$samples$beta, c(10, 6, 3, 7, 0, 0, 7, 14))
     assert_that(all(beta_within$inside))
