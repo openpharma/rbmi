@@ -362,6 +362,31 @@ second draw is the usual Gaussian conditional because the missing visits
 have no sign constraints. If every visit is missing, the sampler draws
 directly from $N(\mu,\Sigma)$. If every visit is observed, it skips sampling.
 
+#### Computing the conditional normal draw
+
+In step 2, `sample_truncated_mvnorm()` uses the Cholesky factor already
+computed for the observed block in step 1. Let $R_{OO}$ be the upper
+triangular factor with $\Sigma_{OO}=R_{OO}^\top R_{OO}$. The function computes
+$W=\Sigma_{OO}^{-1}\Sigma_{OM}$ using two triangular solves:
+
+$$
+R_{OO}^\top T=\Sigma_{OM},\qquad R_{OO}W=T.
+$$
+
+These are the forward and backward substitutions performed by
+`forwardsolve()` and `backsolve()`. With this same $W$, the conditional mean
+and covariance are
+
+$$
+\mu_c=\mu_M+W^\top(Z_O-\mu_O),\qquad
+S_c=\Sigma_{MM}-\Sigma_{OM}^\top W.
+$$
+
+The function averages $S_c$ with its transpose to remove numerical asymmetry
+before computing the upper triangular Cholesky factor $R_c$, with
+$R_c^\top R_c=(S_c+S_c^\top)/2$. It draws $\xi\sim N(0,I_{|M|})$ and returns
+$Z_M=\mu_c+R_c^\top\xi$ for the missing latent coordinates.
+
 #### Conditioning on a later observed sign
 
 Drawing the observed latent values jointly lets a later sign inform earlier

@@ -578,7 +578,8 @@ structure to draw the latent vector in two steps:</p>
 <li><strong>Draw the observed latent values.</strong> Draw <span class="math inline">\(Z_O\)</span> from
 <span class="math inline">\(N(\mu_O,\Sigma_{OO})\)</span> truncated to the observed signs. By default,
 <code>rbmi</code> generates 64 proposals from the untruncated normal and takes the
-first one that matches every sign. If all proposals fail, it uses
+first one that matches every sign. (Note that the number 64 is kind of
+arbitrarily chosen here.) If all proposals fail, it uses
 <code>TruncatedNormal::rtmvnorm()</code> to draw from the same truncated distribution
 by minimax tilting <span class="citation">(<a href="#ref-Botev2017">Botev 2017</a>)</span>.</li>
 <li><strong>Draw the missing latent values.</strong> Given <span class="math inline">\(Z_O\)</span>, draw <span class="math inline">\(Z_M\)</span> from a normal
@@ -591,8 +592,29 @@ The imputed response at visit <span class="math inline">\(j\in M\)</span> is <sp
 second draw is the usual Gaussian conditional because the missing visits
 have no sign constraints. If every visit is missing, the sampler draws
 directly from <span class="math inline">\(N(\mu,\Sigma)\)</span>. If every visit is observed, it skips sampling.</p>
-<div id="conditioning-on-a-later-observed-sign" class="section level4" number="3.3.1">
-<h4><span class="header-section-number">3.3.1</span> Conditioning on a later observed sign</h4>
+<div id="computing-the-conditional-normal-draw" class="section level4" number="3.3.1">
+<h4><span class="header-section-number">3.3.1</span> Computing the conditional normal draw</h4>
+<p>In step 2, <code>sample_truncated_mvnorm()</code> uses the Cholesky factor already
+computed for the observed block in step 1. Let <span class="math inline">\(R_{OO}\)</span> be the upper
+triangular factor with <span class="math inline">\(\Sigma_{OO}=R_{OO}^\top R_{OO}\)</span>. The function computes
+<span class="math inline">\(W=\Sigma_{OO}^{-1}\Sigma_{OM}\)</span> using two triangular solves:</p>
+<p><span class="math display">\[
+R_{OO}^\top T=\Sigma_{OM},\qquad R_{OO}W=T.
+\]</span></p>
+<p>These are the forward and backward substitutions performed by
+<code>forwardsolve()</code> and <code>backsolve()</code>. With this same <span class="math inline">\(W\)</span>, the conditional mean
+and covariance are</p>
+<p><span class="math display">\[
+\mu_c=\mu_M+W^\top(Z_O-\mu_O),\qquad
+S_c=\Sigma_{MM}-\Sigma_{OM}^\top W.
+\]</span></p>
+<p>The function averages <span class="math inline">\(S_c\)</span> with its transpose to remove numerical asymmetry
+before computing the upper triangular Cholesky factor <span class="math inline">\(R_c\)</span>, with
+<span class="math inline">\(R_c^\top R_c=(S_c+S_c^\top)/2\)</span>. It draws <span class="math inline">\(\xi\sim N(0,I_{|M|})\)</span> and returns
+<span class="math inline">\(Z_M=\mu_c+R_c^\top\xi\)</span> for the missing latent coordinates.</p>
+</div>
+<div id="conditioning-on-a-later-observed-sign" class="section level4" number="3.3.2">
+<h4><span class="header-section-number">3.3.2</span> Conditioning on a later observed sign</h4>
 <p>Drawing the observed latent values jointly lets a later sign inform earlier
 latent values. In the forward pass described by <span class="citation">Cro et al. (<a href="#ref-Cro2025">2025</a>)</span> (Section 3.3,
 Step 5), each latent draw conditions on earlier draws and is truncated at
