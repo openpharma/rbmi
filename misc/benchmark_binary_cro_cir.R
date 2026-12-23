@@ -142,8 +142,9 @@ compare_cro <- function(stan, stan_seconds) {
   ref <- stan_summary[match(params$variable, stan_summary$variable), ]
   params$difference_from_stan_in_mcse <- ifelse(params$backend == "RStan NUTS", NA_real_,
     (params$mean - ref$mean) / sqrt(params$mcse_mean^2 + ref$mcse_mean^2))
-  write.csv(params, "misc/benchmark_binary_cro_posterior_results.csv", row.names = FALSE, na = "")
-  write.csv(do.call(rbind, endpoints), "misc/benchmark_binary_cro_cir_results.csv", row.names = FALSE)
+  dir.create("local", showWarnings = FALSE, recursive = TRUE)
+  write.csv(params, "local/benchmark_binary_cro_posterior_results.csv", row.names = FALSE, na = "")
+  write.csv(do.call(rbind, endpoints), "local/benchmark_binary_cro_cir_results.csv", row.names = FALSE)
 }
 
 if (sys.nframe() == 0L) {

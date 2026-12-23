@@ -159,7 +159,8 @@ if (sys.nframe() == 0L) {
     arms <- lapply(1:2, fit_cro_arm, seed = seed)
     do.call(rbind, lapply(arms, "[[", "summary"))
   })
-  output <- "misc/benchmark_binary_pseudo_marginal_results.csv"
+  dir.create("local", showWarnings = FALSE, recursive = TRUE)
+  output <- "local/benchmark_binary_pseudo_marginal_results.csv"
   write.csv(do.call(rbind, results), output, row.names = FALSE, na = "")
   message("Saved ", output)
 }

@@ -631,7 +631,7 @@ seed, arm and parameter, including the Week 6/8 partial correlation given the
 other three visits and the smallest eigenvalue. The CSV records elapsed time
 per arm for the rerun. The table above preserves the original timings.
 [Benchmark script](benchmark_binary_pseudo_marginal.R) and
-[per-parameter results](benchmark_binary_pseudo_marginal_results.csv).
+[per-parameter results](../local/benchmark_binary_pseudo_marginal_results.csv).
 
 #### Applying the sampler to Cro's Week 8 estimand {#sec-cro-pm-cir}
 
@@ -693,8 +693,8 @@ the pooled odds ratios and 95% confidence intervals. Its finite-imputation
 MCSE is the SD of the completed-data log odds ratios divided by the square
 root of 1,000, conditional on the available posterior draws.
 [Comparison script](benchmark_binary_cro_cir.R),
-[posterior results](benchmark_binary_cro_posterior_results.csv) and
-[pooled CIR results](benchmark_binary_cro_cir_results.csv).
+[posterior results](../local/benchmark_binary_cro_posterior_results.csv) and
+[pooled CIR results](../local/benchmark_binary_cro_cir_results.csv).
 
 #### Practicality as an additional rbmi sampler
 
