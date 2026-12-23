@@ -309,15 +309,13 @@ complete_control_bayes_binary <- function(method, quiet, stan_data) {
         control$thin,
         method$n_samples
     )
-    valid_count <- function(x) {
-        is.numeric(x) &&
-            length(x) == 1L &&
-            is.finite(x) &&
-            x >= 0 &&
-            x == floor(x)
-    }
     assert_that(
-        all(vapply(counts, valid_count, logical(1))) &&
+        all(lengths(counts) == 1L) &&
+            is.numeric(control$warmup) &&
+            is.numeric(control$chains) &&
+            is.numeric(control$thin) &&
+            is.numeric(method$n_samples) &&
+            are_valid_counts(unlist(counts)) &&
             all(unlist(counts[-1]) > 0),
         msg = "Specify nonnegative integer warmup and positive integer chains, thin and n_samples."
     )

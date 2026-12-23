@@ -74,11 +74,7 @@ neg_bin_regression <- function(data, vars) {
         msg = "`data[[vars$group]]` must be a factor with at least 2 observed levels"
     )
     assert_that(
-        is.numeric(data[[outcome]]),
-        !anyNA(data[[outcome]]),
-        all(is.finite(data[[outcome]])),
-        all(data[[outcome]] >= 0),
-        all(data[[outcome]] == trunc(data[[outcome]])),
+        are_valid_counts(data[[outcome]]),
         msg = "`data[[vars$outcome]]` must contain finite, non-negative integer counts"
     )
     assert_that(

@@ -1,3 +1,20 @@
+#' Check counts
+#'
+#' Check whether a numeric value or vector contains finite nonnegative whole
+#' numbers. An empty numeric vector is valid for `are_valid_counts()`.
+#'
+#' @param x An object to check.
+#' @return A single logical value. `is_valid_count()` also requires length one.
+#' @keywords internal
+is_valid_count <- function(x) {
+    length(x) == 1L && are_valid_counts(x)
+}
+
+#' @rdname is_valid_count
+are_valid_counts <- function(x) {
+    is.numeric(x) && all(is.finite(x) & x >= 0 & x == floor(x))
+}
+
 #' Set Class
 #'
 #' Utility function to set an objects class.
@@ -1012,7 +1029,11 @@ compile_stan_model <- function(model_string, model_name) {
     # non-reproducibility as compiling is conditional on whether a cached model
     # is available. Restore the state so both paths behave identically.
     # See https://github.com/openpharma/rbmi/issues/469
-    seed_existed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
+    seed_existed <- exists(
+        ".Random.seed",
+        envir = globalenv(),
+        inherits = FALSE
+    )
     current_seed_state <- globalenv()$.Random.seed
     on.exit({
         if (seed_existed) {
@@ -1022,7 +1043,9 @@ compile_stan_model <- function(model_string, model_name) {
                 envir = globalenv(),
                 inherits = FALSE
             )
-        } else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
+        } else if (
+            exists(".Random.seed", envir = globalenv(), inherits = FALSE)
+        ) {
             rm(".Random.seed", envir = globalenv(), inherits = FALSE)
         }
     })

@@ -480,3 +480,30 @@ test_that("frm_find_and_replace works as expected", {
     environment(expected) <- globalenv()
     expect_equal(actual, expected)
 })
+
+test_that("is_valid_count checks scalar nonnegative whole numbers", {
+    expect_true(is_valid_count(0))
+    expect_true(is_valid_count(2L))
+    for (x in list(
+        -1,
+        1.5,
+        NA_real_,
+        NaN,
+        Inf,
+        numeric(),
+        c(1, 2),
+        "1",
+        TRUE,
+        NULL
+    )) {
+        expect_false(is_valid_count(x))
+    }
+})
+
+test_that("are_valid_counts checks numeric vectors", {
+    expect_true(are_valid_counts(numeric()))
+    expect_true(are_valid_counts(c(0, 1, 42)))
+    for (x in list(c(1, -1), c(1, 1.5), c(1, NA), c(1, Inf), c("1", "2"), TRUE, NULL)) {
+        expect_false(are_valid_counts(x))
+    }
+})

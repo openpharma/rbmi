@@ -70,10 +70,8 @@ simulate_binary_data <- function(
             msg = sprintf("`%s$mu` must contain finite means for baseline and at least one follow-up", arg)
         )
         assert_that(
-            is.numeric(pars$n),
-            length(pars$n) == 1L,
-            is.finite(pars$n),
-            pars$n > 0 && pars$n == trunc(pars$n),
+            is_valid_count(pars$n),
+            pars$n > 0,
             msg = sprintf("`%s$n` must be a positive integer", arg)
         )
         sigma_msg <- sprintf(
