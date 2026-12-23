@@ -179,6 +179,47 @@ test_that("get_ESS excludes lp__ from the Stan summary", {
 })
 
 
+test_that("HMC diagnostics report low and unavailable BFMI", {
+    skip_if_not(is_core_test())
+    skip_if_not_installed("rstan")
+    bfmi <- c(0.5, 0.6)
+    divergent <- FALSE
+    local_mocked_bindings(
+        get_divergent_iterations = function(stan_fit) divergent,
+        get_bfmi = function(stan_fit) bfmi,
+        get_max_treedepth_iterations = function(stan_fit) c(FALSE, FALSE),
+        .package = "rstan"
+    )
+    collect_warnings <- function() {
+        warnings <- character()
+        withCallingHandlers(
+            check_hmc_diagn(NULL),
+            warning = function(w) {
+                warnings <<- c(warnings, conditionMessage(w))
+                invokeRestart("muffleWarning")
+            }
+        )
+        warnings
+    }
+    unavailable_warning <- "BFMI is unavailable for one or more chains."
+    hmc_warning <- "Lack of efficiency in the HMC sampler: please consider increasing the burn-in period."
+
+    expect_no_warning(check_hmc_diagn(NULL))
+    for (unavailable in c(NA_real_, NaN, Inf, -Inf)) {
+        bfmi <- c(unavailable, 0.2)
+        expect_identical(collect_warnings(), unavailable_warning)
+    }
+
+    bfmi <- c(0.5, 0.1)
+    expect_identical(collect_warnings(), hmc_warning)
+    bfmi <- c(NA_real_, 0.1)
+    expect_identical(collect_warnings(), c(unavailable_warning, hmc_warning))
+    bfmi <- c(NaN, 0.5)
+    divergent <- TRUE
+    expect_identical(collect_warnings(), c(unavailable_warning, hmc_warning))
+})
+
+
 test_that("count Stan data supports shared and group-specific dispersion", {
     subjid <- factor(rep(c("1", "2"), each = 3))
     period <- rep(as.character(1:3), 2)
