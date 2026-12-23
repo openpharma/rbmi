@@ -7,16 +7,18 @@
 check_mcmc(stan_fit, n_draws, threshold_lowESS = 0.4)
 }
 \arguments{
-\item{stan_fit}{A \code{stanfit} object.}
+\item{stan_fit}{A \code{stanfit} object, available as the \code{fit} component of a
+Bayesian \code{\link[=draws]{draws()}} result.}
 
-\item{n_draws}{Number of MCMC draws.}
+\item{n_draws}{Total number of retained MCMC draws across chains, corresponding
+to \code{n_samples} supplied to \code{\link[=method_bayes]{method_bayes()}}.}
 
 \item{threshold_lowESS}{A number in \verb{[0,1]} indicating the minimum acceptable
 value of the relative ESS. See details.}
 }
 \value{
-\code{NULL}, invisibly. Called for its side effect of raising a warning when
-a problem is detected; it does not stop the fit.
+A list with \code{ESS}, \code{rhat}, and \code{bfmi} components, as returned by the
+individual diagnostic functions. The checks also warn about potential problems.
 }
 \description{
 Diagnostics of the MCMC
@@ -24,4 +26,11 @@ Diagnostics of the MCMC
 \details{
 Performs checks of the quality of the MCMC. See \code{\link[=check_ESS]{check_ESS()}}, \code{\link[=check_rhat]{check_rhat()}}
 and \code{\link[=check_hmc_diagn]{check_hmc_diagn()}} for details.
+}
+\examples{
+\dontrun{
+# drawObjBayes is the Bayesian draws object from the draws() example.
+diagnostics <- check_mcmc(drawObjBayes$fit, n_draws = 150)
+diagnostics$rhat
+}
 }

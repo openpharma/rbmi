@@ -7,16 +7,17 @@
 check_ESS(stan_fit, n_draws, threshold_lowESS = 0.4)
 }
 \arguments{
-\item{stan_fit}{A \code{stanfit} object.}
+\item{stan_fit}{A \code{stanfit} object, available as the \code{fit} component of a
+Bayesian \code{\link[=draws]{draws()}} result.}
 
-\item{n_draws}{Number of MCMC draws.}
+\item{n_draws}{Total number of retained MCMC draws across chains, corresponding
+to \code{n_samples} supplied to \code{\link[=method_bayes]{method_bayes()}}.}
 
 \item{threshold_lowESS}{A number in \verb{[0,1]} indicating the minimum acceptable
 value of the relative ESS. See details.}
 }
 \value{
-\code{NULL}, invisibly. Called for its side effect of raising a warning when
-a problem is detected; it does not stop the fit.
+A named vector of ESS values for saved parameters, excluding \code{lp__}.
 }
 \description{
 Check the quality of the MCMC draws from the posterior distribution
@@ -27,8 +28,14 @@ by checking whether the relative ESS is sufficiently large.
 \enumerate{
 \item Extract the ESS from \code{stan_fit} for each parameter of the model.
 \item Compute the relative ESS (i.e. the ESS divided by the number of draws).
-\item Check whether for any of the parameter the ESS is lower than \code{threshold}.
+\item Check whether for any parameter the relative ESS is lower than \code{threshold_lowESS}.
 If for at least one parameter the relative ESS is below the threshold,
 a warning is thrown.
+}
+}
+\examples{
+\dontrun{
+# drawObjBayes is the Bayesian draws object from the draws() example.
+check_ESS(drawObjBayes$fit, n_draws = 150)
 }
 }

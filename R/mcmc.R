@@ -618,12 +618,17 @@ get_ESS <- function(stan_fit) {
 #' `check_ESS()` works as follows:
 #' 1. Extract the ESS from `stan_fit` for each parameter of the model.
 #' 2. Compute the relative ESS (i.e. the ESS divided by the number of draws).
-#' 3. Check whether for any of the parameter the ESS is lower than `threshold`.
+#' 3. Check whether for any parameter the relative ESS is lower than `threshold_lowESS`.
 #'    If for at least one parameter the relative ESS is below the threshold,
 #'    a warning is thrown.
 #'
-#' @inherit check_mcmc return
-#'
+#' @return A named vector of ESS values for saved parameters, excluding `lp__`.
+#' @examples
+#' \dontrun{
+#' # drawObjBayes is the Bayesian draws object from the draws() example.
+#' check_ESS(drawObjBayes$fit, n_draws = 150)
+#' }
+#' @export
 check_ESS <- function(stan_fit, n_draws, threshold_lowESS = 0.4) {
     ESS <- get_ESS(stan_fit)
 
@@ -643,7 +648,7 @@ check_ESS <- function(stan_fit, n_draws, threshold_lowESS = 0.4) {
         )
     }
 
-    return(invisible(NULL))
+    return(ESS)
 }
 
 
@@ -657,8 +662,14 @@ check_ESS <- function(stan_fit, n_draws, threshold_lowESS = 0.4) {
 #' @param stan_fit A `stanfit` object.
 #' @param threshold Largest acceptable R-hat.
 #'
-#' @inherit check_mcmc return
-#'
+#' @return A named vector of R-hat values for saved parameters and `lp__`,
+#' omitting values that cannot be computed.
+#' @examples
+#' \dontrun{
+#' # drawObjBayes is the Bayesian draws object from the draws() example.
+#' check_rhat(drawObjBayes$fit)
+#' }
+#' @export
 check_rhat <- function(stan_fit, threshold = 1.05) {
     rhat <- get_rhat(as.array(stan_fit))
     if (length(rhat) && max(rhat) > threshold) {
@@ -674,7 +685,7 @@ check_rhat <- function(stan_fit, threshold = 1.05) {
             call. = FALSE
         )
     }
-    return(invisible(NULL))
+    return(rhat)
 }
 
 
@@ -703,8 +714,13 @@ get_rhat <- function(sims) {
 #'
 #' @param stan_fit A `stanfit` object.
 #'
-#' @inherit check_mcmc return
-#'
+#' @return A vector of BFMI values, one per chain.
+#' @examples
+#' \dontrun{
+#' # drawObjBayes is the Bayesian draws object from the draws() example.
+#' check_hmc_diagn(drawObjBayes$fit)
+#' }
+#' @export
 check_hmc_diagn <- function(stan_fit) {
     bfmi <- rstan::get_bfmi(stan_fit)
     if (any(!is.finite(bfmi))) {
@@ -722,14 +738,16 @@ check_hmc_diagn <- function(stan_fit) {
         )
     }
 
-    return(invisible(NULL))
+    return(bfmi)
 }
 
 
 #' Diagnostics of the MCMC
 #'
-#' @param stan_fit A `stanfit` object.
-#' @param n_draws Number of MCMC draws.
+#' @param stan_fit A `stanfit` object, available as the `fit` component of a
+#' Bayesian [draws()] result.
+#' @param n_draws Total number of retained MCMC draws across chains, corresponding
+#' to `n_samples` supplied to [method_bayes()].
 #' @param threshold_lowESS A number in `[0,1]` indicating the minimum acceptable
 #' value of the relative ESS. See details.
 #'
@@ -738,21 +756,27 @@ check_hmc_diagn <- function(stan_fit) {
 #' and [check_hmc_diagn()] for details.
 #'
 #' @returns
-#' `NULL`, invisibly. Called for its side effect of raising a warning when
-#' a problem is detected; it does not stop the fit.
-#'
+#' A list with `ESS`, `rhat`, and `bfmi` components, as returned by the
+#' individual diagnostic functions. The checks also warn about potential problems.
+#' @examples
+#' \dontrun{
+#' # drawObjBayes is the Bayesian draws object from the draws() example.
+#' diagnostics <- check_mcmc(drawObjBayes$fit, n_draws = 150)
+#' diagnostics$rhat
+#' }
+#' @export
 check_mcmc <- function(stan_fit, n_draws, threshold_lowESS = 0.4) {
-    check_ESS(
+    ESS <- check_ESS(
         stan_fit = stan_fit,
         n_draws = n_draws,
         threshold_lowESS = threshold_lowESS
     )
 
-    check_rhat(stan_fit)
+    rhat <- check_rhat(stan_fit)
 
-    check_hmc_diagn(stan_fit)
+    bfmi <- check_hmc_diagn(stan_fit)
 
-    return(invisible(NULL))
+    return(list(ESS = ESS, rhat = rhat, bfmi = bfmi))
 }
 
 

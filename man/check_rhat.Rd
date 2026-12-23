@@ -12,11 +12,17 @@ check_rhat(stan_fit, threshold = 1.05)
 \item{threshold}{Largest acceptable R-hat.}
 }
 \value{
-\code{NULL}, invisibly. Called for its side effect of raising a warning when
-a problem is detected; it does not stop the fit.
+A named vector of R-hat values for saved parameters and \code{lp__},
+omitting values that cannot be computed.
 }
 \description{
 Check that the rank-normalized split R-hat of every saved parameter and of
 \code{lp__} is at most \code{threshold}. Mixing of parameters that are not saved, such
 as the auxiliary variables of the binary model, shows up in \code{lp__}.
+}
+\examples{
+\dontrun{
+# drawObjBayes is the Bayesian draws object from the draws() example.
+check_rhat(drawObjBayes$fit)
+}
 }
