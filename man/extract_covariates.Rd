@@ -2,17 +2,27 @@
 % Please edit documentation in R/utilities.R
 \name{extract_covariates}
 \alias{extract_covariates}
-\title{Extract Variables from string vector}
+\title{Extract Unique Variable Names from Model Interaction Terms}
 \usage{
 extract_covariates(x)
 }
 \arguments{
-\item{x}{string of variable names potentially including interaction terms}
+\item{x}{A \code{character} vector of variable and interaction term strings (e.g.,
+\code{c("v1", "v2*v3", "v1:v2")}), or \code{NULL}.}
+}
+\value{
+A \code{character} vector of unique, whitespace-trimmed variable names, or
+\code{NULL} if \code{x} is \code{NULL}.
 }
 \description{
-Takes a string including potentially model terms like \code{*} and \code{:} and
-extracts out the individual variables
+Splits a character vector of main-effect and interaction terms on \code{*} and
+\code{:}, trims whitespace, and returns the unique variable names. Other formula
+operators are not parsed.
 }
-\details{
-i.e.  \code{c("v1", "v2", "v2*v3", "v1:v2")} becomes \code{c("v1", "v2", "v3")}
+\examples{
+extract_covariates(c("age", "sex"))
+extract_covariates(c("v1", "v2", "v2*v3", "v1:v2"))
+extract_covariates(c(" age * sex ", "bmi:height"))
+extract_covariates(c("age + sex", "bmi:height")) # "age + sex" is not split
+
 }
