@@ -132,7 +132,7 @@
   Expand and fill in missing `data.frame` rows
 
 - [`extract_covariates()`](https://openpharma.github.io/rbmi/reference/extract_covariates.md)
-  : Extract Variables from string vector
+  : Extract Unique Variable Names from Model Interaction Terms
 
 - [`extract_data_mnar_as_na()`](https://openpharma.github.io/rbmi/reference/extract_data_mnar_as_na.md)
   : Set to NA outcome values that would be MNAR if they were missing

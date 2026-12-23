@@ -293,7 +293,7 @@ parameters:
 `)`\
 `#> Trying to compile a simple C file`\
 `#> Running /usr/local/lib/R/bin/R CMD SHLIB foo.c`\
-`#> using C compiler: ‘gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0’`\
+`#> using C compiler: ‘gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0’`\
 `#> gcc -std=gnu2x -I"/usr/local/lib/R/include" -DNDEBUG   -I"/usr/local/lib/R/site-library/Rcpp/include/"  -I"/usr/local/lib/R/site-library/RcppEigen/include/"  -I"/usr/local/lib/R/site-library/RcppEigen/include/unsupported"  -I"/usr/local/lib/R/site-library/BH/include" -I"/usr/local/lib/R/site-library/StanHeaders/include/src/"  -I"/usr/local/lib/R/site-library/StanHeaders/include/"  -I"/usr/local/lib/R/site-library/RcppParallel/include/" -DRCPP_PARALLEL_USE_TBB=1 -DTBB_INTERFACE_NEW -I/usr/local/lib/R/site-library/RcppParallel/include -I"/usr/local/lib/R/site-library/rstan/include" -DEIGEN_NO_DEBUG  -DBOOST_DISABLE_ASSERTS  -DBOOST_PENDING_INTEGER_LOG2_HPP  -DSTAN_THREADS  -DUSE_STANC3 -DNEW_RSTAN -DSTRICT_R_HEADERS  -DBOOST_PHOENIX_NO_VARIADIC_EXPRESSION  -D_HAS_AUTO_PTR_ETC=0  -include '/usr/local/lib/R/site-library/StanHeaders/include/stan/math/prim/fun/Eigen.hpp'  -D_REENTRANT -DRCPP_PARALLEL_USE_TBB=1  -I/usr/local/include    -fpic  -g -O2 -fstack-protector-strong -Wformat -Werror=format-security -Wdate-time -D_FORTIFY_SOURCE=2 -g  -c foo.c -o foo.o`\
 `#> In file included from <command-line>:`\
 `#> /usr/local/lib/R/site-library/StanHeaders/include/stan/math/prim/fun/Eigen.hpp:3:10: fatal error: stdexcept: No such file or directory`\
@@ -500,8 +500,8 @@ The corresponding SAS results are labelled
 `#> 1         0.7663       0.6150       0.9548      0.0177`\
 `#> 2         0.8382       0.6792       1.0344      0.1000`
 
-Runtime: draw 62.25 seconds, impute 10.55 seconds, analyse 38.35
-seconds, and pool 0.09 seconds.
+Runtime: draw 75.92 seconds, impute 14.60 seconds, analyse 56.23
+seconds, and pool 0.13 seconds.
 
 ## 7 Additional modeling options
 
@@ -674,8 +674,8 @@ The corresponding SAS results are labelled
 `#> 1         0.7668       0.6164       0.9539      0.0172`\
 `#> 2         0.8362       0.6786       1.0305      0.0933`
 
-Runtime: draw 10.04 seconds, impute 12.73 seconds, analyse 38.40
-seconds, and pool 0.10 seconds.
+Runtime: draw 15.80 seconds, impute 16.21 seconds, analyse 55.61
+seconds, and pool 0.13 seconds.
 
 ### 7.2 Treatment interaction terms on all model covariates
 
@@ -823,8 +823,8 @@ The corresponding SAS results are labelled
 `#> 1         0.7656       0.6138       0.9549      0.0178`\
 `#> 2         0.8351       0.6761       1.0315      0.0945`
 
-Runtime: draw 12.54 seconds, impute 45.86 seconds, analyse 163.51
-seconds, and pool 0.38 seconds.
+Runtime: draw 18.92 seconds, impute 61.46 seconds, analyse 222.12
+seconds, and pool 0.52 seconds.
 
 ### 7.3 More complex model which also splits time by season
 
@@ -1092,8 +1092,8 @@ The corresponding SAS results are labelled
 `#> 1         0.7642       0.6131       0.9525      0.0167`\
 `#> 2         0.8345       0.6756       1.0306      0.0929`
 
-Runtime: draw 18.50 seconds, impute 20.68 seconds, analyse 38.62
-seconds, and pool 0.09 seconds.
+Runtime: draw 27.78 seconds, impute 26.33 seconds, analyse 64.44
+seconds, and pool 0.13 seconds.
 
 ### 7.4 Fixed rate model for the active arms
 
@@ -1226,8 +1226,8 @@ The treatment-policy analysis and pooling steps are unchanged.
 `#> 1         0.7850       0.6291       0.9794      0.0320`\
 `#> 2         0.8531       0.6906       1.0538      0.1405`
 
-Runtime: draw 62.25 seconds (reusing the original draws), impute 9.44
-seconds, analyse 40.83 seconds, and pool 0.09 seconds.
+Runtime: draw 75.92 seconds (reusing the original draws), impute 13.66
+seconds, analyse 58.17 seconds, and pool 0.13 seconds.
 
 ### 7.5 Off-treatment estimate is doubled for the active arms
 
@@ -1309,5 +1309,5 @@ trajectory and dispersion parameter before the multiplier is applied.
 `#> 1         0.7931       0.6344       0.9915      0.0419`\
 `#> 2         0.8606       0.6957       1.0647      0.1667`
 
-Runtime: draw 62.25 seconds (reusing the original draws), impute 9.20
-seconds, analyse 40.66 seconds, and pool 0.09 seconds.
+Runtime: draw 75.92 seconds (reusing the original draws), impute 13.76
+seconds, analyse 58.96 seconds, and pool 0.12 seconds.

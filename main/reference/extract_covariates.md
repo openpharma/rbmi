@@ -1,7 +1,8 @@
-# Extract Variables from string vector
+# Extract Unique Variable Names from Model Interaction Terms
 
-Takes a string including potentially model terms like `*` and `:` and
-extracts out the individual variables
+Splits a character vector of main-effect and interaction terms on `*`
+and `:`, trims whitespace, and returns the unique variable names. Other
+formula operators are not parsed.
 
 ## Usage
 
@@ -13,8 +14,23 @@ extract_covariates(x)
 
 - x:
 
-  string of variable names potentially including interaction terms
+  A `character` vector of variable and interaction term strings (e.g.,
+  `c("v1", "v2*v3", "v1:v2")`), or `NULL`.
 
-## Details
+## Value
 
-i.e. `c("v1", "v2", "v2*v3", "v1:v2")` becomes `c("v1", "v2", "v3")`
+A `character` vector of unique, whitespace-trimmed variable names, or
+`NULL` if `x` is `NULL`.
+
+## Examples
+
+``` r
+extract_covariates(c("age", "sex"))
+#> [1] "age" "sex"
+extract_covariates(c("v1", "v2", "v2*v3", "v1:v2"))
+#> [1] "v1" "v2" "v3"
+extract_covariates(c(" age * sex ", "bmi:height"))
+#> [1] "age"    "sex"    "bmi"    "height"
+extract_covariates(c("age + sex", "bmi:height")) # "age + sex" is not split
+#> [1] "age + sex" "bmi"       "height"   
+```

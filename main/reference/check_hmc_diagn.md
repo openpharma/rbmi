@@ -4,8 +4,8 @@ Check that:
 
 1.  There are no divergent iterations.
 
-2.  The Bayesian Fraction of Missing Information (BFMI) is sufficiently
-    low.
+2.  The Bayesian Fraction of Missing Information (BFMI) is available and
+    sufficiently high.
 
 3.  The number of iterations that saturated the max treedepth is zero.
 

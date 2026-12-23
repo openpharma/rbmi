@@ -51,7 +51,7 @@ use_transform(exp(x), scale = "rate")
 #>                 enclos = environment()
 #>             )
 #>         }
-#> <environment: 0x63a2fdc88a58>
+#> <environment: 0x55e6c4da5c08>
 #> 
 #> $derivative
 #> function(x) {
@@ -66,7 +66,7 @@ use_transform(exp(x), scale = "rate")
 #>                 value
 #>             }
 #>         }
-#> <environment: 0x63a2fdc88a58>
+#> <environment: 0x55e6c4da5c08>
 #> 
 use_transform(-x)
 #> $scale
@@ -80,8 +80,8 @@ use_transform(-x)
 #>                 enclos = environment()
 #>             )
 #>         }
-#> <bytecode: 0x63a2fd9c3438>
-#> <environment: 0x63a2fdc31960>
+#> <bytecode: 0x55e6ca1f77c8>
+#> <environment: 0x55e6c4990128>
 #> 
 #> $derivative
 #> function(x) {
@@ -96,7 +96,7 @@ use_transform(-x)
 #>                 value
 #>             }
 #>         }
-#> <bytecode: 0x63a2fd81a220>
-#> <environment: 0x63a2fdc31960>
+#> <bytecode: 0x55e6c6005b00>
+#> <environment: 0x55e6c4990128>
 #> 
 ```

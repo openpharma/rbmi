@@ -183,7 +183,14 @@
   when no random seed existed beforehand, which previously caused a
   warning on the next random draw.
 
+- Previously, low BFMI diagnostic values in multiple chain `draw` usage
+  never triggered the “lack of efficiency” in the HMC sampler checks
+  (via internal function `check_hmc_diagn`). This is fixed now.
+  ([\#650](https://github.com/openpharma/rbmi/issues/650))
+
 ### Miscellaneous
+
+- Export[`extract_covariates()`](https://openpharma.github.io/rbmi/reference/extract_covariates.md)([\#652](https://github.com/openpharma/rbmi/issues/652)).
 
 - The minimum required R version is now 4.3.0. Examples, tests and
   scripts use the native pipe instead of magrittr pipes.
