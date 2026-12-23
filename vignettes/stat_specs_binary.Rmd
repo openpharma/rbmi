@@ -272,29 +272,52 @@ of subjects that share the same fitted visits and covariance group. Within a
 block, design rows, signs and auxiliary variables are stored visit by visit,
 so each step of the recursion is a vector operation over subjects.
 
-- **Correlation factor.** If the block's visits are the first $K$ visits, $L$
-  is the leading $K \times K$ block of the Cholesky factor of $\Omega_a$.
-  Otherwise, let $A$ be the rows of that factor for the block's visits, so that
-  $AA^\top$ is the correlation submatrix. With `min_eigen` of at least
-  $10^{-4}$, $L$ is the Cholesky factor of that submatrix. Otherwise the thin
-  QR decomposition $A^\top = \tilde Q \tilde R$ gives
-  $AA^\top = \tilde R^\top \tilde R$, so $L = \tilde R^\top$, which stays
-  accurate for a nearly singular matrix.
 - **Log scale.** The model evaluates $\log p_j$ and $\log u_j$ and computes
   $e_j$ with the normal quantile function, switching to its log-scale
   version when $u_j p_j$ is too small for double precision. When $u_j p_j > 1/2$,
   it uses $-\Phi^{-1}(q) = \Phi^{-1}(1-q)$ and evaluates
   $1 - u_j p_j = (1-u_j) + u_j(1-p_j)$ on the log scale, so neither
   probability rounds to one.
-- **Parallel sums.** `partial_log_weight()` adds the log weights of a slice of
-  blocks and is passed to the Stan function `reduce_sum_static()`. 
-  A fixed slice size keeps the summation order, and hence the draws, 
-  reproducible for a given number of threads.
 - **Eigenvalue truncation.** With $\varepsilon > 0$, the model samples
   $\Gamma_a$ with an LKJ(1) prior, forms the Cholesky factor of
   $\Omega_a = (1-\varepsilon)\Gamma_a + \varepsilon I$ for the likelihood, and
   adds $(\eta - 1)\log\det\Omega_a = 2(\eta - 1)\sum_j \log L_{jj}$ for the LKJ
   shape, where $L$ is the Cholesky factor of $\Omega_a$.
+
+#### Summing the block log weights
+
+The model calls `reduce_sum_static()` over the array of block IDs. Each call to
+`partial_log_weight()` receives a slice of that array as `blocks`. The
+function iterates over those IDs, so the slice positions `first` and `last`
+are unused. For each block $b$, it reads the number of subjects $n$ and fitted
+visits $K$ from `n_subject[b]` and `K[b]`. Starting at `start[b]`, it takes
+$nK$ consecutive design rows from `Q` and the corresponding entries of
+`sign_y`. These rows give the latent means when multiplied by the shared
+regression coefficients `theta` in QR coordinates. For $K>1$, it also takes
+$n(K-1)$ auxiliary variables from `v`, starting at `v_start[b]`.
+
+The function constructs the correlation factor $L$ once per block, using
+`cov_group[b]` to select the group's full correlation matrix $\Omega_a$ and
+its Cholesky factor.
+
+- For $K=1$, it uses $L=[1]$ and passes an empty auxiliary vector.
+- If the fitted visits are $1,\ldots,K$ (`leading[b]`), it takes the leading
+  $K \times K$ portion of the full Cholesky factor.
+- For other multi-visit patterns, `visit[b, 1:K]` specifies the fitted visits
+  in recursion order. When `min_eigen` is at least $10^{-4}$, the function
+  selects those rows and columns of $\Omega_a$ and factors the resulting
+  submatrix directly. Below that threshold, it selects the corresponding
+  rows $A$ of the full Cholesky factor and computes the thin QR decomposition
+  $A^\top = \tilde Q \tilde R$. The block factor is $L = \tilde R^\top$,
+  since $AA^\top = \tilde R^\top \tilde R$. This route avoids explicitly
+  forming $AA^\top$ when the matrix may be nearly singular.
+
+For each block, `partial_log_weight()` passes the extracted data and $L$ to
+`block_log_weight()`, which sums $\log p_j$ over the fitted visits of all
+subjects in the block at the current auxiliary values. The partial function
+returns the sum over its blocks. Stan combines the partial sums and adds
+the result to the target. The static partition, controlled by `grainsize`,
+keeps the grouping of terms fixed for the same inputs.
 
 ### Conditioning on a later observed sign
 
