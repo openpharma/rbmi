@@ -287,9 +287,9 @@ so each step of the recursion is a vector operation over subjects.
   $1 - u_j p_j = (1-u_j) + u_j(1-p_j)$ on the log scale, so neither
   probability rounds to one.
 - **Parallel sums.** `partial_log_weight()` adds the log weights of a slice of
-  blocks and is passed to `reduce_sum_static()`. A fixed slice size keeps the
-  summation order, and hence the draws, reproducible for a given number of
-  threads.
+  blocks and is passed to the Stan function `reduce_sum_static()`. 
+  A fixed slice size keeps the summation order, and hence the draws, 
+  reproducible for a given number of threads.
 - **Eigenvalue truncation.** With $\varepsilon > 0$, the model samples
   $\Gamma_a$ with an LKJ(1) prior, forms the Cholesky factor of
   $\Omega_a = (1-\varepsilon)\Gamma_a + \varepsilon I$ for the likelihood, and

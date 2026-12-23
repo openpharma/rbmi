@@ -95,6 +95,9 @@ functions {
             Omega[cov_group[b]][visit[b, 1:k], visit[b, 1:k]]);
         } else {
           // A is the selected rows of L_full. QR of A' gives A * A' = R' * R.
+          // L is then the upper triangular matrix in the thin QR decomposition of A, 
+          // which implies that the resulting matrix is square with the same number of 
+          // columns as A.
           L = qr_thin_R(L_full[cov_group[b]][visit[b, 1:k], ]')';
         }
       }
