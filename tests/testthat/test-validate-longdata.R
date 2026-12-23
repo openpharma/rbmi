@@ -194,6 +194,8 @@ test_that("extract_covariates", {
     expect_equal(extract_covariates(c("age", " age * sex")), c("age", "sex"))
     expect_equal(extract_covariates(c("age", " age :   sex ")), c("age", "sex"))
     expect_equal(extract_covariates(""), character(0))
+    expect_error(extract_covariates(123), "`x` must be a character")
+    expect_null(extract_covariates(NULL))
 })
 
 

@@ -20,7 +20,6 @@
 
 * `analyse()` now collects warnings from any analysis function and reports one summary listing each distinct message and the number of affected imputed datasets, including when running in parallel. Messages are retained in the `rbmi_warnings` attribute of each affected result in `$results`. This avoids repeated warnings.
 
-
 * Refactored the internal `parametric_ci()` helper to accept confidence
   distribution functions on the parameter scale, shared distribution parameters
   through `...`, and an explicit null value. Added internal location-scale
@@ -54,8 +53,11 @@
 * `ancova()` now works with covariates that are transformed in the model formula, such as `factor(region)`, `cut(age, 3)`, `log(age)` or `poly(age, 2)`. Previously, a term that turns a numeric variable into a factor (e.g. `factor(region)`) always failed, and with `weights = "equal"` or `weights = "proportional_em"` any transformed or logical covariate failed. In addition, for a covariate factor with custom contrasts (e.g. set with `contrasts()`), `weights = "equal"` gave wrong least squares means and `weights = "proportional_em"` failed. Results of all other models are unchanged. (#626, #627)
 * Compiled Stan models are now kept in memory for the rest of the R session and re-used. Previously, requesting the same model again while an earlier copy was still loaded made `rstan` recompile it ("recompiling to avoid crashing R session"), which needlessly increased run times. (#634)
 * Getting a Stan model no longer leaves `.Random.seed` set to `NULL` when no random seed existed beforehand, which previously caused a warning on the next random draw.
+* Previously, low BFMI diagnostic values in multiple chain `draw` usage never triggered the "lack of efficiency" in the HMC sampler checks (via internal function `check_hmc_diagn`). This is fixed now. (#650)
 
 ## Miscellaneous
+
+* Export`extract_covariates()`(#652).
 
 * The minimum required R version is now 4.3.0. Examples, tests and scripts use the native pipe instead of magrittr pipes. (#630)
 

@@ -17,7 +17,7 @@ a problem is detected; it does not stop the fit.
 Check that:
 \enumerate{
 \item There are no divergent iterations.
-\item The Bayesian Fraction of Missing Information (BFMI) is sufficiently low.
+\item The Bayesian Fraction of Missing Information (BFMI) is available and sufficiently high.
 \item The number of iterations that saturated the max treedepth is zero.
 }
 
