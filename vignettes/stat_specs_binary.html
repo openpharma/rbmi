@@ -265,7 +265,7 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 <ul>
 <li><a href="#observed-data-likelihood" id="toc-observed-data-likelihood"><span class="toc-section-number">3.1</span> Observed-data likelihood</a></li>
 <li><a href="#implementation-in-the-stan-model" id="toc-implementation-in-the-stan-model"><span class="toc-section-number">3.2</span> Implementation in the Stan model</a></li>
-<li><a href="#conditioning-on-a-later-observed-sign" id="toc-conditioning-on-a-later-observed-sign"><span class="toc-section-number">3.3</span> Conditioning on a later observed sign</a></li>
+<li><a href="#sampling-missing-responses-conditional-on-observed-signs" id="toc-sampling-missing-responses-conditional-on-observed-signs"><span class="toc-section-number">3.3</span> Sampling missing responses conditional on observed signs</a></li>
 </ul></li>
 <li><a href="#references" id="toc-references">References</a></li>
 </ul>
@@ -475,6 +475,9 @@ odds ratio and its interval.</p>
 </div>
 <div id="appendix-evaluating-the-likelihood-and-sampling-missing-responses" class="section level2" number="3">
 <h2><span class="header-section-number">3</span> Appendix: Evaluating the likelihood and sampling missing responses</h2>
+<p>The likelihood evaluates the probability of the fitted responses for each
+subject at a given set of model parameters. Imputation uses a draw of those
+parameters to sample missing responses conditional on the observed signs.</p>
 <div id="observed-data-likelihood" class="section level3" number="3.1">
 <h3><span class="header-section-number">3.1</span> Observed-data likelihood</h3>
 <p>The Stan code groups subjects by fitted visit pattern and covariance group. Within a
@@ -483,94 +486,128 @@ group, let <span class="math inline">\(L\)</span> be the Cholesky factor of the 
 <span class="math inline">\(e_j\)</span> are independent standard normals before conditioning. Given earlier
 innovations, the conditional mean is <span class="math inline">\(c_j=\mu_j+\sum_{k&lt;j}L_{jk}e_k\)</span>.
 For observed sign <span class="math inline">\(s_j=2Y_j-1\)</span>, the conditional sign probability is</p>
-<p><span class="math display">\[p_j=\Phi(s_j c_j/L_{jj}).\]</span></p>
-<p>Applying the normal rectangle transformation of <span class="citation">Genz (<a href="#ref-Genz1992">1992</a>)</span> with zero as the
-threshold at each fitted visit expresses the joint sign probability as the
-integral of <span class="math inline">\(\prod_{j=1}^K p_j\)</span> over <span class="math inline">\(K-1\)</span> independent uniform coordinates.
-For <span class="math inline">\(j&lt;K\)</span>, the recursion sets <span class="math inline">\(e_j=-s_j\Phi^{-1}(u_j p_j)\)</span> and uses that
-innovation to compute the next conditional mean. <span class="citation">Goodrich (<a href="#ref-Goodrich2016">2016</a>)</span> implemented
-this sequential quantile parameterization for multivariate probit in Stan.
+<p><span class="math display">\[
+p_j=\Phi(s_j c_j/L_{jj}).
+\]</span></p>
+<p>For fixed auxiliary coordinates <span class="math inline">\(u_1,\ldots,u_{K-1}\)</span>, visit the fitted
+responses in order:</p>
+<ol style="list-style-type: decimal">
+<li>Compute the conditional sign probability <span class="math inline">\(p_j\)</span> and add <span class="math inline">\(\log p_j\)</span> to the
+subject’s log weight.</li>
+<li>If <span class="math inline">\(j&lt;K\)</span>, set <span class="math inline">\(e_j=-s_j\Phi^{-1}(u_j p_j)\)</span>. This selects an innovation
+within the observed sign’s truncation bounds. Use it to compute the
+conditional mean at the next visit.</li>
+</ol>
+<p>The last visit needs only its sign probability. With a single fitted visit,
+the contribution is the ordinary probit likelihood.</p>
+<p>The normal rectangle transformation of <span class="citation">Genz (<a href="#ref-Genz1992">1992</a>)</span> gives the joint sign
+probability by integrating <span class="math inline">\(\prod_{j=1}^K p_j\)</span> over independent uniform
+<span class="math inline">\(u_j\)</span>. Stan represents each <span class="math inline">\(u_j\)</span> as <span class="math inline">\(\Phi(v_j)\)</span> with a standard normal
+auxiliary variable <span class="math inline">\(v_j\)</span>. The log weight enters the target together with the
+standard normal density of the auxiliary variables, so integrating out <span class="math inline">\(v\)</span>
+recovers the observed-data likelihood. <span class="citation">Goodrich (<a href="#ref-Goodrich2016">2016</a>)</span> implemented the
+sequential quantile parameterization for multivariate probit in Stan.
 <span class="citation">Cerullo et al. (<a href="#ref-Cerullo2022">2022</a>)</span> (Section 3.5 and Supplementary Material 5) extended it to
-dichotomous and ordinal tests. In <code>rbmi</code>, the Stan model represents <span class="math inline">\(u_j\)</span> as
-<span class="math inline">\(\Phi(v_j)\)</span> with a standard normal auxiliary variable <span class="math inline">\(v_j\)</span> (in order to
-avoid using a variable with boundary restrictions), evaluates the
-probabilities on the log scale, and adds <span class="math inline">\(\sum_j\log p_j\)</span> to the target.
-The last visit contributes its sign probability directly. For one visit this
-reduces to the ordinary probit likelihood with no auxiliary variables.</p>
+dichotomous and ordinal tests.</p>
 </div>
 <div id="implementation-in-the-stan-model" class="section level3" number="3.2">
 <h3><span class="header-section-number">3.2</span> Implementation in the Stan model</h3>
-<p>The Stan function <code>block_log_weight()</code> evaluates this recursion for one block
-of subjects that share the same fitted visits and covariance group. Within a
-block, design rows, signs and auxiliary variables are stored visit by visit,
-so each step of the recursion is a vector operation over subjects.</p>
+<p>The model first prepares the full correlation matrix and its Cholesky factor
+for each covariance group. With <span class="math inline">\(\varepsilon&gt;0\)</span>, it samples <span class="math inline">\(\Gamma_a\)</span> with
+an LKJ(1) prior, forms
+<span class="math inline">\(\Omega_a=(1-\varepsilon)\Gamma_a+\varepsilon I\)</span>, and adds
+<span class="math inline">\((\eta-1)\log\det\Omega_a=2(\eta-1)\sum_j\log (L_a)_{jj}\)</span> to the
+target for the LKJ shape. Here <span class="math inline">\(L_a\)</span> is the full Cholesky factor of <span class="math inline">\(\Omega_a\)</span>.
+With <span class="math inline">\(\varepsilon=0\)</span>, the model uses the LKJ(<span class="math inline">\(\eta\)</span>) prior directly.</p>
+<div id="preparing-blocks-for-the-likelihood" class="section level4" number="3.2.1">
+<h4><span class="header-section-number">3.2.1</span> Preparing blocks for the likelihood</h4>
+<p>The model calls <code>reduce_sum_static()</code> over the array of block IDs. Each call to
+<code>partial_log_weight()</code> receives a slice of that array as <code>blocks</code>. The
+function iterates over those IDs, so the slice positions <code>first</code> and <code>last</code>
+are unused. For each block <span class="math inline">\(b\)</span>, it reads the number of subjects <span class="math inline">\(n\)</span> and fitted
+visits <span class="math inline">\(K\)</span> from <code>n_subject[b]</code> and <code>K[b]</code>. Starting at <code>start[b]</code>, it takes
+<span class="math inline">\(nK\)</span> consecutive design rows from <code>Q</code> and the corresponding entries of
+<code>sign_y</code>. These rows give the latent means when multiplied by the shared
+regression coefficients <code>theta</code> in QR coordinates. For <span class="math inline">\(K&gt;1\)</span>, it also takes
+<span class="math inline">\(n(K-1)\)</span> auxiliary variables from <code>v</code>, starting at <code>v_start[b]</code>.</p>
+<p>The function constructs the correlation factor <span class="math inline">\(L\)</span> once per block, using
+<code>cov_group[b]</code> to select the group’s full correlation matrix <span class="math inline">\(\Omega_a\)</span> and
+its Cholesky factor.</p>
 <ul>
-<li><strong>Correlation factor.</strong> If the block’s visits are the first <span class="math inline">\(K\)</span> visits, <span class="math inline">\(L\)</span>
-is the leading <span class="math inline">\(K \times K\)</span> block of the Cholesky factor of <span class="math inline">\(\Omega_a\)</span>.
-Otherwise, let <span class="math inline">\(A\)</span> be the rows of that factor for the block’s visits, so that
-<span class="math inline">\(AA^\top\)</span> is the correlation submatrix. With <code>min_eigen</code> of at least
-<span class="math inline">\(10^{-4}\)</span>, <span class="math inline">\(L\)</span> is the Cholesky factor of that submatrix. Otherwise the thin
-QR decomposition <span class="math inline">\(A^\top = \tilde Q \tilde R\)</span> gives
-<span class="math inline">\(AA^\top = \tilde R^\top \tilde R\)</span>, so <span class="math inline">\(L = \tilde R^\top\)</span>, which stays
-accurate for a nearly singular matrix.</li>
-<li><strong>Log scale.</strong> The model evaluates <span class="math inline">\(\log p_j\)</span> and <span class="math inline">\(\log u_j\)</span> and computes
-<span class="math inline">\(e_j\)</span> with the normal quantile function, switching to its log-scale
-version when <span class="math inline">\(u_j p_j\)</span> is too small for double precision. When <span class="math inline">\(u_j p_j &gt; 1/2\)</span>,
-it uses <span class="math inline">\(-\Phi^{-1}(q) = \Phi^{-1}(1-q)\)</span> and evaluates
-<span class="math inline">\(1 - u_j p_j = (1-u_j) + u_j(1-p_j)\)</span> on the log scale, so neither
-probability rounds to one.</li>
-<li><strong>Parallel sums.</strong> <code>partial_log_weight()</code> adds the log weights of a slice of
-blocks and is passed to <code>reduce_sum_static()</code>. A fixed slice size keeps the
-summation order, and hence the draws, reproducible for a given number of
-threads.</li>
-<li><strong>Eigenvalue truncation.</strong> With <span class="math inline">\(\varepsilon &gt; 0\)</span>, the model samples
-<span class="math inline">\(\Gamma_a\)</span> with an LKJ(1) prior, forms the Cholesky factor of
-<span class="math inline">\(\Omega_a = (1-\varepsilon)\Gamma_a + \varepsilon I\)</span> for the likelihood, and
-adds <span class="math inline">\((\eta - 1)\log\det\Omega_a = 2(\eta - 1)\sum_j \log L_{jj}\)</span> for the LKJ
-shape, where <span class="math inline">\(L\)</span> is the Cholesky factor of <span class="math inline">\(\Omega_a\)</span>.</li>
+<li>For <span class="math inline">\(K=1\)</span>, it uses <span class="math inline">\(L=[1]\)</span> and passes an empty auxiliary vector.</li>
+<li>If the fitted visits are <span class="math inline">\(1,\ldots,K\)</span> (<code>leading[b]</code>), it takes the leading
+<span class="math inline">\(K \times K\)</span> portion of the full Cholesky factor.</li>
+<li>For other multi-visit patterns, <code>visit[b, 1:K]</code> specifies the fitted visits
+in recursion order. When <code>min_eigen</code> is at least <span class="math inline">\(10^{-4}\)</span>, the function
+selects those rows and columns of <span class="math inline">\(\Omega_a\)</span> and factors the resulting
+submatrix directly. Below that threshold, it selects the corresponding
+rows <span class="math inline">\(A\)</span> of the full Cholesky factor and computes the thin QR decomposition
+<span class="math inline">\(A^\top = \tilde Q \tilde R\)</span>. The block factor is <span class="math inline">\(L = \tilde R^\top\)</span>,
+since <span class="math inline">\(AA^\top = \tilde R^\top \tilde R\)</span>. This route avoids explicitly
+forming <span class="math inline">\(AA^\top\)</span> when the matrix may be nearly singular.</li>
 </ul>
 </div>
-<div id="conditioning-on-a-later-observed-sign" class="section level3" number="3.3">
-<h3><span class="header-section-number">3.3</span> Conditioning on a later observed sign</h3>
-<p>The likelihood recursion weights each latent history by the probability of
-the signs that follow it. At imputation, <span class="citation">Cro et al. (<a href="#ref-Cro2025">2025</a>)</span> (Section 3.3, Step 5)
-draw latent values in a single forward pass. Each draw conditions on earlier
-latent values and, for an observed visit, is truncated to the observed sign.
-Earlier draws stay fixed, so a later observed sign cannot update them.
-This matters even for an earlier observed visit, because its sign still leaves
-its latent value uncertain.</p>
-<p>To illustrate the effect on a missing outcome, suppose visit 1 is missing, visit 2 is
-a response, and their latent variables have zero means, unit variances and
-correlation <span class="math inline">\(\rho\)</span>. The density of <span class="math inline">\(Z_1=z\)</span> given the later response is
-proportional to</p>
-<p><span class="math display">\[\phi(z)\,\Phi\!\left(\frac{\rho z}{\sqrt{1-\rho^2}}\right),\]</span></p>
-<p>where <span class="math inline">\(\phi\)</span> is the standard normal density. With positive correlation,
-the later response raises the probability of a response at visit 1 above
-one half. Drawing visit 1 from its marginal distribution and then truncating
-visit 2 would leave that probability at one half. To condition on all signs
-simultaneously, <code>rbmi</code> draws the whole latent vector <span class="math inline">\(Z\)</span> from its normal
-distribution truncated to lower bound zero for responses and upper bound zero
-for nonresponses, with unrestricted bounds for missing outcomes. Write <span class="math inline">\(\mu\)</span>
-and <span class="math inline">\(\Sigma\)</span> for the mean and covariance matrix of <span class="math inline">\(Z\)</span> under the subject’s
-imputation strategy. The draw uses two steps.</p>
+<div id="evaluating-the-recursion-within-a-block" class="section level4" number="3.2.2">
+<h4><span class="header-section-number">3.2.2</span> Evaluating the recursion within a block</h4>
+<p><code>partial_log_weight()</code> passes the extracted data and <span class="math inline">\(L\)</span> to
+<code>block_log_weight()</code>. Within each block, design rows, signs and auxiliaries
+are stored visit by visit. The function reshapes the inputs into matrices with
+subjects as rows and visits as columns, then computes the conditional means
+for all subjects at each visit before advancing to the next.</p>
+<p>For visits that require an innovation, the function computes
+<span class="math inline">\(\log q_j=\log u_j+\log p_j\)</span>, where <span class="math inline">\(q_j=u_jp_j\)</span>. It uses the ordinary normal
+quantile when <span class="math inline">\(-600&lt;\log q_j\leq\log(1/2)\)</span> and the log-scale quantile when
+<span class="math inline">\(\log q_j\leq -600\)</span>. For <span class="math inline">\(q_j&gt;1/2\)</span>, it uses normal symmetry and computes
+<span class="math inline">\(1-q_j=(1-u_j)+u_j(1-p_j)\)</span> on the log scale to avoid rounding <span class="math inline">\(q_j\)</span> to one.</p>
+<p><code>block_log_weight()</code> returns the sum of <span class="math inline">\(\log p_j\)</span> across subjects and fitted
+visits at the current auxiliary values. <code>partial_log_weight()</code> adds those
+block totals for its slice. Stan combines the partial sums and adds the
+result to the target. The static partition, controlled by <code>grainsize</code>,
+keeps the grouping of terms fixed for the same inputs.</p>
+</div>
+</div>
+<div id="sampling-missing-responses-conditional-on-observed-signs" class="section level3" number="3.3">
+<h3><span class="header-section-number">3.3</span> Sampling missing responses conditional on observed signs</h3>
+<p>For a subject with missing outcomes, let <span class="math inline">\(O\)</span> index the observed visits and
+<span class="math inline">\(M\)</span> the missing visits. Write <span class="math inline">\(\mu\)</span> and <span class="math inline">\(\Sigma\)</span> for the latent mean and
+covariance under the subject’s imputation strategy. Observed responses
+constrain <span class="math inline">\(Z_O\)</span> to be positive at responses and negative at nonresponses.
+The missing coordinates have unrestricted bounds. The sampler uses this
+structure to draw the latent vector in two steps:</p>
 <ol style="list-style-type: decimal">
-<li>Let <span class="math inline">\(O\)</span> index the observed visits. Draw <span class="math inline">\(Z_O\)</span> from its normal distribution
-truncated to the observed signs. <code>rbmi</code> proposes up to 64 draws of
-<span class="math inline">\(Z_O\)</span> from <span class="math inline">\(N(\mu_O, \Sigma_{OO})\)</span> and keeps the first one with the
-observed signs. If none has them, which happens when the observed pattern
-is unlikely a priori, it uses <code>TruncatedNormal::rtmvnorm()</code>, which samples
-exactly by minimax tilting <span class="citation">(<a href="#ref-Botev2017">Botev 2017</a>)</span>.</li>
-<li>Let <span class="math inline">\(M\)</span> index the missing visits. Draw <span class="math inline">\(Z_M\)</span> from the normal distribution
-conditional on <span class="math inline">\(Z_O\)</span>, with mean
-<span class="math inline">\(\mu_M + \Sigma_{MO}\Sigma_{OO}^{-1}(Z_O - \mu_O)\)</span> and covariance
-<span class="math inline">\(\Sigma_{MM} - \Sigma_{MO}\Sigma_{OO}^{-1}\Sigma_{OM}\)</span>.</li>
+<li><strong>Draw the observed latent values.</strong> Draw <span class="math inline">\(Z_O\)</span> from
+<span class="math inline">\(N(\mu_O,\Sigma_{OO})\)</span> truncated to the observed signs. By default,
+<code>rbmi</code> generates 64 proposals from the untruncated normal and takes the
+first one that matches every sign. If all proposals fail, it uses
+<code>TruncatedNormal::rtmvnorm()</code> to draw from the same truncated distribution
+by minimax tilting <span class="citation">(<a href="#ref-Botev2017">Botev 2017</a>)</span>.</li>
+<li><strong>Draw the missing latent values.</strong> Given <span class="math inline">\(Z_O\)</span>, draw <span class="math inline">\(Z_M\)</span> from a normal
+distribution with mean
+<span class="math inline">\(\mu_M + \Sigma_{MO}\Sigma_{OO}^{-1}(Z_O-\mu_O)\)</span> and covariance
+<span class="math inline">\(\Sigma_{MM}-\Sigma_{MO}\Sigma_{OO}^{-1}\Sigma_{OM}\)</span>.
+The imputed response at visit <span class="math inline">\(j\in M\)</span> is <span class="math inline">\(\mathbf{1}\{Z_j&gt;0\}\)</span>.</li>
 </ol>
-<p>Both steps give exact draws. An accepted proposal is a draw from
-<span class="math inline">\(N(\mu_O, \Sigma_{OO})\)</span> conditional on the observed signs, which is the
-target distribution of step 1. Only the bounds of the observed visits truncate
-<span class="math inline">\(Z\)</span>, so the truncated distribution of <span class="math inline">\(Z\)</span> factors into that of <span class="math inline">\(Z_O\)</span> and the
-normal conditional distribution of <span class="math inline">\(Z_M\)</span> given <span class="math inline">\(Z_O\)</span>, without truncation. Imputed
-outcomes are the signs of <span class="math inline">\(Z_M\)</span>.</p>
+<p>The first draw accounts for all sign constraints. Once <span class="math inline">\(Z_O\)</span> is fixed, the
+second draw is the usual Gaussian conditional because the missing visits
+have no sign constraints. If every visit is missing, the sampler draws
+directly from <span class="math inline">\(N(\mu,\Sigma)\)</span>. If every visit is observed, it skips sampling.</p>
+<div id="conditioning-on-a-later-observed-sign" class="section level4" number="3.3.1">
+<h4><span class="header-section-number">3.3.1</span> Conditioning on a later observed sign</h4>
+<p>Drawing the observed latent values jointly lets a later sign inform earlier
+latent values. In the forward pass described by <span class="citation">Cro et al. (<a href="#ref-Cro2025">2025</a>)</span> (Section 3.3,
+Step 5), each latent draw conditions on earlier draws and is truncated at
+observed visits. Earlier values stay fixed as later signs are processed.</p>
+<p>For example, suppose visit 1 is missing, visit 2 is a response, and their
+latent variables have zero means, unit variances and correlation <span class="math inline">\(\rho\)</span>.
+The density of <span class="math inline">\(Z_1=z\)</span> given the later response is proportional to</p>
+<p><span class="math display">\[
+\phi(z)\,\Phi\!\left(\frac{\rho z}{\sqrt{1-\rho^2}}\right),
+\]</span></p>
+<p>where <span class="math inline">\(\phi\)</span> is the standard normal density. With positive correlation, the
+later response raises the probability of a response at visit 1 above one
+half. A forward pass starts by drawing <span class="math inline">\(Z_1\)</span> from its marginal distribution,
+which gives a response probability of one half.</p>
+</div>
 </div>
 </div>
 <div id="references" class="section level2 unnumbered">
