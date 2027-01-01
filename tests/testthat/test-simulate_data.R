@@ -571,3 +571,34 @@ test_that("generic tests to ensure simulate_data is working as expected", {
     cum_pc <- 1 - cumprod(1 - pc)
     expect_around(stat_c$nd, cum_pc)
 })
+
+test_that("continuous simulation validates its inputs", {
+    pars <- set_simul_pars(rep(0, 3), diag(3), n = 5)
+    expect_error(simulate_data(unclass(pars), pars, "MAR"), "pars_c.*simul_pars")
+
+    invalid <- pars
+    invalid$mu[2] <- Inf
+    expect_error(simulate_data(pars, invalid, "MAR"), "mu.*finite")
+    expect_error(
+        simulate_data(set_simul_pars(0, diag(1), n = 5), pars, "MAR"),
+        "at least one follow-up"
+    )
+    expect_error(
+        simulate_data(set_simul_pars(c(0, 0), diag(2), n = 5), pars, "MAR"),
+        "same number of visits"
+    )
+
+    invalid <- pars
+    invalid$n <- 1.5
+    expect_error(simulate_data(pars, invalid, "MAR"), "positive integer")
+
+    invalid <- pars
+    invalid$sigma[1, 2] <- 0.5
+    expect_error(simulate_data(invalid, pars, "MAR"), "symmetric")
+    invalid$sigma <- matrix(1, 3, 3)
+    expect_error(simulate_data(invalid, pars, "MAR"), "positive-definite")
+    invalid$sigma <- diag(c(0, 1, 1))
+    expect_error(simulate_data(invalid, pars, "MAR"), "positive-definite")
+    invalid$sigma <- diag(c(Inf, 1, 1))
+    expect_error(simulate_data(invalid, pars, "MAR"), "finite")
+})

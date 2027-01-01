@@ -57,50 +57,20 @@ simulate_binary_data <- function(
     post_ice1_traj,
     strategies = getStrategies()
 ) {
-    as_latent_pars <- function(pars, arg) {
-        assert_that(
-            has_class(pars, "simul_pars"),
-            msg = sprintf("`%s` must be of class `simul_pars`", arg)
-        )
-        assert_that(
-            is.numeric(pars$mu),
-            is.vector(pars$mu),
-            length(pars$mu) >= 2L,
-            all(is.finite(pars$mu)),
-            msg = sprintf("`%s$mu` must contain finite means for baseline and at least one follow-up", arg)
-        )
-        assert_that(
-            is_valid_count(pars$n),
-            pars$n > 0,
-            msg = sprintf("`%s$n` must be a positive integer", arg)
-        )
-        sigma_msg <- sprintf(
-            "`%s$sigma` must be a finite, symmetric, positive-definite matrix with one row and column per visit",
-            arg
-        )
-        sigma <- pars$sigma
-        assert_that(
-            is.numeric(sigma),
-            is.matrix(sigma),
-            all(dim(sigma) == length(pars$mu)),
-            all(is.finite(sigma)),
-            isSymmetric(unname(sigma)),
-            all(diag(sigma) > 0),
-            msg = sigma_msg
-        )
+    as_latent_correlation <- function(sigma) {
         correlation <- stats::cov2cor(sigma)
         assert_that(
             all(is.finite(correlation)),
             !is.null(tryCatch(chol(correlation), error = function(e) NULL)),
-            msg = sigma_msg
+            msg = "`sigma` must yield a finite, positive-definite latent correlation matrix"
         )
-        pars$sigma <- correlation
-        pars
+        correlation
     }
 
-    pars_c <- as_latent_pars(pars_c, "pars_c")
-    pars_t <- as_latent_pars(pars_t, "pars_t")
-    data <- simulate_data(pars_c, pars_t, post_ice1_traj, strategies)
+    data <- simulate_data(
+        pars_c, pars_t, post_ice1_traj, strategies,
+        transform_sigma = as_latent_correlation
+    )
     outcome_columns <- c("outcome_bl", "outcome_noICE", "outcome")
     data[outcome_columns] <- lapply(data[outcome_columns], function(z) as.integer(z > 0))
     data

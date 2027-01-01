@@ -8,10 +8,11 @@
 #' treatment due to uninformative study drop-out, i.e. due to not study drug or
 #' condition related (NSDCR) reasons and outcome data after ICE2 is always missing.
 #'
-#' @param mu Numeric vector describing the mean outcome trajectory at each visit (including
+#' @param mu Finite numeric vector describing the mean outcome trajectory at each visit (including
 #' baseline) assuming no ICEs.
-#' @param sigma Covariance matrix of the outcome trajectory assuming no ICEs.
-#' @param n Number of subjects belonging to the group.
+#' @param sigma Finite, symmetric, positive-definite covariance matrix of the
+#'   outcome trajectory assuming no ICEs.
+#' @param n Positive integer giving the number of subjects belonging to the group.
 #' @param prob_ice1 Numeric vector that specifies the probability of experiencing ICE1
 #' (discontinuation from study treatment due to SDCR reasons) after each visit for a subject
 #' with observed outcome at that visit equal to the mean at baseline (`mu[1]`).
@@ -120,14 +121,26 @@ validate.simul_pars <- function(x, ...) {
         msg = "some element of `x` contains missing values"
     )
     assert_that(
-        is.vector(x$mu) &&
-            is.matrix(x$sigma) &&
-            all(length(x$mu) == dim(x$sigma)),
-        msg = "`mu` must be a numeric vector with length equal to the dimension of `sigma`"
+        is.numeric(x$mu),
+        is.vector(x$mu),
+        length(x$mu) >= 2L,
+        all(is.finite(x$mu)),
+        msg = "`mu` must contain finite numeric means for baseline and at least one follow-up"
+    )
+    sigma <- x$sigma
+    assert_that(
+        is.numeric(sigma),
+        is.matrix(sigma),
+        all(dim(sigma) == length(x$mu)),
+        all(is.finite(sigma)),
+        isSymmetric(unname(sigma)),
+        !is.null(tryCatch(chol(sigma), error = function(e) NULL)),
+        msg = "`sigma` must be a finite, symmetric, positive-definite matrix with one row and column per visit"
     )
     assert_that(
-        is.numeric(x$n) && x$n > 0,
-        msg = "`n` must be a positive number"
+        is_valid_count(x$n),
+        x$n > 0,
+        msg = "`n` must be a positive integer"
     )
     assert_that(
         is.numeric(x$prob_ice1) && all(x$prob_ice1 >= 0 & x$prob_ice1 <= 1),
@@ -183,6 +196,11 @@ validate.simul_pars <- function(x, ...) {
 #' could also be added. See [getStrategies()] for details.
 #' @param strategies A named list of functions. Default equal to [getStrategies()].
 #' See [getStrategies()] for details.
+#' @param transform_sigma Optional function applied to each arm's covariance
+#' matrix after input validation. It must return a finite, symmetric,
+#' positive-definite covariance matrix of the same dimensions. The returned
+#' matrices are used for sampling and the post-ICE1 strategy. Defaults to `NULL`,
+#' which uses the supplied covariance matrices directly.
 #'
 #'
 #' @details
@@ -295,7 +313,8 @@ simulate_data <- function(
     pars_c,
     pars_t,
     post_ice1_traj,
-    strategies = getStrategies()
+    strategies = getStrategies(),
+    transform_sigma = NULL
 ) {
     assert_that(
         has_class(pars_c, "simul_pars"),
@@ -314,6 +333,12 @@ simulate_data <- function(
         choices = names(strategies)
     )
     strategy_fun <- strategies[[post_ice1_traj]]
+
+    if (!is.null(transform_sigma)) {
+        assert_that(is.function(transform_sigma))
+        pars_c$sigma <- transform_sigma(pars_c$sigma)
+        pars_t$sigma <- transform_sigma(pars_t$sigma)
+    }
 
     data_c <- generate_data_single(pars_c)
     data_t <- generate_data_single(

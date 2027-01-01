@@ -34,7 +34,7 @@
 
 * Percentile bootstrap p-values for mixed-sign draws without zeros now invert the type-6 quantile by direct interpolation when the draws bracketing zero are finite. This removes discrepancies near the test cutoff due to root-finding tolerance. Percentile p-values may change slightly (confidence limits do not change). (#635)
 
-* `simulate_data()` now supports trials with baseline and a single follow-up visit.
+* `simulate_data()` now supports trials with baseline and a single follow-up visit. It validates that each arm has finite numeric means, a finite symmetric positive-definite covariance matrix, a positive integer sample size, and at least one follow-up visit. It now accepts an optional `transform_sigma` function to transform each arm's covariance matrix before simulation.
 
 * Bayesian controls now default to `init = "auto"`, preserving the existing model-specific defaults. Count models honour custom Stan initial values and reject explicit `init = "mmrm"`. Draws print the resolved initialisation setting.
 

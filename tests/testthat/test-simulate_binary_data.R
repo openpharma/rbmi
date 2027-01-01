@@ -104,7 +104,7 @@ test_that("binary simulation validates its latent inputs", {
 
     invalid <- pars
     invalid$mu[2] <- Inf
-    expect_error(simulate_binary_data(pars, invalid, "MAR"), "pars_t\\$mu.*finite")
+    expect_error(simulate_binary_data(pars, invalid, "MAR"), "mu.*finite")
     expect_error(
         simulate_binary_data(set_simul_pars(0, diag(1), n = 5), pars, "MAR"),
         "at least one follow-up"
