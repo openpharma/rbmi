@@ -1,3 +1,20 @@
+#' Check counts
+#'
+#' Check whether a numeric value or vector contains finite nonnegative whole
+#' numbers. An empty numeric vector is valid for `are_valid_counts()`.
+#'
+#' @param x An object to check.
+#' @return A single logical value. `is_valid_count()` also requires length one.
+#' @keywords internal
+is_valid_count <- function(x) {
+    length(x) == 1L && are_valid_counts(x)
+}
+
+#' @rdname is_valid_count
+are_valid_counts <- function(x) {
+    is.numeric(x) && all(is.finite(x) & x >= 0 & x == floor(x))
+}
+
 #' Set Class
 #'
 #' Utility function to set an objects class.
@@ -464,7 +481,7 @@ sort_by <- function(df, vars = NULL, decreasing = FALSE) {
 #' @param strategy The name of the "strategy" variable. A length 1 character vector.
 #'
 #' @param group_contrasts Optional specification of the treatment-group contrasts to be
-#' estimated by [ancova()]. Either `NULL` (the default) or a fully named list whose
+#' estimated by [ancova()] or [binary_logistic()]. Either `NULL` (the default) or a fully named list whose
 #' elements are one of:
 #' * a length-2 character vector `c(minuend, subtrahend)` giving a pairwise contrast
 #'   `minuend - subtrahend` between two levels of `group`; or
@@ -483,7 +500,7 @@ sort_by <- function(df, vars = NULL, decreasing = FALSE) {
 #' `covariates = c("group*visit", "age*sex")`. Please note that the use of the [I()] function to
 #' inhibit the interpretation/conversion of objects is not supported.
 #'
-#' The `group_contrasts` argument is only used by [ancova()]. If `NULL` (default) a
+#' The `group_contrasts` argument is used by [ancova()] and [binary_logistic()]. If `NULL` (default) a
 #' treatment effect is estimated for every non-reference group versus the reference group
 #' (the first factor level of `group`). Alternatively a bespoke set of contrasts can be
 #' requested. Pairwise contrasts are given as length-2 character vectors, e.g.
@@ -1012,7 +1029,11 @@ compile_stan_model <- function(model_string, model_name) {
     # non-reproducibility as compiling is conditional on whether a cached model
     # is available. Restore the state so both paths behave identically.
     # See https://github.com/openpharma/rbmi/issues/469
-    seed_existed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
+    seed_existed <- exists(
+        ".Random.seed",
+        envir = globalenv(),
+        inherits = FALSE
+    )
     current_seed_state <- globalenv()$.Random.seed
     on.exit({
         if (seed_existed) {
@@ -1022,7 +1043,9 @@ compile_stan_model <- function(model_string, model_name) {
                 envir = globalenv(),
                 inherits = FALSE
             )
-        } else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
+        } else if (
+            exists(".Random.seed", envir = globalenv(), inherits = FALSE)
+        ) {
             rm(".Random.seed", envir = globalenv(), inherits = FALSE)
         }
     })

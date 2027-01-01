@@ -87,7 +87,10 @@ test_that("numeric periods are rejected and a separate numeric trend is preserve
     withr::local_options(contrasts = c("contr.treatment", "contr.poly"))
     data <- make_period_review_data()
     vars <- set_vars(
-        subjid = "id", period = "period", duration = "duration", covariates = "period"
+        subjid = "id",
+        period = "period",
+        duration = "duration",
+        covariates = "period"
     )
 
     expect_error(
@@ -106,7 +109,11 @@ test_that("numeric periods are rejected and a separate numeric trend is preserve
     )
     # Period 12 has no observed counts, but the time trend is identifiable.
     stan_data <- prepare_stan_data_count(
-        design, ld$data$id, ld$data$duration, ld$data$outcome, ld$data$group,
+        design,
+        ld$data$id,
+        ld$data$duration,
+        ld$data$outcome,
+        ld$data$group,
         same_cov = TRUE
     )
     expect_equal(stan_data$P, 3)
@@ -124,11 +131,18 @@ test_that("period factors retain custom contrasts and ordered status", {
     withr::local_options(contrasts = c("contr.treatment", "contr.poly"))
     data <- make_period_review_data()
     vars <- set_vars(
-        subjid = "id", period = "period", duration = "duration", covariates = "period"
+        subjid = "id",
+        period = "period",
+        duration = "duration",
+        covariates = "period"
     )
 
     for (ordered in c(FALSE, TRUE)) {
-        data$period <- factor(data$period, levels = c(2, 6, 12), ordered = ordered)
+        data$period <- factor(
+            data$period,
+            levels = c(2, 6, 12),
+            ordered = ordered
+        )
         stats::contrasts(data$period, how.many = 1) <-
             stats::contr.poly(3)[, 1, drop = FALSE]
 
@@ -162,7 +176,10 @@ test_that("character periods require explicit factor order in ragged data", {
     data$period <- factor(data$period, levels = c("1", "2", "10"))
     ld <- longDataConstructor$new(data, vars)
     expect_identical(ld$periods, c("1", "2", "10"))
-    expect_identical(as.character(ld$get_data()$period), c("1", "2", "10", "1", "10"))
+    expect_identical(
+        as.character(ld$get_data()$period),
+        c("1", "2", "10", "1", "10")
+    )
 })
 
 

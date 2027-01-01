@@ -76,11 +76,9 @@ simulate_count_data <- function(
     periods <- as.character(periods)
 
     assert_that(
-        is.numeric(n),
         length(n) %in% c(1, length(groups)),
-        all(is.finite(n)),
+        are_valid_counts(n),
         all(n > 0),
-        all(n == trunc(n)),
         msg = "`n` must contain positive integers, one per treatment group"
     )
     n <- rep_len(n, length(groups))

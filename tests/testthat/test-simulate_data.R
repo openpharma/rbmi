@@ -435,6 +435,32 @@ test_that("simulate_data", {
 })
 
 
+test_that("simulate_data handles an intercurrent event with one follow-up", {
+    pars_c <- set_simul_pars(mu = c(0, 0), sigma = diag(2), n = 3)
+    pars_t <- set_simul_pars(
+        mu = c(0, 1),
+        sigma = diag(2),
+        n = 5,
+        prob_ice1 = 1,
+        prob_post_ice1_dropout = 1
+    )
+
+    set.seed(661)
+    data <- simulate_data(pars_c, pars_t, post_ice1_traj = "CIR")
+    baseline <- data$visit == "0"
+    affected <- data$group == "Intervention" & data$visit == "1"
+
+    expect_identical(levels(data$visit), c("0", "1"))
+    expect_equal(nrow(data), 16)
+    expect_identical(data$ind_ice1 == 1, affected)
+    expect_identical(data$dropout_ice1 == 1, affected)
+    expect_identical(is.na(data$outcome), affected)
+    expect_false(anyNA(data$outcome_noICE))
+    expect_identical(data$outcome[baseline], data$outcome_bl[baseline])
+    expect_identical(data$outcome[!affected], data$outcome_noICE[!affected])
+})
+
+
 test_that("generic tests to ensure simulate_data is working as expected", {
     expect_around <- function(x, e, margin = 0.05) {
         expect_true(
@@ -544,4 +570,35 @@ test_that("generic tests to ensure simulate_data is working as expected", {
     pc <- c(0, rep(simpar_c$prob_ice1, length(simpar_c$mu) - 1))
     cum_pc <- 1 - cumprod(1 - pc)
     expect_around(stat_c$nd, cum_pc)
+})
+
+test_that("continuous simulation validates its inputs", {
+    pars <- set_simul_pars(rep(0, 3), diag(3), n = 5)
+    expect_error(simulate_data(unclass(pars), pars, "MAR"), "pars_c.*simul_pars")
+
+    invalid <- pars
+    invalid$mu[2] <- Inf
+    expect_error(simulate_data(pars, invalid, "MAR"), "mu.*finite")
+    expect_error(
+        simulate_data(set_simul_pars(0, diag(1), n = 5), pars, "MAR"),
+        "at least one follow-up"
+    )
+    expect_error(
+        simulate_data(set_simul_pars(c(0, 0), diag(2), n = 5), pars, "MAR"),
+        "same number of visits"
+    )
+
+    invalid <- pars
+    invalid$n <- 1.5
+    expect_error(simulate_data(pars, invalid, "MAR"), "positive integer")
+
+    invalid <- pars
+    invalid$sigma[1, 2] <- 0.5
+    expect_error(simulate_data(invalid, pars, "MAR"), "symmetric")
+    invalid$sigma <- matrix(1, 3, 3)
+    expect_error(simulate_data(invalid, pars, "MAR"), "positive-definite")
+    invalid$sigma <- diag(c(0, 1, 1))
+    expect_error(simulate_data(invalid, pars, "MAR"), "positive-definite")
+    invalid$sigma <- diag(c(Inf, 1, 1))
+    expect_error(simulate_data(invalid, pars, "MAR"), "finite")
 })

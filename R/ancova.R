@@ -697,7 +697,7 @@ ancova_contrast_design <- function(model) {
     assert_that(
         !is.null(group_levels),
         length(group_levels) >= 2,
-        msg = "`model` must contain an `rbmiGroup` factor with at least two levels"
+        msg = "`model` must contain a group factor with at least two levels"
     )
 
     term_factors <- attr(stats::terms(model), "factors")

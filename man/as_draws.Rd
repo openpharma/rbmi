@@ -11,7 +11,10 @@ as_draws(
   formula,
   n_failures = NULL,
   fit = NULL,
-  initialisation = NULL
+  initialisation = NULL,
+  outcome = NULL,
+  binary_design = NULL,
+  diagnostics = NULL
 )
 }
 \arguments{
@@ -30,6 +33,12 @@ as_draws(
 
 \item{initialisation}{Resolved Bayesian initialisation policy or custom Stan
 initial values. Defaults to \code{NULL} when unavailable or not applicable.}
+
+\item{outcome}{Optional outcome type used to assign the draws subclass.}
+
+\item{binary_design}{Binary model design information used for imputation.}
+
+\item{diagnostics}{Per-chain sampler diagnostics for a binary fit.}
 }
 \value{
 A \code{draws} object which is a named list containing the following:

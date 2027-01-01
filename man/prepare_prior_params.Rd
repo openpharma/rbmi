@@ -4,7 +4,14 @@
 \alias{prepare_prior_params}
 \title{Prepare Prior Parameters for Covariance Model Prior Distribution}
 \usage{
-prepare_prior_params(stan_data, covariance, prior_cov, mmrm_initial, same_cov)
+prepare_prior_params(
+  stan_data,
+  covariance,
+  prior_cov,
+  mmrm_initial,
+  same_cov,
+  lkj_eta = NULL
+)
 }
 \arguments{
 \item{stan_data}{A list containing the Stan data, to which the prior parameters will be added.}
@@ -17,6 +24,8 @@ prepare_prior_params(stan_data, covariance, prior_cov, mmrm_initial, same_cov)
 the relevant frequentist estimates.}
 
 \item{same_cov}{A logical indicating whether to use the same covariance structure for all groups.}
+
+\item{lkj_eta}{A positive shape parameter for the LKJ prior, if specified.}
 }
 \value{
 Modified \code{stan_data} with prior parameters added.

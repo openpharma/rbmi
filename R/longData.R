@@ -508,9 +508,8 @@ longDataConstructor <- R6::R6Class(
         },
 
         #' @description
-        #' Ensures that all visits have at least 1 observed "MAR" observation. Throws
-        #' an error if this criteria is not met. This is to ensure that the initial
-        #' MMRM can be resolved.
+        #' Ensures that all visits have at least one observed "MAR" observation
+        #' for fitting the imputation model.
         check_has_data_at_each_visit = function() {
             is_mar <- unlist(self$is_mar, use.names = FALSE)
             is_not_miss <- !unlist(self$is_missing, use.names = FALSE)

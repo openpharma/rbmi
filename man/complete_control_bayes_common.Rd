@@ -8,7 +8,7 @@ complete_control_bayes_common(
   control,
   n_samples,
   quiet,
-  outcome = c("continuous", "count")
+  outcome = c("continuous", "count", "binary")
 )
 }
 \arguments{

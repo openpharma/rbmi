@@ -16,12 +16,13 @@ set_simul_pars(
 )
 }
 \arguments{
-\item{mu}{Numeric vector describing the mean outcome trajectory at each visit (including
+\item{mu}{Finite numeric vector describing the mean outcome trajectory at each visit (including
 baseline) assuming no ICEs.}
 
-\item{sigma}{Covariance matrix of the outcome trajectory assuming no ICEs.}
+\item{sigma}{Finite, symmetric, positive-definite covariance matrix of the
+outcome trajectory assuming no ICEs.}
 
-\item{n}{Number of subjects belonging to the group.}
+\item{n}{Positive integer giving the number of subjects belonging to the group.}
 
 \item{prob_ice1}{Numeric vector that specifies the probability of experiencing ICE1
 (discontinuation from study treatment due to SDCR reasons) after each visit for a subject

@@ -98,11 +98,7 @@ split_time <- function(
         !anyNA(start_value),
         all(is.finite(as.numeric(start_value))),
         all(as.numeric(start_value) == trunc(as.numeric(start_value))),
-        is.numeric(duration_value),
-        !anyNA(duration_value),
-        all(is.finite(duration_value)),
-        all(duration_value >= 0),
-        all(duration_value == trunc(duration_value)),
+        are_valid_counts(duration_value),
         is.numeric(outcome_value),
         all(
             is.na(outcome_value) |
@@ -205,11 +201,8 @@ count_interval_info <- function(interval, origin, is_date) {
     }
 
     assert_that(
-        is.numeric(interval),
-        length(interval) == 1,
-        is.finite(interval),
+        is_valid_count(interval),
         interval > 0,
-        interval == trunc(interval),
         msg = "Fixed `interval` must be one positive whole number"
     )
     if (is.null(origin)) {

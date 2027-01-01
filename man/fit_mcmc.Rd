@@ -5,7 +5,7 @@
 \title{Fit the base imputation model using a Bayesian approach}
 \usage{
 fit_mcmc(
-  outcome_type = c("continuous", "count"),
+  outcome_type = c("continuous", "count", "binary"),
   designmat,
   outcome,
   outcome_unscaled = NULL,

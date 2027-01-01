@@ -32,21 +32,33 @@ test_that("count likelihood remains accurate near the Poisson limit", {
         refresh = 0
     )
     dispersion <- c(0.5, 1e-4, 1e-8, 1e-12, 2 * .Machine$double.eps)
-    actual <- vapply(dispersion, function(phi) {
-        parameters <- rstan::unconstrain_pars(
-            fit,
-            list(beta = beta, phi = rep(phi, 3))
-        )
-        rstan::log_prob(fit, parameters, adjust_transform = FALSE)
-    }, numeric(1))
-    expected <- vapply(dispersion, function(phi) {
-        # Independent reference: negative-binomial subject totals and the
-        # multinomial allocation of the first subject's total across cells.
-        sum(dnbinom(
-            c(3, 0, 1), size = 1 / phi, mu = c(2.1, 0.7, 0.7), log = TRUE
-        )) + dmultinom(c(1, 2), prob = c(1, 2), log = TRUE) +
-            3 * dgamma(phi, shape = 0.0001, rate = 0.0001, log = TRUE)
-    }, numeric(1))
+    actual <- vapply(
+        dispersion,
+        function(phi) {
+            parameters <- rstan::unconstrain_pars(
+                fit,
+                list(beta = beta, phi = rep(phi, 3))
+            )
+            rstan::log_prob(fit, parameters, adjust_transform = FALSE)
+        },
+        numeric(1)
+    )
+    expected <- vapply(
+        dispersion,
+        function(phi) {
+            # Independent reference: negative-binomial subject totals and the
+            # multinomial allocation of the first subject's total across cells.
+            sum(dnbinom(
+                c(3, 0, 1),
+                size = 1 / phi,
+                mu = c(2.1, 0.7, 0.7),
+                log = TRUE
+            )) +
+                dmultinom(c(1, 2), prob = c(1, 2), log = TRUE) +
+                3 * dgamma(phi, shape = 0.0001, rate = 0.0001, log = TRUE)
+        },
+        numeric(1)
+    )
 
     # Stan omits constants that do not depend on parameters.
     expect_equal(actual - actual[1], expected - expected[1], tolerance = 1e-10)
@@ -83,20 +95,33 @@ test_that("count likelihood is exact for large subject totals at any dispersion"
     )
     reference <- function(phi) {
         mu <- exp(stan_data$log_offset + as.vector(beta))
-        sum(vapply(1:2, function(i) {
-            rows <- stan_data$subject == i
-            y <- stan_data$y[rows]
-            M <- sum(mu[rows])
-            k <- seq_len(sum(y) - 1)
-            sum(y * log(mu[rows]) - lgamma(y + 1)) + sum(log1p(k * phi)) -
-                (1 / phi + sum(y)) * log1p(phi * M)
-        }, numeric(1))) + stats::dgamma(phi, 0.0001, 0.0001, log = TRUE)
+        sum(vapply(
+            1:2,
+            function(i) {
+                rows <- stan_data$subject == i
+                y <- stan_data$y[rows]
+                M <- sum(mu[rows])
+                k <- seq_len(sum(y) - 1)
+                sum(y * log(mu[rows]) - lgamma(y + 1)) +
+                    sum(log1p(k * phi)) -
+                    (1 / phi + sum(y)) * log1p(phi * M)
+            },
+            numeric(1)
+        )) +
+            stats::dgamma(phi, 0.0001, 0.0001, log = TRUE)
     }
     dispersion <- c(2, 0.3, 1e-3, 1e-6, 1e-10, 2 * .Machine$double.eps)
-    actual <- vapply(dispersion, function(phi) {
-        parameters <- rstan::unconstrain_pars(fit, list(beta = beta, phi = array(phi)))
-        rstan::log_prob(fit, parameters, adjust_transform = FALSE)
-    }, numeric(1))
+    actual <- vapply(
+        dispersion,
+        function(phi) {
+            parameters <- rstan::unconstrain_pars(
+                fit,
+                list(beta = beta, phi = array(phi))
+            )
+            rstan::log_prob(fit, parameters, adjust_transform = FALSE)
+        },
+        numeric(1)
+    )
     expected <- vapply(dispersion, reference, numeric(1))
 
     # Stan omits constants that do not depend on parameters.
@@ -142,7 +167,12 @@ test_that("count likelihood is accurate for large expected totals", {
     reference <- function(M, phi) {
         x <- phi * M
         c(
-            value = sum(dnbinom(stan_data$y, size = 1 / phi, mu = M, log = TRUE)),
+            value = sum(dnbinom(
+                stan_data$y,
+                size = 1 / phi,
+                mu = M,
+                log = TRUE
+            )),
             d_beta = sum(stan_data$y - (1 / phi + stan_data$y) * x / (1 + x))
         )
     }
@@ -161,7 +191,11 @@ test_that("count likelihood is accurate for large expected totals", {
             expected["value", ] - expected["value", 1],
             tolerance = 1e-10
         )
-        expect_equal(actual["d_beta", ], expected["d_beta", ], tolerance = 1e-10)
+        expect_equal(
+            actual["d_beta", ],
+            expected["d_beta", ],
+            tolerance = 1e-10
+        )
     }
 })
 

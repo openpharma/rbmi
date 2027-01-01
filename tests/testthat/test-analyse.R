@@ -291,7 +291,10 @@ test_that("use_transform creates a transformation and derivative from x", {
         "functions named"
     )
     for (scale in list(NULL, "", "  ", NA_character_, c("rate", "odds"), 1)) {
-        expect_error(use_transform(exp(x), scale = scale), "single non-empty string")
+        expect_error(
+            use_transform(exp(x), scale = scale),
+            "single non-empty string"
+        )
     }
     expect_identical(attr(neg_bin_regression, "transform")$scale, "rate")
 })
@@ -478,7 +481,9 @@ test_that("analyse summarises arbitrary warnings in serial and parallel", {
             warning("first warning")
             warning("first warning")
         }
-        if (data$index == 3) warning("second warning")
+        if (data$index == 3) {
+            warning("second warning")
+        }
         result <- list(beta = list(est = data$index, se = 0.2, df = Inf))
         attr(result, "custom_metadata") <- "retained"
         result
@@ -495,13 +500,19 @@ test_that("analyse summarises arbitrary warnings in serial and parallel", {
         expect_length(messages, 1)
         expect_match(messages, "2/3: first warning", fixed = TRUE)
         expect_match(messages, "1/3: second warning", fixed = TRUE)
-        expect_identical(attr(result$results[[1]], "rbmi_warnings"), "first warning")
+        expect_identical(
+            attr(result$results[[1]], "rbmi_warnings"),
+            "first warning"
+        )
         expect_null(attr(result$results[[2]], "rbmi_warnings"))
         expect_identical(
             attr(result$results[[3]], "rbmi_warnings"),
             c("first warning", "second warning")
         )
-        expect_identical(attr(result$results[[1]], "custom_metadata"), "retained")
+        expect_identical(
+            attr(result$results[[1]], "custom_metadata"),
+            "retained"
+        )
         result
     }
     serial <- run(1)
@@ -513,7 +524,12 @@ test_that("analyse summarises arbitrary warnings in serial and parallel", {
         function(data) list(beta = list(est = 1, se = 0.2, df = Inf)),
         .validate = FALSE
     ))
-    expect_error(analyse(
-        imputations, function(data) stop("analysis failed"), .validate = FALSE
-    ), "analysis failed")
+    expect_error(
+        analyse(
+            imputations,
+            function(data) stop("analysis failed"),
+            .validate = FALSE
+        ),
+        "analysis failed"
+    )
 })
