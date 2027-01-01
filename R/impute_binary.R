@@ -141,12 +141,12 @@ impute_binary_subject <- function(
         samples$beta[index],
         samples$sigma[[group]][index]
     )
-    callback <- strategies[[strategy]]
-    built_in <- identical(callback, getStrategies()[[strategy]])
+    strategy_fn <- strategies[[strategy]]
+    built_in <- identical(strategy_fn, getStrategies()[[strategy]])
     if (built_in && (strategy == "MAR" || all(patient$is_mar))) {
         target <- actual
     } else {
-        if (identical(callback, strategy_LMCF) && !any(patient$is_mar)) {
+        if (identical(strategy_fn, strategy_LMCF) && !any(patient$is_mar)) {
             stop(
                 "Binary LMCF requires a scheduled pre-ICE visit for subject ",
                 id,
@@ -166,7 +166,7 @@ impute_binary_subject <- function(
             samples$sigma[[reference]][index]
         )
         target <- Map(
-            function(a, r) callback(a, r, index_mar = patient$is_mar),
+            function(a, r) strategy_fn(a, r, index_mar = patient$is_mar),
             actual,
             ref
         )
