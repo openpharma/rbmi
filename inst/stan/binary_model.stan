@@ -171,12 +171,13 @@ model {
   array[G] matrix[D, D] Omega;
   for (g in 1:G) {
     if (min_eigen > 0) {
+      // First uniform sample for the truncated correlation matrix.
+      L_Gamma[g] ~ lkj_corr_cholesky(1);
       Omega[g] = add_diag(
         (1 - min_eigen) * multiply_lower_tri_self_transpose(L_Gamma[g]),
         min_eigen);
-      L_full[g] = cholesky_decompose(Omega[g]);
-      // A uniform Gamma is uniform on the truncated set; reweight to LKJ(eta).
-      L_Gamma[g] ~ lkj_corr_cholesky(1);
+      // Then use a manual LKJ prior density for the truncated correlation matrix.
+      L_full[g] = cholesky_decompose(Omega[g]);    
       target += 2 * (lkj_eta - 1) * sum(log(diagonal(L_full[g])));
     } else {
       L_full[g] = L_Gamma[g];

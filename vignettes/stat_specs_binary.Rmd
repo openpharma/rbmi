@@ -95,15 +95,22 @@ toward the identity matrix. With `same_cov = TRUE`, the arms share one
 matrix. Separate matrices use the same $\eta$. Both settings of `prior_cov`
 use LKJ for binary outcomes.
 
-A lower bound $\varepsilon$ in $[0, 1)$ on the smallest eigenvalue, set with
+An optional lower bound $\varepsilon \in [0, 1)$ on the smallest eigenvalue, set with
 `method_bayes(min_eigen = ...)`, truncates this prior to correlation matrices
-with smallest eigenvalue at least $\varepsilon$. The model samples a
-correlation matrix $\Gamma_a$ and uses
-$\Omega_a = (1-\varepsilon)\Gamma_a + \varepsilon I$ in the likelihood and in the
-reported correlations. The map is linear with a constant Jacobian, so a
-uniform $\Gamma_a$ gives a uniform $\Omega_a$ on the truncated set. The model
-adds $(\eta-1)\log\det\Omega_a$ for the LKJ shape. The default
-$\varepsilon = 0$ leaves the prior without truncation.
+with smallest eigenvalue at least $\varepsilon$. Restricting matrix priors to
+eigenvalue-bounded spaces is also used by @BanerjeeGhosal2015 for precision
+matrices. Here the restriction applies to correlation matrices in the same way, as follows: 
+The model samples a correlation matrix $\Gamma_a$ from the uniform distribution (LKJ
+with $\eta = 1$ parameter) and then defines
+$\Omega_a = (1-\varepsilon)\Gamma_a + \varepsilon I$. By definition, $\Omega_a$ has then
+smallest eigenvalue at least $\varepsilon$. In order to obtain to give
+$\Omega_a$ the required LKJ distribution, the model adds the LKJ log density kernel,
+$(\eta-1)\log\det\Omega_a$, to the overall log density tracked by Stan. (This is done "manually"
+in order to avoid recomputing the factorization of $\Omega_a$ which is anyway needed afterwards.)
+The map from $\Gamma_a$ to $\Omega_a$ is 
+linear with a constant Jacobian: Intuitively, a uniform distribution over $\Gamma_a$ gives 
+a uniform distribution over $\Omega_a$ on the truncated set. Therefore 
+we don't need to adjust for the Jacobian when adding the LKJ log density kernel.
 
 An omitted `prior_beta_sd` uses a flat coefficient prior and requires a full-rank design
 with neither complete nor quasi-complete separation among fitted observations.
