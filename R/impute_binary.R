@@ -1,3 +1,13 @@
+#' Impute missing binary outcomes
+#'
+#' For binary outcomes, the strategies specify a latent normal distribution.
+#' Imputation samples jointly conditional on all observed binary responses,
+#' including those recorded on or after the ICE, and thresholds the sampled
+#' latent values at zero to fill missing responses. Sampling requires
+#' `TruncatedNormal` and uses the current R random stream.
+#' Binary strategy updates that change which observations enter the fitted
+#' model require a new call to [draws()].
+#'
 #' @rdname impute
 #' @export
 impute.draws_binary <- function(

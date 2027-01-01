@@ -77,6 +77,14 @@ dataset) and the \code{method} used. This object is typically passed on to
 the call to \code{\link[=draws]{draws()}}. One imputed dataset is created per each "sample" created by
 \code{\link[=draws]{draws()}}.
 
+For binary outcomes, the strategies specify a latent normal distribution.
+Imputation samples jointly conditional on all observed binary responses,
+including those recorded on or after the ICE, and thresholds the sampled
+latent values at zero to fill missing responses. Sampling requires
+\code{TruncatedNormal} and uses the current R random stream.
+Binary strategy updates that change which observations enter the fitted
+model require a new call to \code{\link[=draws]{draws()}}.
+
 For count outcomes, missing positive-duration cells are sampled sequentially
 from their conditional negative binomial distributions given the observed
 cells and any previously imputed cells for the same subject. Missing cells
@@ -132,14 +140,6 @@ but had observed/known values for "Visit 3" then the function will throw an erro
 if one tries to switch the strategy from MAR to a non-MAR strategy. In contrast, switching from
 a non-MAR to a MAR strategy, whilst valid, will raise a warning as not all usable data
 will have been utilised in the imputation model.
-
-For binary outcomes, the strategies specify a latent normal distribution.
-Imputation samples jointly conditional on all observed binary responses,
-including those recorded on or after the ICE, and thresholds the sampled
-latent values at zero to fill missing responses. Sampling requires
-\code{TruncatedNormal} and uses the current R random stream.
-Binary strategy updates that change which observations enter the fitted
-model require a new call to \code{\link[=draws]{draws()}}.
 }
 \examples{
 \dontrun{

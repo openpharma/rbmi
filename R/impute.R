@@ -78,14 +78,6 @@
 #' a non-MAR to a MAR strategy, whilst valid, will raise a warning as not all usable data
 #' will have been utilised in the imputation model.
 #'
-#' For binary outcomes, the strategies specify a latent normal distribution.
-#' Imputation samples jointly conditional on all observed binary responses,
-#' including those recorded on or after the ICE, and thresholds the sampled
-#' latent values at zero to fill missing responses. Sampling requires
-#' `TruncatedNormal` and uses the current R random stream.
-#' Binary strategy updates that change which observations enter the fitted
-#' model require a new call to [draws()].
-#'
 #' @references
 #'
 #' James R Carpenter, James H Roger, and Michael G Kenward. Analysis of longitudinal trials with protocol deviation:
