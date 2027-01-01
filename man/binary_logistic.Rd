@@ -45,7 +45,7 @@ reduction (Firth logistic regression) uses the \code{brglm2} package and
 can estimate the contrast under separation.
 }
 \examples{
-\dontshow{if (requireNamespace("lpSolve", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+\dontshow{if (requireNamespace("brglm2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 set.seed(195)
 sigma <- 0.5^abs(outer(0:3, 0:3, "-"))
 pars_c <- set_simul_pars(
@@ -64,6 +64,6 @@ vars <- set_vars(
     outcome = "outcome_noICE",
     covariates = "outcome_bl"
 )
-binary_logistic(data, vars, visits = "3")
+binary_logistic(data, vars, visits = "3", method = "firth")
 \dontshow{\}) # examplesIf}
 }

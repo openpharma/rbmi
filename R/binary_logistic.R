@@ -1,21 +1,31 @@
 #' Fit a logistic regression at selected scheduled visits
 #'
-#' Use this callback with [analyse()] for a binary endpoint with two or more treatment arms.
+#' This function is supposed to be used with [analyse()] for a binary endpoint
+#' with two or more treatment arms.
+#'
 #' By default, each non-reference group is compared with the first group factor level.
 #' Supply named contrasts through `set_vars(group_contrasts = ...)` to override
-#' these comparisons, as in [ancova()]. Both methods adjust for `vars$covariates`
-#' within each visit, excluding rows with missing model variables. As in ANCOVA,
-#' visit terms and treatment-group interactions are unsupported.
+#' these comparisons, as in [ancova()].
+#'
+#' Two methods are available for fitting the logistic regression:
+#' maximum likelihood and mean bias reduction (also known as Firth logistic regression).
+#' Maximum likelihood requires both outcomes in every arm. More specifically,
+#' the data is checked for linear separation if covariates are included before fitting
+#' the logistic regression model. The package `lpSolve` is required for this check.
+#' Mean bias reduction (Firth logistic regression) uses instead the `brglm2` package and
+#' can estimate the contrast also under linear separation.
+#'
+#' Both methods adjust for covariates specified via `vars$covariates` within each visit,
+#' excluding rows with missing model variables. As in ANCOVA, visit terms and
+#' treatment-group interactions are not supported.
+#'
 #' With adjustment covariates, the log odds ratio is conditional on them.
 #' Odds ratios are non-collapsible, so even in a randomised trial the
 #' conditional odds ratio generally differs from the marginal odds ratio,
 #' which compares response probabilities averaged over the population.
 #' Without covariates the estimate is the marginal odds ratio. In order to obtain a marginal
 #' risk difference, risk ratio or odds ratio, pass your own analysis function
-#' to [analyse()], for example using the `beeca` or `RobinCar` packages.
-#' Maximum likelihood requires both outcomes in every arm. Mean bias
-#' reduction (Firth logistic regression) uses the `brglm2` package and
-#' can estimate the contrast under separation.
+#' to [analyse()], for example using the `beeca` or `RobinCar2` packages.
 #'
 #' @param data A completed longitudinal dataset.
 #' @param vars A visit-based specification created with [set_vars()].
@@ -27,11 +37,12 @@
 #'
 #' @return A list with the visit appended to each contrast name, for example
 #'   `log_odds_ratio_Week 8` and `log_odds_ratio_alt2_Week 8` for the
-#'   second and third groups versus the first. Each element contains `est`, `se`,
-#'   and `df = Inf` for large-sample complete-data inference. When used
+#'   second and third groups compared versus the first. Each list element contains
+#'   `est`, `se`, and `df = Inf` for large-sample complete-data inference. When used
 #'   with [analyse()], [pool()] also reports the odds ratio and its interval
 #'   by exponentiating the pooled log odds ratio and confidence limits.
-#' @examplesIf requireNamespace("lpSolve", quietly = TRUE)
+#'
+#' @examplesIf requireNamespace("brglm2", quietly = TRUE)
 #' set.seed(195)
 #' sigma <- 0.5^abs(outer(0:3, 0:3, "-"))
 #' pars_c <- set_simul_pars(
@@ -50,7 +61,7 @@
 #'     outcome = "outcome_noICE",
 #'     covariates = "outcome_bl"
 #' )
-#' binary_logistic(data, vars, visits = "3")
+#' binary_logistic(data, vars, visits = "3", method = "firth")
 #' @export
 binary_logistic <- function(
     data,
@@ -84,7 +95,10 @@ binary_logistic <- function(
     visit_column <- data[[vars$visit]]
     observed_visits <- as.character(unique(visit_column))
     if (is.null(visits)) {
-        visits <- observed_visits[order(match(observed_visits, levels(visit_column)))]
+        visits <- observed_visits[order(match(
+            observed_visits,
+            levels(visit_column)
+        ))]
     }
     assert_that(
         is.character(visits) &&
@@ -121,12 +135,15 @@ binary_logistic <- function(
 
 #' Estimate treatment contrasts at one visit
 #'
+#' Estimate treatment contrasts at a single scheduled visit using logistic regression.
+#'
 #' @param data Completed longitudinal data frame.
 #' @param vars Variable specification from [set_vars()].
 #' @param visit Label of the scheduled visit to analyse.
 #' @param method Logistic fitting method, either `"ml"` or `"firth"`.
-#' @param contrasts Named contrast specifications from `ancova_resolve_contrasts()`.
+#' @param contrasts Named contrast specifications from [ancova_resolve_contrasts()].
 #' @param formula Logistic model formula including the outcome and treatment group.
+#'
 #' @return Named list of log odds contrasts with estimates, standard errors and degrees
 #'   of freedom. The `rbmi_par_meta` attribute identifies their groups and visit.
 #' @keywords internal
@@ -204,7 +221,11 @@ binary_logistic_single <- function(
     # covariate profile. Use one observed profile included in the fit.
     levels_group <- fit$xlevels[[vars$group]]
     first_row <- rownames(fit$model)[1L]
-    reference_data <- endpoint[rep(first_row, length(levels_group)), , drop = FALSE]
+    reference_data <- endpoint[
+        rep(first_row, length(levels_group)),
+        ,
+        drop = FALSE
+    ]
     reference_data[[vars$group]][] <- levels_group
     contrast_design <- stats::model.matrix(
         stats::delete.response(stats::terms(fit)),

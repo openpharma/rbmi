@@ -213,7 +213,7 @@ typically further from 1. Without adjustment covariates the estimate is the
 marginal odds ratio. The estimand should state which of the two is targeted.
 A marginal risk difference, risk ratio or odds ratio can be estimated by
 passing a custom analysis function to `analyse()`, for example using the
-`beeca` or `RobinCar` packages. By default the odds ratio compares each arm with
+`beeca` or `RobinCar2` packages. By default the odds ratio compares each arm with
 the first arm factor level. Named contrasts can be specified through
 `set_vars(group_contrasts = ...)`. For fitted arm log odds $\hat\alpha$ at common covariate values, estimated
 covariance $C$, and contrast weights $w$, the estimate is $w^\top\hat\alpha$
@@ -223,11 +223,16 @@ uses a probit link whereas the analysis model uses a logit link, as in
 @Cro2025, so the two models are not exactly congenial. This is an assumption
 of the approach.
 
-Maximum likelihood requires responses and nonresponses in every arm.
-With separation, `method = "firth"` uses mean bias reduction in `brglm2`.
-When no adjustment covariates are specified, an arm with $s$ responses and $f$ nonresponses
-has estimated log odds $\log\{(s+1/2)/(f+1/2)\}$ under Firth regression.
-
+Maximum likelihood requires responses and nonresponses in every arm. More specifically,
+the data is checked for linear separation if covariates are included before fitting the 
+logistic regression model. The package `lpSolve` is required for this check.
+With linear separation, the alternative `method = "firth"` is a valuable alternative, 
+because it can use Firth regression (also known as mean bias reduction) from the `brglm2` package
+to estimate contrasts even under linear separation.
+As a special case and for illustration, note that when no adjustment covariates are specified, 
+an arm with $s$ responses and $f$ nonresponses has estimated log odds 
+$\log\{(s+1/2)/(f+1/2)\}$ under Firth regression, compared to the usual maximum likelihood
+estimate $\log(s/f)$.
 
 ### Pooling
 
