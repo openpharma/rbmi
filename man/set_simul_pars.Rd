@@ -17,10 +17,10 @@ set_simul_pars(
 }
 \arguments{
 \item{mu}{Finite numeric vector describing the mean outcome trajectory at each visit (including
-baseline and at least one follow-up) assuming no ICEs.}
+baseline) assuming no ICEs.}
 
 \item{sigma}{Finite, symmetric, positive-definite covariance matrix of the
-  outcome trajectory assuming no ICEs.}
+outcome trajectory assuming no ICEs.}
 
 \item{n}{Positive integer giving the number of subjects belonging to the group.}
 

@@ -15,7 +15,7 @@ binary_logistic_single(data, vars, visit, method, contrasts, formula)
 
 \item{method}{Logistic fitting method, either \code{"ml"} or \code{"firth"}.}
 
-\item{contrasts}{Named contrast specifications from \code{ancova_resolve_contrasts()}.}
+\item{contrasts}{Named contrast specifications from \code{\link[=ancova_resolve_contrasts]{ancova_resolve_contrasts()}}.}
 
 \item{formula}{Logistic model formula including the outcome and treatment group.}
 }
@@ -24,6 +24,6 @@ Named list of log odds contrasts with estimates, standard errors and degrees
 of freedom. The \code{rbmi_par_meta} attribute identifies their groups and visit.
 }
 \description{
-Estimate treatment contrasts at one visit
+Estimate treatment contrasts at a single scheduled visit using logistic regression.
 }
 \keyword{internal}

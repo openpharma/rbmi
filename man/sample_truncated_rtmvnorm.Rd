@@ -11,7 +11,9 @@ sample_truncated_rtmvnorm(mu, sigma, lower, upper)
 
 \item{sigma}{Covariance matrix.}
 
-\item{lower, upper}{Lower and upper bounds.}
+\item{lower}{Lower bounds.}
+
+\item{upper}{Upper bounds.}
 }
 \value{
 Numeric vector within the bounds. Warnings from

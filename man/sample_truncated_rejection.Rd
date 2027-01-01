@@ -11,7 +11,9 @@ sample_truncated_rejection(mu, R, lower, upper, max_tries)
 
 \item{R}{Upper Cholesky factor of the covariance matrix.}
 
-\item{lower, upper}{Lower and upper bounds.}
+\item{lower}{Lower bounds.}
+
+\item{upper}{Upper bounds.}
 
 \item{max_tries}{Number of normal proposals.}
 }

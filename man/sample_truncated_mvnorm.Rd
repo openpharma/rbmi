@@ -11,7 +11,9 @@ sample_truncated_mvnorm(mu, sigma, lower, upper, max_tries = 64L)
 
 \item{sigma}{Covariance matrix.}
 
-\item{lower, upper}{Lower and upper bounds; \code{-Inf} and \code{Inf} for none.}
+\item{lower}{Lower bounds; \code{-Inf} for none.}
+
+\item{upper}{Upper bounds; \code{Inf} for none.}
 
 \item{max_tries}{Number of rejection proposals before the fallback.}
 }

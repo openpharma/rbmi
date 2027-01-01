@@ -21,28 +21,39 @@ mean bias reduction.}
 \value{
 A list with the visit appended to each contrast name, for example
 \verb{log_odds_ratio_Week 8} and \verb{log_odds_ratio_alt2_Week 8} for the
-second and third groups versus the first. Each element contains \code{est}, \code{se},
-and \code{df = Inf} for large-sample complete-data inference. When used
+second and third groups compared versus the first. Each list element contains
+\code{est}, \code{se}, and \code{df = Inf} for large-sample complete-data inference. When used
 with \code{\link[=analyse]{analyse()}}, \code{\link[=pool]{pool()}} also reports the odds ratio and its interval
 by exponentiating the pooled log odds ratio and confidence limits.
 }
 \description{
-Use this callback with \code{\link[=analyse]{analyse()}} for a binary endpoint with two or more treatment arms.
+This function is supposed to be used with \code{\link[=analyse]{analyse()}} for a binary endpoint
+with two or more treatment arms.
+}
+\details{
 By default, each non-reference group is compared with the first group factor level.
 Supply named contrasts through \code{set_vars(group_contrasts = ...)} to override
-these comparisons, as in \code{\link[=ancova]{ancova()}}. Both methods adjust for \code{vars$covariates}
-within each visit, excluding rows with missing model variables. As in ANCOVA,
-visit terms and treatment-group interactions are unsupported.
+these comparisons, as in \code{\link[=ancova]{ancova()}}.
+
+Two methods are available for fitting the logistic regression:
+maximum likelihood and mean bias reduction (also known as Firth logistic regression).
+Maximum likelihood requires both outcomes in every arm. More specifically,
+the data is checked for linear separation if covariates are included before fitting
+the logistic regression model. The package \code{lpSolve} is required for this check.
+Mean bias reduction (Firth logistic regression) uses instead the \code{brglm2} package and
+can estimate the contrast also under linear separation.
+
+Both methods adjust for covariates specified via \code{vars$covariates} within each visit,
+excluding rows with missing model variables. As in ANCOVA, visit terms and
+treatment-group interactions are not supported.
+
 With adjustment covariates, the log odds ratio is conditional on them.
 Odds ratios are non-collapsible, so even in a randomised trial the
 conditional odds ratio generally differs from the marginal odds ratio,
 which compares response probabilities averaged over the population.
 Without covariates the estimate is the marginal odds ratio. In order to obtain a marginal
 risk difference, risk ratio or odds ratio, pass your own analysis function
-to \code{\link[=analyse]{analyse()}}, for example using the \code{beeca} or \code{RobinCar} packages.
-Maximum likelihood requires both outcomes in every arm. Mean bias
-reduction (Firth logistic regression) uses the \code{brglm2} package and
-can estimate the contrast under separation.
+to \code{\link[=analyse]{analyse()}}, for example using the \code{beeca} or \code{RobinCar2} packages.
 }
 \examples{
 \dontshow{if (requireNamespace("brglm2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
