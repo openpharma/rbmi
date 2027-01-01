@@ -251,7 +251,10 @@ test_that("diagnostic checks return their results", {
     ess <- c(beta = 100, sigma = 200)
     local_mocked_bindings(get_ESS = function(stan_fit) ess)
     expect_identical(check_ESS(NULL, n_draws = 200), ess)
-    expect_warning(result <- check_ESS(NULL, n_draws = 1000), "Effective Sample Size")
+    expect_warning(
+        result <- check_ESS(NULL, n_draws = 1000),
+        "Effective Sample Size"
+    )
     expect_identical(result, ess)
 })
 
@@ -262,10 +265,10 @@ test_that("check_mcmc combines diagnostic results", {
     rhat <- c(beta = 1.01)
     bfmi <- c(0.5, 0.6)
     local_mocked_bindings(
-        check_ESS = function(stan_fit, n_draws, threshold_lowESS) {
+        check_ESS = function(stan_fit, n_draws, threshold_low_ess) {
             expect_identical(stan_fit, "fit")
             expect_identical(n_draws, 200)
-            expect_identical(threshold_lowESS, 0.3)
+            expect_identical(threshold_low_ess, 0.3)
             ess
         },
         check_rhat = function(stan_fit) rhat,

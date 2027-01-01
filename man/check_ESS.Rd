@@ -4,7 +4,7 @@
 \alias{check_ESS}
 \title{Diagnostics of the MCMC based on ESS}
 \usage{
-check_ESS(stan_fit, n_draws, threshold_lowESS = 0.4)
+check_ESS(stan_fit, n_draws, threshold_low_ess = 0.4)
 }
 \arguments{
 \item{stan_fit}{A \code{stanfit} object, available as the \code{fit} component of a
@@ -13,7 +13,7 @@ Bayesian \code{\link[=draws]{draws()}} result.}
 \item{n_draws}{Total number of retained MCMC draws across chains, corresponding
 to \code{n_samples} supplied to \code{\link[=method_bayes]{method_bayes()}}.}
 
-\item{threshold_lowESS}{A number in \verb{[0,1]} indicating the minimum acceptable
+\item{threshold_low_ess}{A number in \verb{[0,1]} indicating the minimum acceptable
 value of the relative ESS. See details.}
 }
 \value{
@@ -28,7 +28,7 @@ by checking whether the relative ESS is sufficiently large.
 \enumerate{
 \item Extract the ESS from \code{stan_fit} for each parameter of the model.
 \item Compute the relative ESS (i.e. the ESS divided by the number of draws).
-\item Check whether for any parameter the relative ESS is lower than \code{threshold_lowESS}.
+\item Check whether for any parameter the relative ESS is lower than \code{threshold_low_ess}.
 If for at least one parameter the relative ESS is below the threshold,
 a warning is thrown.
 }

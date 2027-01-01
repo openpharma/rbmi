@@ -618,7 +618,7 @@ get_ESS <- function(stan_fit) {
 #' `check_ESS()` works as follows:
 #' 1. Extract the ESS from `stan_fit` for each parameter of the model.
 #' 2. Compute the relative ESS (i.e. the ESS divided by the number of draws).
-#' 3. Check whether for any parameter the relative ESS is lower than `threshold_lowESS`.
+#' 3. Check whether for any parameter the relative ESS is lower than `threshold_low_ess`.
 #'    If for at least one parameter the relative ESS is below the threshold,
 #'    a warning is thrown.
 #'
@@ -629,17 +629,17 @@ get_ESS <- function(stan_fit) {
 #' check_ESS(drawObjBayes$fit, n_draws = 150)
 #' }
 #' @export
-check_ESS <- function(stan_fit, n_draws, threshold_lowESS = 0.4) {
+check_ESS <- function(stan_fit, n_draws, threshold_low_ess = 0.4) {
     ESS <- get_ESS(stan_fit)
 
     # Stan reports undefined ESS for constant parameters such as correlation diagonals.
-    n_low_ESS <- sum((ESS / n_draws) < threshold_lowESS, na.rm = TRUE)
+    n_low_ESS <- sum((ESS / n_draws) < threshold_low_ess, na.rm = TRUE)
 
     if (n_low_ESS > 0) {
         warning(
             paste0(
                 "The Effective Sample Size is below ",
-                threshold_lowESS * 100,
+                threshold_low_ess * 100,
                 "% for ",
                 n_low_ESS,
                 " parameters. Please consider increasing burn-in and/or burn-between, or the number of samples"
@@ -748,7 +748,7 @@ check_hmc_diagn <- function(stan_fit) {
 #' Bayesian [draws()] result.
 #' @param n_draws Total number of retained MCMC draws across chains, corresponding
 #' to `n_samples` supplied to [method_bayes()].
-#' @param threshold_lowESS A number in `[0,1]` indicating the minimum acceptable
+#' @param threshold_low_ess A number in `[0,1]` indicating the minimum acceptable
 #' value of the relative ESS. See details.
 #'
 #' @details
@@ -765,11 +765,11 @@ check_hmc_diagn <- function(stan_fit) {
 #' diagnostics$rhat
 #' }
 #' @export
-check_mcmc <- function(stan_fit, n_draws, threshold_lowESS = 0.4) {
+check_mcmc <- function(stan_fit, n_draws, threshold_low_ess = 0.4) {
     ESS <- check_ESS(
         stan_fit = stan_fit,
         n_draws = n_draws,
-        threshold_lowESS = threshold_lowESS
+        threshold_low_ess = threshold_low_ess
     )
 
     rhat <- check_rhat(stan_fit)
