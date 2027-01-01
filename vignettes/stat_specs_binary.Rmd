@@ -247,8 +247,16 @@ parameters to sample missing responses conditional on the observed signs.
 The Stan code groups subjects by fitted visit pattern and covariance group. Within a
 group, let $L$ be the Cholesky factor of the correlation submatrix of $\Omega_a$ for the
 $K$ fitted visits. In visit order, write $Z=\mu+Le$, where the innovations
-$e_j$ are independent standard normals before conditioning. Given earlier
-innovations, the conditional mean is $c_j=\mu_j+\sum_{k<j}L_{jk}e_k$.
+$e_j$ are independent standard normals before conditioning. 
+
+The following sequential calculation is associated with the Geweke--Hajivassiliou--Keane
+(GHK) method for multivariate normal probabilities, which uses a Cholesky
+transformation and recursively truncated normal distributions
+[@Geweke1989; @HajivassiliouMcFadden1998; @Keane1994; see also @Gates2006].
+Here Stan includes the auxiliary variables in its target, rather than
+separately averaging simulated GHK weights.
+
+Given earlier innovations, the conditional mean is $c_j=\mu_j+\sum_{k<j}L_{jk}e_k$.
 For observed sign $s_j=2Y_j-1$, the conditional sign probability is
 
 $$

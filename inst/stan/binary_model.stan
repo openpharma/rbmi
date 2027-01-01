@@ -1,8 +1,10 @@
 functions {
-  // GHK log weight of one block's observed signs at fixed auxiliary variables.
+  // Geweke-Hajivassiliou-Keane (GHK) log weight of one block's observed signs
+  // at fixed auxiliary variables.
   // All n subjects of a block share the same K fitted visits and covariance group.
   // Rows of Q, sign_y and v are visit-major: subject i at visit j is (j - 1) * n + i.
-  // See the appendix of vignette("stat_specs_binary") for the recursion.
+  // See the appendix of vignette("stat_specs_binary") for the details and derivation of
+  // the recursion algorithm.
   //
   // Q: design rows of the block in QR coordinates, n * K by P.
   // theta: regression coefficients in QR coordinates.
