@@ -828,7 +828,7 @@ print.draws_count <- function(x, ...) {
 #' @describeIn print.draws Print draws from the binary probit model.
 #' @export
 print.draws_binary <- function(x, ...) {
-    print_draws(x, endpoint_type = "Binary", exclude_method = "prior_cov")
+    print_draws(x, endpoint_type = "binary", exclude_method = "prior_cov")
 }
 
 

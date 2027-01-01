@@ -1,3 +1,9 @@
+test_that("binary draws print a lowercase endpoint type", {
+    result <- fixed_binary_draws(binary_trial())
+
+    expect_output(print(result), "Endpoint Type: binary", fixed = TRUE)
+})
+
 test_that("binary preparation aligns scheduled predictors and preserves retrieved outcomes", {
     dat <- binary_trial()
     ice <- data.frame(subjid = "a", visit = "late", strategy = "CIR")
