@@ -4,14 +4,14 @@
 \alias{binary_init_to_theta}
 \title{Map binary initial values to the sampled Stan parameters}
 \usage{
-binary_init_to_theta(values, beta_to_theta)
+binary_init_to_theta(values, R_inv)
 }
 \arguments{
 \item{values}{Named list of initial values for one chain, with names among
 \code{beta}, \code{theta}, \code{L_Gamma} and \code{v}.}
 
-\item{beta_to_theta}{Matrix mapping regression coefficients to \code{theta}, as in
-attribute \code{"beta_to_theta"} of \code{\link[=prepare_stan_data_binary]{prepare_stan_data_binary()}}.}
+\item{R_inv}{Matrix mapping sampled coefficients to regression coefficients,
+from \code{\link[=prepare_stan_data_binary]{prepare_stan_data_binary()}}.}
 }
 \value{
 \code{values} with \code{beta} replaced by the corresponding \code{theta}.

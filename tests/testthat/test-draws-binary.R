@@ -172,13 +172,12 @@ test_that("binary Stan data packs blocks visit by visit in natural visit order",
     # Visit-major order: the block's subjects at v1, then the same subjects at v2.
     rows <- c(row_of(c(1, 2, 4), 1), row_of(c(1, 2, 4), 2))
     block_rows <- stan$start[pair] + seq_along(rows) - 1L
-    # design = Q R, and R is kept as attribute beta_to_theta.
     expect_equal(
-        unname(stan$Q[block_rows, ] %*% attr(stan, "beta_to_theta")),
-        unname(design[rows, ])
+        stan$Q[block_rows, ],
+        unname(design[rows, ] %*% stan$R_inv)
     )
     expect_equal(as.vector(stan$sign_y[block_rows]), 2 * outcome[rows] - 1)
-    expect_equal(attr(stan, "beta_to_theta") %*% stan$R_inv, diag(2))
+    expect_null(attr(stan, "beta_to_theta", exact = TRUE))
 
     # One auxiliary variable per subject and visit except the block's last:
     # 3 for subjects 1, 2 and 4, and 1 for subject 3.
@@ -222,16 +221,14 @@ test_that("binary designs map to sampling coordinates and back exactly", {
     n <- 20
     design <- cbind(1, w = rnorm(n, 80, 15), z = rbinom(n, 1, 0.5))
     full <- binary_design_transform(design)
-    expect_equal(unname(full$Q %*% full$R), unname(design))
-    expect_equal(full$R %*% full$R_inv, diag(3))
+    expect_equal(unname(full$Q), unname(design %*% full$R_inv))
     # Orthonormal columns keep theta on the scale of the auxiliary variables.
     expect_equal(unname(crossprod(full$Q)), diag(3))
 
     # w2 duplicates w and zero is constant, so the design is not of full rank.
     deficient <- cbind(design, w2 = 2 * design[, "w"], zero = 0)
     fallback <- binary_design_transform(deficient)
-    expect_equal(unname(fallback$Q %*% fallback$R), unname(deficient))
-    expect_equal(fallback$R %*% fallback$R_inv, diag(5))
+    expect_equal(unname(fallback$Q), unname(deficient %*% fallback$R_inv))
     # The varying columns w, z and w2 are centred and scaled; the intercept and
     # the zero column are left as they are.
     varying <- c(2, 3, 4)
@@ -405,31 +402,31 @@ test_that("the eigenvalue truncation restricts the LKJ prior and the reported co
 
 test_that("binary initial values map beta to theta and pass the rest through", {
     # theta = R beta with R = [2 1; 0 4].
-    beta_to_theta <- rbind(c(2, 1), c(0, 4))
+    R_inv <- rbind(c(0.5, -0.125), c(0, 0.25))
     L <- diag(2)
     expect_equal(
         binary_init_to_theta(
             list(beta = c(1, 1), L_Gamma = L, v = 0.5),
-            beta_to_theta
+            R_inv
         ),
         list(L_Gamma = L, v = 0.5, theta = c(3, 4))
     )
     values <- list(theta = c(0, 1), L_Gamma = L)
-    expect_identical(binary_init_to_theta(values, beta_to_theta), values)
-    expect_identical(binary_init_to_theta(list(), beta_to_theta), list())
+    expect_identical(binary_init_to_theta(values, R_inv), values)
+    expect_identical(binary_init_to_theta(list(), R_inv), list())
     expect_error(
-        binary_init_to_theta(list(L_Omega = L, rho = 0), beta_to_theta),
+        binary_init_to_theta(list(L_Omega = L, rho = 0), R_inv),
         "got `L_Omega`, `rho`"
     )
     expect_error(
-        binary_init_to_theta(list(beta = 1, theta = 1), beta_to_theta),
+        binary_init_to_theta(list(beta = 1, theta = 1), R_inv),
         "not both"
     )
 })
 
 test_that("binary initial coefficients are mapped to the sampled coordinates", {
     # theta = R beta with R = [2 1; 0 4].
-    stan_data <- structure(list(), beta_to_theta = rbind(c(2, 1), c(0, 4)))
+    stan_data <- list(R_inv = rbind(c(0.5, -0.125), c(0, 0.25)))
     complete <- function(control) {
         complete_control_bayes_binary(
             method_bayes(n_samples = 2, control = control),
@@ -464,7 +461,7 @@ test_that("binary initial coefficients are mapped to the sampled coordinates", {
 })
 
 test_that("binary fits default to adapt_delta = 0.95 and keep user sampler controls", {
-    stan_data <- structure(list(), beta_to_theta = diag(1))
+    stan_data <- list(R_inv = diag(1))
     complete <- function(control) {
         complete_control_bayes_binary(
             method_bayes(n_samples = 2, control = control),

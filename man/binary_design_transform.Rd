@@ -10,9 +10,9 @@ binary_design_transform(design)
 \item{design}{Numeric design matrix of the fitted rows.}
 }
 \value{
-List with \code{Q}, the design in sampling coordinates, and invertible
-matrices \code{R} and \code{R_inv} such that \code{design = Q \%*\% R}, so the coefficients
-are \code{beta = R_inv \%*\% theta}. A full-rank design uses the thin QR
+List with \code{Q}, the design in sampling coordinates, and an invertible
+matrix \code{R_inv} such that \code{Q = design \%*\% R_inv} and the coefficients are
+\code{beta = R_inv \%*\% theta}. A full-rank design uses the thin QR
 decomposition with orthonormal \code{Q}. Otherwise, which a positive
 \code{prior_beta_sd} allows, non-constant columns are scaled and, given a
 nonzero constant column, centred.

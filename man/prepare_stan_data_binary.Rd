@@ -45,8 +45,8 @@ required by the \verb{data\{\}} block of the binary Stan program.
 \item \code{grainsize}: The number of blocks per partial sum, initially set to \code{B}
 }
 
-The \code{"beta_to_theta"} attribute stores the matrix mapping regression
-coefficients to sampled coefficients. See \code{\link[=binary_design_transform]{binary_design_transform()}}.
+See \code{\link[=binary_design_transform]{binary_design_transform()}} for the relationship between the design
+and the sampling coordinates.
 }
 \description{
 Group observed responses into likelihood blocks by covariance group and

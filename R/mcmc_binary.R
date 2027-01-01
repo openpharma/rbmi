@@ -36,8 +36,8 @@
 #' - `min_eigen`: The lower bound on the smallest correlation matrix eigenvalue
 #' - `grainsize`: The number of blocks per partial sum, initially set to `B`
 #'
-#' The `"beta_to_theta"` attribute stores the matrix mapping regression
-#' coefficients to sampled coefficients. See [binary_design_transform()].
+#' See [binary_design_transform()] for the relationship between the design
+#' and the sampling coordinates.
 #'
 #' @keywords internal
 prepare_stan_data_binary <- function(
@@ -173,7 +173,6 @@ prepare_stan_data_binary <- function(
         min_eigen = if (is.null(method$min_eigen)) 0 else method$min_eigen,
         grainsize = B
     )
-    attr(stan_data, "beta_to_theta") <- unname(transform$R)
     class(stan_data) <- c("list", "stan_data", "stan_data_binary")
     validate(stan_data)
     stan_data
@@ -188,7 +187,8 @@ prepare_stan_data_binary <- function(
 validate.stan_data_binary <- function(x, ...) {
     msg <- "Invalid Stan Data Object for Binary Outcome"
     is_integer_in <- function(value, lower, upper = Inf) {
-        is.numeric(value) && all(is.finite(value)) &&
+        is.numeric(value) &&
+            all(is.finite(value)) &&
             all(value == trunc(value) & value >= lower & value <= upper)
     }
     is_finite_numeric <- function(value) {
@@ -204,7 +204,6 @@ validate.stan_data_binary <- function(x, ...) {
     )
 
     blocks <- x[c("K", "n_subject", "start", "v_start", "cov_group", "leading")]
-    beta_to_theta <- attr(x, "beta_to_theta", exact = TRUE)
     block_dims <- lapply(blocks, dim)
     assert_that(
         all(vapply(block_dims, identical, logical(1), as.integer(x$B))),
@@ -212,10 +211,8 @@ validate.stan_data_binary <- function(x, ...) {
         identical(dim(x$visit), as.integer(c(x$B, x$D))),
         identical(dim(x$Q), as.integer(c(x$R, x$P))),
         identical(dim(x$R_inv), rep(as.integer(x$P), 2L)),
-        identical(dim(beta_to_theta), dim(x$R_inv)),
         is_finite_numeric(x$Q),
         is_finite_numeric(x$R_inv),
-        is_finite_numeric(beta_to_theta),
         is.numeric(x$sign_y),
         all(x$sign_y %in% c(-1, 1)),
         is_integer_in(x$K, 1, x$D),
@@ -263,9 +260,9 @@ validate.stan_data_binary <- function(x, ...) {
 #' Condition the binary design for sampling
 #'
 #' @param design Numeric design matrix of the fitted rows.
-#' @return List with `Q`, the design in sampling coordinates, and invertible
-#'   matrices `R` and `R_inv` such that `design = Q %*% R`, so the coefficients
-#'   are `beta = R_inv %*% theta`. A full-rank design uses the thin QR
+#' @return List with `Q`, the design in sampling coordinates, and an invertible
+#'   matrix `R_inv` such that `Q = design %*% R_inv` and the coefficients are
+#'   `beta = R_inv %*% theta`. A full-rank design uses the thin QR
 #'   decomposition with orthonormal `Q`. Otherwise, which a positive
 #'   `prior_beta_sd` allows, non-constant columns are scaled and, given a
 #'   nonzero constant column, centred.
@@ -280,20 +277,21 @@ binary_design_transform <- function(design) {
         R <- qr.R(decomposition)
         return(list(
             Q = qr.Q(decomposition),
-            R = R,
             R_inv = backsolve(R, diag(p))
         ))
     }
     centre <- colMeans(design)
     spread <- apply(design, 2L, stats::sd)
     constant <- is.na(spread) | spread == 0
+    # Centering can put entries below the diagonal when the intercept follows
+    # a varying column. Initialization uses solve() to handle this case.
     R_inv <- diag(ifelse(constant, 1, 1 / spread), p)
     intercept <- which(constant & centre != 0)[1L]
     if (!is.na(intercept)) {
         R_inv[intercept, !constant] <- -centre[!constant] /
             (centre[intercept] * spread[!constant])
     }
-    list(Q = design %*% R_inv, R = solve(R_inv), R_inv = R_inv)
+    list(Q = design %*% R_inv, R_inv = R_inv)
 }
 
 #' Check identifiability under a flat binary regression prior
@@ -465,7 +463,7 @@ complete_control_bayes_binary <- function(method, quiet, stan_data) {
     if (is.null(control$control$adapt_delta)) {
         control$control$adapt_delta <- 0.95
     }
-    beta_to_theta <- attr(stan_data, "beta_to_theta")
+    R_inv <- stan_data$R_inv
     if (is.function(init)) {
         control$init <- function(chain_id = 1) {
             values <- if ("chain_id" %in% names(formals(init))) {
@@ -473,13 +471,13 @@ complete_control_bayes_binary <- function(method, quiet, stan_data) {
             } else {
                 init()
             }
-            binary_init_to_theta(values, beta_to_theta)
+            binary_init_to_theta(values, R_inv)
         }
     } else if (is.list(init)) {
         control$init <- lapply(
             init,
             binary_init_to_theta,
-            beta_to_theta = beta_to_theta
+            R_inv = R_inv
         )
     }
     control
@@ -493,11 +491,11 @@ complete_control_bayes_binary <- function(method, quiet, stan_data) {
 #'
 #' @param values Named list of initial values for one chain, with names among
 #'   `beta`, `theta`, `L_Gamma` and `v`.
-#' @param beta_to_theta Matrix mapping regression coefficients to `theta`, as in
-#'   attribute `"beta_to_theta"` of [prepare_stan_data_binary()].
+#' @param R_inv Matrix mapping sampled coefficients to regression coefficients,
+#'   from [prepare_stan_data_binary()].
 #' @return `values` with `beta` replaced by the corresponding `theta`.
 #' @keywords internal
-binary_init_to_theta <- function(values, beta_to_theta) {
+binary_init_to_theta <- function(values, R_inv) {
     unknown <- setdiff(names(values), c("beta", "theta", "L_Gamma", "v"))
     assert_that(
         length(unknown) == 0L,
@@ -513,7 +511,9 @@ binary_init_to_theta <- function(values, beta_to_theta) {
             is.null(values$theta),
             msg = "Specify binary initial coefficients as `beta` or `theta`, not both."
         )
-        values$theta <- as.vector(beta_to_theta %*% values$beta)
+        # Predictor scales can make R_inv poorly conditioned even when it is invertible.
+        # Therefore we use the `tol = 0` argument to `solve()` to ensure numerical stability.
+        values$theta <- as.vector(solve(R_inv, values$beta, tol = 0))
         values$beta <- NULL
     }
     values
