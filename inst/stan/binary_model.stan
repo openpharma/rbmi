@@ -63,21 +63,32 @@ functions {
     }
     return log_weight;
   }
+
   // Sum of block_log_weight over a slice of blocks, for reduce_sum_static.
   //
+  // Notes:
+  // - The arguments first, last are required by reduce_sum_static, even if unused here.
+  //
+  // Arguments:
   // blocks: block indices of this slice (the sliced argument).
   // first, last: positions of the slice within all blocks (unused).
   // theta: regression coefficients in QR coordinates.
   // L_full: Cholesky factors of the D by D latent correlation matrix per group.
   // Omega: the latent correlation matrices L_full * L_full' per group.
-  // well_conditioned: 1 if min_eigen bounds the smallest eigenvalue of Omega.
-  // Q, sign_y, v: design rows, observed signs and auxiliary variables of all blocks.
-  // K, visit: number of fitted visits per block and their visit indices.
+  // well_conditioned: 1 if the smallest eigenvalue of Omega is at least min_eigen.
+  // Q: design rows of all blocks.
+  // sign_y: observed signs of all blocks.
+  // v: auxiliary variables of all blocks.
+  // K: number of fitted visits per block.
+  // visit: visit indices of the fitted visits per block.
   // n_subject: number of subjects per block.
-  // start, v_start: first row of Q and sign_y, and first element of v, per block.
+  // start: first row of Q and sign_y for the block.
+  // v_start: first element of v for the block.
   // cov_group: covariance group per block.
   // leading: 1 if the block's visits are 1, ..., K.
-  // Returns the sum of the blocks' log weights.
+  //
+  // Returns:
+  // The sum of the blocks' log weights.
   real partial_log_weight(array[] int blocks, int first, int last,
                           vector theta, array[] matrix L_full,
                           array[] matrix Omega, int well_conditioned,
@@ -103,13 +114,16 @@ functions {
           // The eigenvalue bound keeps the direct factor of the correlation
           // submatrix accurate, and it is cheaper than the QR route.
           L = cholesky_decompose(
-            Omega[cov_group[b]][visit[b, 1:k], visit[b, 1:k]]);
+            Omega[cov_group[b]][visit[b, 1:k], visit[b, 1:k]]
+          );
         } else {
           // A is the selected rows of L_full. QR of A' gives A * A' = R' * R.
           // L is then the upper triangular matrix in the thin QR decomposition of A, 
           // which implies that the resulting matrix is square with the same number of 
           // columns as A.
-          L = qr_thin_R(L_full[cov_group[b]][visit[b, 1:k], ]')';
+          L = qr_thin_R(
+            L_full[cov_group[b]][visit[b, 1:k], ]'
+          )';
         }
       }
       total += block_log_weight(block(Q, start[b], 1, n * k, cols(Q)), theta,

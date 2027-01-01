@@ -310,19 +310,20 @@ $n(K-1)$ auxiliary variables from `v`, starting at `v_start[b]`.
 
 The function constructs the correlation factor $L$ once per block, using
 `cov_group[b]` to select the group's full correlation matrix $\Omega_a$ and
-its Cholesky factor.
+its Cholesky factor:
 
 - For $K=1$, it uses $L=[1]$ and passes an empty auxiliary vector.
 - If the fitted visits are $1,\ldots,K$ (`leading[b]`), it takes the leading
   $K \times K$ portion of the full Cholesky factor.
 - For other multi-visit patterns, `visit[b, 1:K]` specifies the fitted visits
-  in recursion order. When `min_eigen` is at least $10^{-4}$, the function
-  selects those rows and columns of $\Omega_a$ and factors the resulting
-  submatrix directly. Below that threshold, it selects the corresponding
-  rows $A$ of the full Cholesky factor and computes the thin QR decomposition
-  $A^\top = \tilde Q \tilde R$. The block factor is $L = \tilde R^\top$,
-  since $AA^\top = \tilde R^\top \tilde R$. This route avoids explicitly
-  forming $AA^\top$ when the matrix may be nearly singular.
+  in recursion order: 
+  - When `min_eigen` is at least $10^{-4}$ (via argument `well_conditioned`), the function
+    selects those rows and columns of $\Omega_a$ and factors the resulting
+    submatrix directly. 
+  - Below that threshold, it selects the corresponding rows $A$ of the full Cholesky factor 
+    and computes the thin QR decomposition $A^\top = \tilde Q \tilde R$. The block 
+    factor is $L = \tilde R^\top$, since $AA^\top = \tilde R^\top \tilde R$. 
+    This route avoids explicitly forming $AA^\top$ when the matrix may be nearly singular.
 
 #### Evaluating the recursion within a block
 
