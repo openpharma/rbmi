@@ -257,10 +257,11 @@ Here Stan includes the auxiliary variables in its target, rather than
 separately averaging simulated GHK weights.
 
 Given earlier innovations, the conditional mean is $c_j=\mu_j+\sum_{k<j}L_{jk}e_k$.
-For observed sign $s_j=2Y_j-1$, the conditional sign probability is
+For observed sign $s_j=2Y_j-1$, define the signed, standardized conditional
+mean $a_j=s_j c_j/L_{jj}$. The conditional sign probability is
 
 $$
-p_j=\Phi(s_j c_j/L_{jj}).
+p_j=\Phi(a_j).
 $$
 
 For fixed auxiliary coordinates $u_1,\ldots,u_{K-1}$, visit the fitted
@@ -329,7 +330,9 @@ its Cholesky factor.
 `block_log_weight()`. Within each block, design rows, signs and auxiliaries
 are stored visit by visit. The function reshapes the inputs into matrices with
 subjects as rows and visits as columns, then computes the conditional means
-for all subjects at each visit before advancing to the next.
+for all subjects at each visit before advancing to the next. Its vector `a`
+first holds the conditional means $c_j$, then the signed, standardized
+conditional means $a_j$.
 
 For visits that require an innovation, the function computes
 $\log q_j=\log u_j+\log p_j$, where $q_j=u_jp_j$. It uses the ordinary normal

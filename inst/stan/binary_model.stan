@@ -1,19 +1,28 @@
 functions {
   // Geweke-Hajivassiliou-Keane (GHK) log weight of one block's observed signs
   // at fixed auxiliary variables.
-  // All n subjects of a block share the same K fitted visits and covariance group.
-  // Rows of Q, sign_y and v are visit-major: subject i at visit j is (j - 1) * n + i.
+  //
   // See the appendix of vignette("stat_specs_binary") for the details and derivation of
   // the recursion algorithm.
   //
-  // Q: design rows of the block in QR coordinates, n * K by P.
-  // theta: regression coefficients in QR coordinates.
-  // sign_y: observed signs 2 * y - 1, length n * K.
+  // Notes:
+  // - All n subjects of a block share the same K fitted visits and covariance group.
+  // - Rows of Q, sign_y and v are stored in visit-major format: 
+  //   subject i at visit j is element (j - 1) * n + i.
+  //   Therefore the to_matrix() calls below reshape the vectors correctly into 
+  //   subject by visit matrices.
+  //
+  // Arguments:
+  // Q: design rows of the block in QR coordinates, n * K rows and P columns.
+  // theta: regression coefficients in QR coordinates, length P.
+  // sign_y: observed signs 2 * y - 1 when y is 0 or 1 giving -1 or 1, length n * K.
   // v: standard normal auxiliary variables, length n * (K - 1); u = Phi(v).
   // L: Cholesky factor of the latent correlation matrix of the K visits.
   // n: number of subjects in the block.
   // K: number of fitted visits in the block.
-  // Returns the sum over subjects of log P(observed signs | theta, L, v).
+  //
+  // Returns:
+  // The sum over subjects of log P(observed signs | theta, L, v).
   real block_log_weight(matrix Q, vector theta, vector sign_y, vector v,
                         matrix L, int n, int K) {
     matrix[n, K] mu = to_matrix(Q * theta, n, K); // latent means, subject by visit
@@ -23,8 +32,8 @@ functions {
     real log_weight = 0;
     if (K > 1) u = to_matrix(v, n, K - 1);
     for (j in 1:K) {
-      // Standardised conditional mean of visit j given earlier innovations,
-      // signed so that the observed sign has probability Phi(a).
+      // a_j is the standardised conditional mean of visit j given earlier innovations,
+      // signed so that the observed sign has probability Phi(a):
       vector[n] a = col(mu, j);
       if (j > 1) a += block(e, 1, 1, n, j - 1) * L[j, 1:(j - 1)]';
       a = col(s, j) .* a / L[j, j];
