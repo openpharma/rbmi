@@ -2,12 +2,12 @@
 % Please edit documentation in R/mcmc_binary.R
 \name{extract_draws_binary}
 \alias{extract_draws_binary}
-\title{Extract paired coefficient and correlation draws from the probit fit}
+\title{Extract draws from a Stan fit object for binary outcomes}
 \usage{
 extract_draws_binary(fit, method, n_visits, groups)
 }
 \arguments{
-\item{fit}{Fitted binary \code{stanfit} object.}
+\item{fit}{An \code{rstan::stanfit} object produced by the binary model.}
 
 \item{method}{Bayesian method specifying the sample count and covariance sharing.}
 
@@ -16,10 +16,11 @@ extract_draws_binary(fit, method, n_visits, groups)
 \item{groups}{Treatment group labels in fitted factor-level order.}
 }
 \value{
-List of \code{beta} and \code{sigma} draws. Each covariance draw contains one
-correlation matrix per named group, with unit diagonal.
+A named list with \code{beta} and \code{sigma} components. Each component is a
+list with one element per retained posterior draw. Each \code{sigma} draw contains
+a unit-diagonal correlation matrix for each named treatment group.
 }
 \description{
-Extract paired coefficient and correlation draws from the probit fit
+Extract draws from a Stan fit object for binary outcomes
 }
 \keyword{internal}

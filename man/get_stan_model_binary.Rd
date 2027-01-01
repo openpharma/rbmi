@@ -2,14 +2,14 @@
 % Please edit documentation in R/mcmc_binary.R
 \name{get_stan_model_binary}
 \alias{get_stan_model_binary}
-\title{Load the Stan model for longitudinal binary outcomes}
+\title{Compile the Stan model for binary outcomes}
 \usage{
 get_stan_model_binary()
 }
 \value{
-Compiled binary probit Stan model.
+An \code{rstan::stanmodel} for the longitudinal binary probit likelihood.
 }
 \description{
-Load the Stan model for longitudinal binary outcomes
+Compile the Stan model for binary outcomes
 }
 \keyword{internal}

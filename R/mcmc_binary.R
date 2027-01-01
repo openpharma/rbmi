@@ -1,4 +1,9 @@
-#' Pack observed binary responses into Stan likelihood blocks
+#' Prepare input data to run the Stan model for binary outcomes
+#'
+#' @description
+#' Group observed responses into likelihood blocks by covariance group and
+#' observed visit pattern. Within each block, responses, design rows, and
+#' auxiliary variables are stored visit by visit.
 #'
 #' @param ddat Scheduled fixed-effect design matrix.
 #' @param subjid Subject identifiers aligned with the design rows.
@@ -6,12 +11,34 @@
 #' @param outcome Binary response vector with NA for cells excluded from fitting.
 #' @param group Treatment group factor aligned with the design rows.
 #' @param method Bayesian method specification from [method_bayes()].
-#' @return Stan data list with signed responses and design rows grouped by covariance
-#'   group and observed visit pattern, block offsets, dimensions and prior settings.
-#'   Within a block, rows and auxiliary variables are stored visit by visit. The
-#'   design enters as `Q` and `R_inv` from [binary_design_transform()], and the
-#'   matrix mapping coefficients to `theta` is kept in attribute `"beta_to_theta"`.
-#'   `grainsize` puts all blocks into one partial sum.
+#'
+#' @return A `stan_data_binary` object. A named list containing the inputs
+#' required by the `data{}` block of the binary Stan program.
+#'
+#' - `D`: The number of scheduled visits
+#' - `P`: The number of design matrix columns
+#' - `G`: The number of covariance groups
+#' - `R`: The number of observed responses
+#' - `B`: The number of likelihood blocks
+#' - `U`: The number of auxiliary variables
+#' - `Q`: The observed design matrix in sampling coordinates
+#' - `R_inv`: The matrix mapping sampled coefficients to regression coefficients
+#' - `sign_y`: The observed responses coded as -1 or 1
+#' - `K`: The number of observed visits per block
+#' - `visit`: The observed visit indices per block, padded with 1
+#' - `n_subject`: The number of subjects per block
+#' - `start`: The first response index per block
+#' - `v_start`: The first auxiliary variable index per block
+#' - `cov_group`: The covariance group index per block
+#' - `leading`: The indicator that a block covers the first `K` scheduled visits
+#' - `beta_sd`: The coefficient prior standard deviation, with zero for a flat prior
+#' - `lkj_eta`: The shape parameter for the LKJ correlation prior
+#' - `min_eigen`: The lower bound on the smallest correlation matrix eigenvalue
+#' - `grainsize`: The number of blocks per partial sum, initially set to `B`
+#'
+#' The `"beta_to_theta"` attribute stores the matrix mapping regression
+#' coefficients to sampled coefficients. See [binary_design_transform()].
+#'
 #' @keywords internal
 prepare_stan_data_binary <- function(
     ddat,
@@ -147,8 +174,91 @@ prepare_stan_data_binary <- function(
         grainsize = B
     )
     attr(stan_data, "beta_to_theta") <- unname(transform$R)
+    class(stan_data) <- c("list", "stan_data", "stan_data_binary")
+    validate(stan_data)
     stan_data
 }
+
+#' Validate a `stan_data_binary` object
+#'
+#' @param x A `stan_data_binary` object.
+#' @param ... Not used.
+#' @return Invisibly returns `TRUE` if validation succeeds.
+#' @export
+validate.stan_data_binary <- function(x, ...) {
+    msg <- "Invalid Stan Data Object for Binary Outcome"
+    is_integer_in <- function(value, lower, upper = Inf) {
+        is.numeric(value) && all(is.finite(value)) &&
+            all(value == trunc(value) & value >= lower & value <= upper)
+    }
+    is_finite_numeric <- function(value) {
+        is.numeric(value) && all(is.finite(value))
+    }
+
+    dimensions <- x[c("D", "P", "G", "R", "B", "U", "grainsize")]
+    assert_that(
+        all(lengths(dimensions) == 1L),
+        all(vapply(dimensions, is_integer_in, logical(1), lower = 0)),
+        all(unlist(dimensions[names(dimensions) != "U"]) >= 1),
+        msg = msg
+    )
+
+    blocks <- x[c("K", "n_subject", "start", "v_start", "cov_group", "leading")]
+    beta_to_theta <- attr(x, "beta_to_theta", exact = TRUE)
+    block_dims <- lapply(blocks, dim)
+    assert_that(
+        all(vapply(block_dims, identical, logical(1), as.integer(x$B))),
+        identical(dim(x$sign_y), as.integer(x$R)),
+        identical(dim(x$visit), as.integer(c(x$B, x$D))),
+        identical(dim(x$Q), as.integer(c(x$R, x$P))),
+        identical(dim(x$R_inv), rep(as.integer(x$P), 2L)),
+        identical(dim(beta_to_theta), dim(x$R_inv)),
+        is_finite_numeric(x$Q),
+        is_finite_numeric(x$R_inv),
+        is_finite_numeric(beta_to_theta),
+        is.numeric(x$sign_y),
+        all(x$sign_y %in% c(-1, 1)),
+        is_integer_in(x$K, 1, x$D),
+        is_integer_in(x$visit, 1, x$D),
+        is_integer_in(x$n_subject, 1, x$R),
+        is_integer_in(x$start, 1, x$R),
+        is_integer_in(x$v_start, 1, x$U + 1),
+        is_integer_in(x$cov_group, 1, x$G),
+        is_integer_in(x$leading, 0, 1),
+        msg = msg
+    )
+
+    block_rows <- as.numeric(x$K) * x$n_subject
+    block_aux <- (as.numeric(x$K) - 1) * x$n_subject
+    assert_that(
+        sum(block_rows) == x$R,
+        sum(block_aux) == x$U,
+        all(x$start == cumsum(c(1, utils::head(block_rows, -1L)))),
+        all(x$v_start == cumsum(c(1, utils::head(block_aux, -1L)))),
+        length(x$beta_sd) == 1L,
+        is_finite_numeric(x$beta_sd),
+        x$beta_sd >= 0,
+        length(x$lkj_eta) == 1L,
+        is_finite_numeric(x$lkj_eta),
+        x$lkj_eta > 0,
+        length(x$min_eigen) == 1L,
+        is_finite_numeric(x$min_eigen),
+        x$min_eigen >= 0,
+        x$min_eigen < 1,
+        msg = msg
+    )
+
+    for (block in seq_len(x$B)) {
+        visits <- x$visit[block, seq_len(x$K[block])]
+        assert_that(
+            !is.unsorted(visits, strictly = TRUE),
+            x$leading[block] == all(visits == seq_along(visits)),
+            msg = msg
+        )
+    }
+    invisible(TRUE)
+}
+
 
 #' Condition the binary design for sampling
 #'
@@ -269,9 +379,10 @@ binary_design_separated <- function(design, outcome) {
     stop("Could not verify a binary separation direction.", call. = FALSE)
 }
 
-#' Load the Stan model for longitudinal binary outcomes
+#' Compile the Stan model for binary outcomes
 #'
-#' @return Compiled binary probit Stan model.
+#' @return An `rstan::stanmodel` for the longitudinal binary probit likelihood.
+#'
 #' @keywords internal
 get_stan_model_binary <- function() {
     code <- paste(
@@ -281,15 +392,17 @@ get_stan_model_binary <- function() {
     compile_stan_model(code, "rbmi_binary_model")
 }
 
-#' Validate and complete binary probit sampler controls
+#' Complete Stan control options for binary outcomes
 #'
 #' @param method Bayesian method specification from [method_bayes()].
-#' @param quiet Logical indicating whether to suppress sampler progress.
-#' @param stan_data Stan data from [prepare_stan_data_binary()], used to map
-#'   initial `beta` values to the sampled `theta`.
-#' @return Completed Stan sampling controls, including the iteration budget and
-#'   initialization. Random initialization defaults to `init_r = 0.5` and
-#'   adaptation to `adapt_delta = 0.95`.
+#' @param quiet Logical indicating whether Stan progress output is suppressed.
+#' @param stan_data A `stan_data_binary` object from [prepare_stan_data_binary()],
+#'   used to map initial `beta` values to the sampled `theta`.
+#'
+#' @return The completed `control` list, including calculated `iter` and
+#'   `refresh` values and binary-compatible initialization. Random initialization
+#'   defaults to `init_r = 0.5` and adaptation to `adapt_delta = 0.95`.
+#'
 #' @keywords internal
 complete_control_bayes_binary <- function(method, quiet, stan_data) {
     assert_that(
@@ -406,14 +519,17 @@ binary_init_to_theta <- function(values, beta_to_theta) {
     values
 }
 
-#' Extract paired coefficient and correlation draws from the probit fit
+#' Extract draws from a Stan fit object for binary outcomes
 #'
-#' @param fit Fitted binary `stanfit` object.
+#' @param fit An `rstan::stanfit` object produced by the binary model.
 #' @param method Bayesian method specifying the sample count and covariance sharing.
 #' @param n_visits Number of scheduled visits.
 #' @param groups Treatment group labels in fitted factor-level order.
-#' @return List of `beta` and `sigma` draws. Each covariance draw contains one
-#'   correlation matrix per named group, with unit diagonal.
+#'
+#' @return A named list with `beta` and `sigma` components. Each component is a
+#'   list with one element per retained posterior draw. Each `sigma` draw contains
+#'   a unit-diagonal correlation matrix for each named treatment group.
+#'
 #' @keywords internal
 extract_draws_binary <- function(fit, method, n_visits, groups) {
     variables <- c("beta", if (n_visits > 1) "rho")

@@ -2,7 +2,7 @@
 % Please edit documentation in R/mcmc_binary.R
 \name{prepare_stan_data_binary}
 \alias{prepare_stan_data_binary}
-\title{Pack observed binary responses into Stan likelihood blocks}
+\title{Prepare input data to run the Stan model for binary outcomes}
 \usage{
 prepare_stan_data_binary(ddat, subjid, visit, outcome, group, method)
 }
@@ -20,14 +20,37 @@ prepare_stan_data_binary(ddat, subjid, visit, outcome, group, method)
 \item{method}{Bayesian method specification from \code{\link[=method_bayes]{method_bayes()}}.}
 }
 \value{
-Stan data list with signed responses and design rows grouped by covariance
-group and observed visit pattern, block offsets, dimensions and prior settings.
-Within a block, rows and auxiliary variables are stored visit by visit. The
-design enters as \code{Q} and \code{R_inv} from \code{\link[=binary_design_transform]{binary_design_transform()}}, and the
-matrix mapping coefficients to \code{theta} is kept in attribute \code{"beta_to_theta"}.
-\code{grainsize} puts all blocks into one partial sum.
+A \code{stan_data_binary} object. A named list containing the inputs
+required by the \verb{data\{\}} block of the binary Stan program.
+\itemize{
+\item \code{D}: The number of scheduled visits
+\item \code{P}: The number of design matrix columns
+\item \code{G}: The number of covariance groups
+\item \code{R}: The number of observed responses
+\item \code{B}: The number of likelihood blocks
+\item \code{U}: The number of auxiliary variables
+\item \code{Q}: The observed design matrix in sampling coordinates
+\item \code{R_inv}: The matrix mapping sampled coefficients to regression coefficients
+\item \code{sign_y}: The observed responses coded as -1 or 1
+\item \code{K}: The number of observed visits per block
+\item \code{visit}: The observed visit indices per block, padded with 1
+\item \code{n_subject}: The number of subjects per block
+\item \code{start}: The first response index per block
+\item \code{v_start}: The first auxiliary variable index per block
+\item \code{cov_group}: The covariance group index per block
+\item \code{leading}: The indicator that a block covers the first \code{K} scheduled visits
+\item \code{beta_sd}: The coefficient prior standard deviation, with zero for a flat prior
+\item \code{lkj_eta}: The shape parameter for the LKJ correlation prior
+\item \code{min_eigen}: The lower bound on the smallest correlation matrix eigenvalue
+\item \code{grainsize}: The number of blocks per partial sum, initially set to \code{B}
+}
+
+The \code{"beta_to_theta"} attribute stores the matrix mapping regression
+coefficients to sampled coefficients. See \code{\link[=binary_design_transform]{binary_design_transform()}}.
 }
 \description{
-Pack observed binary responses into Stan likelihood blocks
+Group observed responses into likelihood blocks by covariance group and
+observed visit pattern. Within each block, responses, design rows, and
+auxiliary variables are stored visit by visit.
 }
 \keyword{internal}

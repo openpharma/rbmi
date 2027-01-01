@@ -154,6 +154,14 @@ test_that("binary Stan data packs blocks visit by visit in natural visit order",
         method_bayes(prior_beta_sd = 2)
     )
     expect_equal(stan$B, 2L)
+    expect_s3_class(stan, "stan_data_binary")
+    expect_true(validate(stan))
+    invalid <- stan
+    invalid$start[2L] <- 1L
+    expect_error(validate(invalid), "Invalid Stan Data Object for Binary Outcome")
+    invalid <- stan
+    invalid$leading[] <- 1L
+    expect_error(validate(invalid), "Invalid Stan Data Object for Binary Outcome")
     pair <- which(stan$n_subject == 3L) # subjects 1, 2 and 4
     gap <- which(stan$n_subject == 1L) # subject 3
     expect_equal(stan$visit[pair, 1:2], c(1L, 2L))

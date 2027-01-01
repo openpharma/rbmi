@@ -2,24 +2,24 @@
 % Please edit documentation in R/mcmc_binary.R
 \name{complete_control_bayes_binary}
 \alias{complete_control_bayes_binary}
-\title{Validate and complete binary probit sampler controls}
+\title{Complete Stan control options for binary outcomes}
 \usage{
 complete_control_bayes_binary(method, quiet, stan_data)
 }
 \arguments{
 \item{method}{Bayesian method specification from \code{\link[=method_bayes]{method_bayes()}}.}
 
-\item{quiet}{Logical indicating whether to suppress sampler progress.}
+\item{quiet}{Logical indicating whether Stan progress output is suppressed.}
 
-\item{stan_data}{Stan data from \code{\link[=prepare_stan_data_binary]{prepare_stan_data_binary()}}, used to map
-initial \code{beta} values to the sampled \code{theta}.}
+\item{stan_data}{A \code{stan_data_binary} object from \code{\link[=prepare_stan_data_binary]{prepare_stan_data_binary()}},
+used to map initial \code{beta} values to the sampled \code{theta}.}
 }
 \value{
-Completed Stan sampling controls, including the iteration budget and
-initialization. Random initialization defaults to \code{init_r = 0.5} and
-adaptation to \code{adapt_delta = 0.95}.
+The completed \code{control} list, including calculated \code{iter} and
+\code{refresh} values and binary-compatible initialization. Random initialization
+defaults to \code{init_r = 0.5} and adaptation to \code{adapt_delta = 0.95}.
 }
 \description{
-Validate and complete binary probit sampler controls
+Complete Stan control options for binary outcomes
 }
 \keyword{internal}
