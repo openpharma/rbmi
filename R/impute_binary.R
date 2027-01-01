@@ -222,6 +222,12 @@ impute_binary_subject <- function(
 #' @return Integer vector of sampled outcomes for the missing visits, in input order.
 #' @keywords internal
 sample_binary_outcomes <- function(y, pars, max_tries = 64L) {
+    assert_that(
+        (is.numeric(y) || is.logical(y) && all(is.na(y))) &&
+            all(is.na(y) | y %in% c(0, 1)),
+        length(y) == length(pars$mu),
+        msg = "Binary outcomes must be 0, 1 or NA and match the latent mean."
+    )
     if (!anyNA(y)) {
         return(integer())
     }
@@ -248,11 +254,42 @@ sample_binary_outcomes <- function(y, pars, max_tries = 64L) {
 #'
 #' @param mu Mean vector.
 #' @param sigma Covariance matrix.
-#' @param lower,upper Lower and upper bounds; `-Inf` and `Inf` for none.
+#' @param lower Lower bounds; `-Inf` for none.
+#' @param upper Upper bounds; `Inf` for none.
 #' @param max_tries Number of rejection proposals before the fallback.
 #' @return Numeric vector of length `length(mu)` within the bounds.
 #' @keywords internal
 sample_truncated_mvnorm <- function(mu, sigma, lower, upper, max_tries = 64L) {
+    n <- length(mu)
+    if (missing(lower)) {
+        lower <- rep(-Inf, n)
+    }
+    if (missing(upper)) {
+        upper <- rep(Inf, n)
+    }
+    assert_that(
+        is.numeric(mu) && n > 0L && all(is.finite(mu)),
+        is.matrix(sigma) &&
+            is.numeric(sigma) &&
+            identical(dim(sigma), c(n, n)) &&
+            all(is.finite(sigma)),
+        is.numeric(lower) &&
+            is.numeric(upper) &&
+            length(lower) == n &&
+            length(upper) == n &&
+            !anyNA(lower) &&
+            !anyNA(upper) &&
+            all(lower < upper),
+        msg = "Latent means, covariance and bounds must have compatible dimensions and valid values."
+    )
+    assert_that(
+        length(max_tries) == 1L &&
+            is.numeric(max_tries) &&
+            is.finite(max_tries) &&
+            max_tries >= 0 &&
+            max_tries == floor(max_tries),
+        msg = "`max_tries` must be a non-negative integer."
+    )
     sigma <- (sigma + t(sigma)) / 2
     bounded <- which(is.finite(lower) | is.finite(upper))
     free <- setdiff(seq_along(mu), bounded)
@@ -295,13 +332,15 @@ sample_truncated_mvnorm <- function(mu, sigma, lower, upper, max_tries = 64L) {
 #'
 #' @param mu Mean vector.
 #' @param R Upper Cholesky factor of the covariance matrix.
-#' @param lower,upper Lower and upper bounds.
+#' @param lower Lower bounds.
+#' @param upper Upper bounds.
 #' @param max_tries Number of normal proposals.
 #' @return The first proposal within the bounds, or `NULL` if none is.
 #' @keywords internal
 sample_truncated_rejection <- function(mu, R, lower, upper, max_tries) {
     k <- length(mu)
-    candidates <- matrix(stats::rnorm(max_tries * k), max_tries, k) %*%
+    z <- matrix(stats::rnorm(max_tries * k), max_tries, k)
+    candidates <- z %*%
         R +
         rep(mu, each = max_tries)
     inside <- candidates >= rep(lower, each = max_tries) &
@@ -314,7 +353,9 @@ sample_truncated_rejection <- function(mu, R, lower, upper, max_tries) {
 #'
 #' @param mu Mean vector.
 #' @param sigma Covariance matrix.
-#' @param lower,upper Lower and upper bounds.
+#' @param lower Lower bounds.
+#' @param upper Upper bounds.
+#'
 #' @return Numeric vector within the bounds. Warnings from
 #'   [TruncatedNormal::rtmvnorm()] are raised as errors.
 #' @keywords internal

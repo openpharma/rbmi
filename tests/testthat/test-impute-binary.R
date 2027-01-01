@@ -239,3 +239,21 @@ test_that("custom binary strategies receive the all-MAR visit mask", {
     )
     expect_equal(masks, list(c(TRUE, TRUE)))
 })
+
+test_that("binary sampling rejects invalid outcomes and incompatible distributions", {
+    pars <- list(mu = c(0, 0), sigma = diag(2))
+    expect_error(sample_binary_outcomes(c(2, NA), pars), "Binary outcomes")
+    expect_error(sample_binary_outcomes(NA_real_, pars), "match the latent mean")
+    expect_error(
+        sample_truncated_mvnorm(c(0, 0), diag(2), 0, c(Inf, Inf)),
+        "compatible dimensions"
+    )
+    expect_error(
+        sample_truncated_mvnorm(c(0, 0), diag(2), c(0, 0), c(0, Inf)),
+        "compatible dimensions"
+    )
+    expect_error(
+        sample_truncated_mvnorm(0, matrix(1), -Inf, Inf, -1),
+        "max_tries"
+    )
+})
