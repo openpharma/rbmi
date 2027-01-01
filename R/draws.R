@@ -276,7 +276,7 @@
 #'     # Inspect the MCMC diagnostics from its saved Stan fit.
 #'     diagnostics <- check_mcmc(drawObjBayes$fit, n_draws = 150)
 #'     diagnostics$rhat
-#'     check_ESS(drawObjBayes$fit, n_draws = 150)
+#'     check_ess(drawObjBayes$fit, n_draws = 150)
 #'     check_rhat(drawObjBayes$fit)
 #'     check_hmc_diagn(drawObjBayes$fit)
 #' }

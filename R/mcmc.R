@@ -595,7 +595,7 @@ extract_draws <- function(stan_fit, n_samples) {
 #' threshold although the parameters mix well. Its mixing is checked with
 #' R-hat in [check_rhat()].
 #'
-get_ESS <- function(stan_fit) {
+get_ess <- function(stan_fit) {
     # `sampling()` retains only the parameters requested in `pars`.  These are
     # stored in `sim$pars_oi`, whereas `model_pars` contains every parameter
     # declared in the Stan program (including parameters that were not saved).
@@ -615,7 +615,7 @@ get_ESS <- function(stan_fit) {
 #' @inheritParams check_mcmc
 #'
 #' @details
-#' `check_ESS()` works as follows:
+#' `check_ess()` works as follows:
 #' 1. Extract the ESS from `stan_fit` for each parameter of the model.
 #' 2. Compute the relative ESS (i.e. the ESS divided by the number of draws).
 #' 3. Check whether for any parameter the relative ESS is lower than `threshold_low_ess`.
@@ -626,11 +626,11 @@ get_ESS <- function(stan_fit) {
 #' @examples
 #' \dontrun{
 #' # drawObjBayes is the Bayesian draws object from the draws() example.
-#' check_ESS(drawObjBayes$fit, n_draws = 150)
+#' check_ess(drawObjBayes$fit, n_draws = 150)
 #' }
 #' @export
-check_ESS <- function(stan_fit, n_draws, threshold_low_ess = 0.4) {
-    ESS <- get_ESS(stan_fit)
+check_ess <- function(stan_fit, n_draws, threshold_low_ess = 0.4) {
+    ESS <- get_ess(stan_fit)
 
     # Stan reports undefined ESS for constant parameters such as correlation diagonals.
     n_low_ESS <- sum((ESS / n_draws) < threshold_low_ess, na.rm = TRUE)
@@ -752,7 +752,7 @@ check_hmc_diagn <- function(stan_fit) {
 #' value of the relative ESS. See details.
 #'
 #' @details
-#' Performs checks of the quality of the MCMC. See [check_ESS()], [check_rhat()]
+#' Performs checks of the quality of the MCMC. See [check_ess()], [check_rhat()]
 #' and [check_hmc_diagn()] for details.
 #'
 #' @returns
@@ -766,7 +766,7 @@ check_hmc_diagn <- function(stan_fit) {
 #' }
 #' @export
 check_mcmc <- function(stan_fit, n_draws, threshold_low_ess = 0.4) {
-    ESS <- check_ESS(
+    ESS <- check_ess(
         stan_fit = stan_fit,
         n_draws = n_draws,
         threshold_low_ess = threshold_low_ess

@@ -157,7 +157,7 @@ test_that("split_dim creates a list from an array as expected", {
 })
 
 
-test_that("get_ESS excludes lp__ from the saved parameters", {
+test_that("get_ess excludes lp__ from the saved parameters", {
     methods::setClass("stanfit_ess_test", slots = c(sim = "list"))
     methods::setMethod(
         "summary",
@@ -173,7 +173,7 @@ test_that("get_ESS excludes lp__ from the saved parameters", {
         sim = list(pars_oi = c("beta", "lp__", "sigma"))
     )
 
-    ESS <- get_ESS(stan_fit)
+    ESS <- get_ess(stan_fit)
 
     expect_identical(ESS, c(beta = 100, sigma = 200))
 })
@@ -249,10 +249,10 @@ test_that("HMC diagnostics report low and unavailable BFMI", {
 test_that("diagnostic checks return their results", {
     skip_if_not(is_core_test())
     ess <- c(beta = 100, sigma = 200)
-    local_mocked_bindings(get_ESS = function(stan_fit) ess)
-    expect_identical(check_ESS(NULL, n_draws = 200), ess)
+    local_mocked_bindings(get_ess = function(stan_fit) ess)
+    expect_identical(check_ess(NULL, n_draws = 200), ess)
     expect_warning(
-        result <- check_ESS(NULL, n_draws = 1000),
+        result <- check_ess(NULL, n_draws = 1000),
         "Effective Sample Size"
     )
     expect_identical(result, ess)
@@ -265,7 +265,7 @@ test_that("check_mcmc combines diagnostic results", {
     rhat <- c(beta = 1.01)
     bfmi <- c(0.5, 0.6)
     local_mocked_bindings(
-        check_ESS = function(stan_fit, n_draws, threshold_low_ess) {
+        check_ess = function(stan_fit, n_draws, threshold_low_ess) {
             expect_identical(stan_fit, "fit")
             expect_identical(n_draws, 200)
             expect_identical(threshold_low_ess, 0.3)
@@ -990,7 +990,7 @@ test_that("fit_mcmc can recover known values with same_cov = TRUE", {
 
     # Reuse the fitted model to check the public diagnostics together.
     diagnostics <- check_mcmc(fit$fit, method$n_samples)
-    expect_equal(diagnostics$ESS, check_ESS(fit$fit, method$n_samples))
+    expect_equal(diagnostics$ESS, check_ess(fit$fit, method$n_samples))
     expect_equal(diagnostics$rhat, check_rhat(fit$fit))
     expect_equal(diagnostics$bfmi, check_hmc_diagn(fit$fit))
 

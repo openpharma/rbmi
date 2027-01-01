@@ -24,7 +24,7 @@ individual diagnostic functions. The checks also warn about potential problems.
 Diagnostics of the MCMC
 }
 \details{
-Performs checks of the quality of the MCMC. See \code{\link[=check_ESS]{check_ESS()}}, \code{\link[=check_rhat]{check_rhat()}}
+Performs checks of the quality of the MCMC. See \code{\link[=check_ess]{check_ess()}}, \code{\link[=check_rhat]{check_rhat()}}
 and \code{\link[=check_hmc_diagn]{check_hmc_diagn()}} for details.
 }
 \examples{
